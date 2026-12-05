@@ -219,26 +219,22 @@ const ISLAND_SUFFIX = "?sr-island";
  */
 export function islandBoundaryPlugin({ cwd, onIsland, skip = new Set(), externalizeBare = false, sharedModule = null }) {
   const bareSpecs = new Map();
+  const sharedPaths = new Set();
   return {
     name: "sr-client-islands",
     setup(build) {
-      build.onResolve({ filter: /^sr-real:/ }, (args) => {
-        const spec = args.path.slice("sr-real:".length);
-        if (externalizeBare) return { path: spec, external: true };
-        const from = args.resolveDir || cwd;
-        try {
-          return { path: Bun.resolveSync(spec, from) };
-        } catch {
-          return { path: spec, external: true };
-        }
-      });
-      build.onResolve({ filter: /^sr-shared:/ }, (args) => ({ path: args.path.slice("sr-shared:".length), external: true }));
       build.onResolve({ filter: /.*/ }, (args) => {
         if (!args.importer || args.kind === "entry-point" || args.kind === "entry-point-build") return undefined;
         const p = args.path;
         if (args.importer.endsWith(ISLAND_SUFFIX)) {
-          // The wrapper's own imports: the real module by absolute path.
-          return isAbsoluteBuildPath(p) ? { path: p, namespace: "file" } : undefined;
+          if (sharedPaths.has(p)) return { path: p, external: true };
+          if (isAbsoluteBuildPath(p)) return { path: p, namespace: "file" };
+          if (externalizeBare || p === "react") return undefined;
+          try {
+            return { path: Bun.resolveSync(p, args.resolveDir || cwd) };
+          } catch {
+            return { path: p, external: true };
+          }
         }
         if (/\.__sr_fn_/.test(p)) return isAbsoluteBuildPath(p) ? { path: p, namespace: "file" } : undefined;
         const local = isLocalBuildSpecifier(p);
@@ -259,7 +255,8 @@ export function islandBoundaryPlugin({ cwd, onIsland, skip = new Set(), external
         const abs = args.path.slice(0, -ISLAND_SUFFIX.length);
         const bare = bareSpecs.get(abs);
         const shared = !bare && sharedModule ? sharedModule(abs) : null;
-        const realSpec = bare ? `sr-real:${bare}` : shared ? `sr-shared:${shared}` : abs;
+        if (shared) sharedPaths.add(shared);
+        const realSpec = bare || shared || abs;
         return { contents: islandWrapperSource({ abs, cwd, realSpec }), loader: "js", resolveDir: dirname(abs) };
       });
     },
