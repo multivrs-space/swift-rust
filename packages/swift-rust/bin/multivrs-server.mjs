@@ -112,7 +112,11 @@ export async function startServer({ routes, dispatch = null, notFoundHtml, stati
       if (endpoint) return endpoint;
     }
     for (const route of compiled) {
-      if (route.re.test(pathname)) return await route.handler(request);
+      if (!route.re.test(pathname)) continue;
+      const response = await route.handler(request);
+      // A page that called notFound() gets the app's not-found page.
+      if (response.status === 404 && response.headers.get("x-swift-rust-not-found")) return notFound();
+      return response;
     }
     if (staticRoot && (request.method === "GET" || request.method === "HEAD")) {
       const file = findStaticFile(staticRoot, pathname);

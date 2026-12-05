@@ -50,6 +50,7 @@ describe("VERCEL=1 selects the Vercel target (pinned output)", () => {
       "feed/preview/[id]",
       "item/[id]",
       "meta/[slug]",
+      "missing/[slug]",
       "photo/[id]",
       "serveraction-ssr",
       "shared/p/[id]",
@@ -133,6 +134,7 @@ describe("VERCEL=1 selects the Vercel target (pinned output)", () => {
       { src: "^/feed/preview/([^/]+)/?$", dest: "/feed/preview/[id]?__sr_p0=$1" },
       { src: "^/item/([^/]+)/?$", dest: "/item/[id]?__sr_p0=$1" },
       { src: "^/meta/([^/]+)/?$", dest: "/meta/[slug]?__sr_p0=$1" },
+      { src: "^/missing/([^/]+)/?$", dest: "/missing/[slug]?__sr_p0=$1" },
       { src: "^/photo/([^/]+)/?$", dest: "/photo/[id]?__sr_p0=$1" },
       { src: "^/shared/p/([^/]+)/?$", dest: "/shared/p/[id]?__sr_p0=$1" },
     ]);

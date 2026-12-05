@@ -305,6 +305,19 @@ describe("dist/server.mjs at runtime", () => {
     expect(html).toContain("<!--sr:meta-->");
   });
 
+  test("notFound() inside a client island serves the 404 page", async () => {
+    const ok = await fetch(`${base}/missing/ok`);
+    expect(ok.status).toBe(200);
+    expect(await ok.text()).toContain("data-missing-ok");
+    const missing = await fetch(`${base}/missing/nope`);
+    expect(missing.status).toBe(404);
+    expect(missing.headers.get("content-type")).toContain("text/html");
+    expect(missing.headers.get("x-swift-rust-not-found")).toBeNull();
+    const moved = await fetch(`${base}/missing/moved`, { redirect: "manual" });
+    expect(moved.status).toBe(307);
+    expect(moved.headers.get("location")).toContain("/missing/ok");
+  });
+
   test("request-time pages receive searchParams", async () => {
     const html = await (await fetch(`${base}/meta/hello?ref=news`)).text();
     expect(html).toContain('<p data-meta-ref="true">news</p>');

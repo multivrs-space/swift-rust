@@ -1583,12 +1583,33 @@ async function renderToStringCompat(tree) {
   return finalizeIslandHtml(await renderToStringRaw(tree));
 }
 
+function isControlFlowError(err) {
+  const digest = err?.digest ? String(err.digest) : "";
+  return (
+    digest === "NOT_FOUND" ||
+    digest.startsWith("REDIRECT") ||
+    digest === "FORBIDDEN" ||
+    digest === "UNAUTHORIZED" ||
+    err?.name === "NotFoundError" ||
+    err?.name === "RedirectError" ||
+    err?.name === "ForbiddenError" ||
+    err?.name === "UnauthorizedError"
+  );
+}
+
 async function renderToStringRaw(tree) {
   try {
     const edge = await loadAppReactDomEdge();
     if (typeof edge.renderToReadableStream === "function") {
+      // notFound() / redirect() thrown inside a Suspense boundary (every
+      // island is one) would otherwise become client rendering with a 200.
+      let control = null;
       const stream = await edge.renderToReadableStream(tree, {
         signal: AbortSignal.timeout(10000),
+        onError(error) {
+          if (isControlFlowError(error)) control ??= error;
+          else console.error(error);
+        },
         // The whole document is sent at once, so keep finished Suspense
         // content in place: React otherwise moves large boundaries to hidden
         // nodes and scripts that rearrange the DOM after the client runtime
@@ -1596,6 +1617,10 @@ async function renderToStringRaw(tree) {
         progressiveChunkSize: Number.MAX_SAFE_INTEGER,
       });
       if (stream.allReady) await stream.allReady;
+      if (control) {
+        stream.cancel().catch(() => {});
+        throw control;
+      }
       const reader = stream.getReader();
       let html = "";
       while (true) {
@@ -1606,14 +1631,12 @@ async function renderToStringRaw(tree) {
       return html;
     }
   } catch (err) {
-    if (err?.digest === "NOT_FOUND" || err?.name === "NotFoundError") throw err;
-    if (err?.digest && String(err.digest).startsWith("REDIRECT")) throw err;
+    if (isControlFlowError(err)) throw err;
     try {
       const { renderToString } = await loadAppReactDomServer();
       return renderToString(tree);
     } catch (innerErr) {
-      if (innerErr?.digest === "NOT_FOUND" || innerErr?.name === "NotFoundError") throw innerErr;
-      if (innerErr?.digest && String(innerErr.digest).startsWith("REDIRECT")) throw innerErr;
+      if (isControlFlowError(innerErr)) throw innerErr;
       throw err;
     }
   }

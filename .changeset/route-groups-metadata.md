@@ -12,3 +12,7 @@ Layouts can use `generateMetadata`, and layouts and pages can export `viewport` 
 `generateViewport` for `themeColor` and `colorScheme`. Client navigation swaps the whole metadata
 block. Adds the `Viewport`, `ResolvingMetadata` and `MetadataRoute` types. Pages and
 `generateMetadata` now receive `searchParams` (the query string) alongside `params`, as in Next.js.
+
+`notFound()` and `redirect()` now set the response status when the page renders inside a client
+component (such as a provider in the root layout), in development and in production, and a
+request-time page that calls `notFound()` on Multivrs gets the app's not-found page.
