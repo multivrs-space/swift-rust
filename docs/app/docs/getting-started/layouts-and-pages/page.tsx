@@ -73,6 +73,38 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         </pre>
       </div>
 
+      <h2>Client components</h2>
+      <p>
+        Add <code>&quot;use client&quot;</code> to a module to make its components interactive.
+        Server components can render them anywhere and pass them other server-rendered content as{" "}
+        <code>children</code> or other props, so a client provider in a layout can wrap the page and
+        every client component under it reads its context. Pages, layouts, and templates can be
+        client components too. Other props must be serializable.
+      </p>
+      <p>
+        Layouts stay mounted while you navigate between their pages, so their client state survives.
+        A page mounts fresh when its route params change, and a <code>template.tsx</code> on every
+        navigation.
+      </p>
+      <div className="code-block">
+        <div className="code-block-header">
+          <span>app/layout.tsx</span>
+        </div>
+        <pre>
+          <code>{`import { ThemeProvider } from "@/components/theme";
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <body>
+        <ThemeProvider>{children}</ThemeProvider>
+      </body>
+    </html>
+  );
+}`}</code>
+        </pre>
+      </div>
+
       <h2>Loading states</h2>
       <p>
         Export a <code>loading.tsx</code> to show a UI while the page is being prepared. In{" "}

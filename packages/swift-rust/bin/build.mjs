@@ -2,7 +2,6 @@
 import { spawn } from "node:child_process";
 import {
   existsSync,
-  statSync,
   mkdirSync,
   readdirSync,
   writeFileSync,
@@ -12,14 +11,11 @@ import {
   openSync,
   unlinkSync,
 } from "node:fs";
-import { delimiter, join, resolve, dirname, basename, sep, relative, extname } from "node:path";
+import { delimiter, join, resolve, dirname, sep, relative, extname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import {
-  isAbsoluteBuildPath,
-  isLocalBuildSpecifier,
-} from "./runtime/path-specifier.mjs";
+import { buildClientGraph, CLIENT_URL_PREFIX, islandBoundaryPlugin, publicEnvDefines, scanClientModules } from "./client-graph.mjs";
 import { diagnose, noAppDirDiagnostic, renderTerminal } from "./diagnostics.mjs";
 import { normalizeBuildError } from "./error-overlay.mjs";
 import {
@@ -64,6 +60,11 @@ try {
   process.exit(1);
 }
 const IS_VERCEL = BUILD_TARGET === "vercel";
+// Names this build's client bundle (static/_swift-rust/client/<id>/). Pages
+// carry it, so a browser on an older deployment reloads instead of mixing
+// bundles. Set SWIFT_RUST_BUILD_ID for a reproducible id (e.g. a commit sha).
+const BUILD_ID = (process.env.SWIFT_RUST_BUILD_ID || `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`)
+  .replace(/[^A-Za-z0-9._-]/g, "-");
 const OUT_DIR = IS_VERCEL ? resolve(cwd, ".vercel", "output") : resolve(cwd, "dist");
 const STATIC_DIR = join(OUT_DIR, IS_VERCEL ? "static" : MULTIVRS_STATIC_DIR);
 const OUT_LABEL = IS_VERCEL ? ".vercel/output" : "dist";
@@ -71,7 +72,6 @@ const VERCEL_ENDPOINTS_PATH = "/_swift-rust/endpoints";
 const serverRoutes = [];
 
 const ROUTING_EXTS = [".tsx", ".ts", ".jsx", ".js"];
-const ISLAND_EXTS = [".tsx", ".ts", ".jsx", ".js", ".mjs"];
 
 function parseEnvFile(filePath) {
   const out = {};
@@ -279,15 +279,14 @@ function collectChainFiles(pageFile) {
   scan(dir, segs.length === 0);
   for (let i = 0; i < segs.length; i++) {
     dir = join(dir, segs[i]);
-    pattern.push(segs[i]);
+    if (!isRouteGroup(segs[i])) pattern.push(segs[i]);
     scan(dir, i === segs.length - 1);
   }
-  return { layouts, templates, proxies, schemas, guards, loaders, actionFile, queryFile, stateFile, seoFile, i18nFile, revalidateFile, pattern };
+  // Segment dirs as the dev server keys them (app-relative, posix).
+  const segmentDirs = layouts.map((_, i) => segs.slice(0, i).join("/"));
+  return { layouts, templates, proxies, schemas, guards, loaders, actionFile, queryFile, stateFile, seoFile, i18nFile, revalidateFile, pattern, segmentDirs, pageDir: segs.join("/") };
 }
 
-function isClientPageFile(file) {
-  return scanFileDirectivesRaw(file).includes("client");
-}
 function scanFileDirectivesRaw(file) {
   const found = [];
   try {
@@ -363,192 +362,23 @@ function serializeSitemap(items) {
   return xml;
 }
 
-function resolveIslandSpecifier(spec, importer) {
-  const bases = [];
-  if (spec.startsWith("@/")) {
-    bases.push(resolve(cwd, "src", spec.slice(2)), resolve(cwd, spec.slice(2)));
-  } else if (isAbsoluteBuildPath(spec)) {
-    bases.push(spec);
-  } else if (spec.startsWith(".")) {
-    bases.push(resolve(dirname(importer || cwd), spec));
-  } else {
-    return null;
-  }
-  for (const base of bases) {
-    const candidates = [base, ...ISLAND_EXTS.map((e) => base + e), ...ISLAND_EXTS.map((e) => join(base, `index${e}`))];
-    for (const c of candidates) {
-      try {
-        if (statSync(c).isFile()) return c;
-      } catch {}
-    }
-  }
-  return null;
-}
+// Every "use client" module an island or client route file comes from, found
+// in prerendered HTML and while bundling functions. The client graph builds
+// them (plus the project's own client modules) into one split bundle.
+const clientModules = new Set();
 
-function detectIslandExports(src) {
-  const named = new Set();
-  let hasDefault = false;
-  const code = src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/[^\n]*/g, "$1");
-  if (/\bexport\s+default\b/.test(code)) hasDefault = true;
-  for (const m of code.matchAll(/\bexport\s+(?:async\s+)?(?:function|class|const|let|var)\s+([A-Za-z_$][\w$]*)/g)) {
-    named.add(m[1]);
-  }
-  for (const m of code.matchAll(/\bexport\s*\{([^}]*)\}/g)) {
-    for (const part of m[1].split(",")) {
-      const name = part.trim().split(/\s+as\s+/).pop()?.trim();
-      if (name && name !== "default") named.add(name);
-    }
-  }
-  return { hasDefault, named: [...named] };
-}
-
-function islandWrapperSource(abs, temps) {
-  const src = readFileSync(abs, "utf8");
-  const { hasDefault, named } = detectIslandExports(src);
-  const rawName = `.__sr_raw_${process.pid}_${Math.random().toString(36).slice(2)}__${basename(abs)}`;
-  const rawPath = join(dirname(abs), rawName);
-  writeFileSync(rawPath, src);
-  temps.push(rawPath);
-  const rawSpec = JSON.stringify(rawPath);
-  let out = `import { createElement as __h } from "react";
-import * as __real from ${rawSpec};
-const __src = ${JSON.stringify(abs)};
-function __ser(props){
-  var out = {};
-  for (var k in props){
-    if (k === "children") continue;
-    var v = props[k]; var t = typeof v;
-    if (v === null || t === "string" || t === "number" || t === "boolean" || (t === "object" && typeof v.$$typeof === "undefined")){
-      try { JSON.stringify(v); out[k] = v; } catch (e) {}
-    }
-  }
-  return JSON.stringify(out).replace(/</g, "\\\\u003c");
-}
-function __wrap(Comp, name){
-  if (typeof Comp !== "function") return Comp;
-  function SrIsland(props){
-    return __h("div", {
-      "data-sr-island": "",
-      "data-sr-island-src": __src,
-      "data-sr-island-export": name,
-      "data-sr-island-props": __ser(props),
-      style: { display: "contents" },
-    }, __h(Comp, props));
-  }
-  SrIsland.displayName = "Island(" + name + ")";
-  return SrIsland;
-}
-`;
-  if (hasDefault) out += `export default __wrap(__real.default, "default");\n`;
-  for (const n of named) {
-    if (/^[A-Z]/.test(n)) out += `export const ${n} = __wrap(__real[${JSON.stringify(n)}], ${JSON.stringify(n)});\n`;
-    else out += `export const ${n} = __real[${JSON.stringify(n)}];\n`;
-  }
-  return out;
-}
-
-function makeClientIslandPlugin(temps, discoveredIslands, pageFiles) {
-  return {
-    name: "sr-client-islands",
-    setup(build) {
-      build.onResolve({ filter: /.*/ }, (args) => {
-        const p = args.path;
-        if (!isLocalBuildSpecifier(p)) return undefined;
-        if (/\.__sr_raw_/.test(p) || /\.__sr_fn_/.test(p)) return { path: p, namespace: "file" };
-        if (args.importer && isClientPageFile(args.importer)) return undefined;
-        const abs = resolveIslandSpecifier(p, args.importer);
-        if (!abs || pageFiles.has(abs) || !isClientPageFile(abs)) return undefined;
-        discoveredIslands.add(abs);
-        return { path: abs, namespace: "sr-island" };
-      });
-      build.onLoad({ filter: /.*/, namespace: "sr-island" }, (args) => ({
-        contents: islandWrapperSource(args.path, temps),
-        loader: "js",
-        resolveDir: dirname(args.path),
-      }));
-    },
-  };
-}
-
-// Build a client-island bundle for a "use client" page (served by the dev
-// server during build) and write it to the static output. Returns its URL.
-async function buildIslandAsset(pageFile) {
-  try {
-    const res = await fetch(`http://${HOST}:${PORT}/_swift-rust/island.js?p=${encodeURIComponent(pageFile)}`);
-    if (!res.ok) return null;
-    const code = await res.text();
-    const rel = `_swift-rust/island/${simpleHash(pageFile)}.js`;
-    writeRawFile(STATIC_DIR, rel, code);
-    return `/${rel}`;
-  } catch {
-    return null;
-  }
-}
-
-async function buildComponentIslandAsset(islandFile) {
-  const enc = encodeURIComponent(islandFile);
-  const key = `island-comp.js:${enc}`;
-  const cached = islandWritten.get(key);
-  if (cached) return cached;
-  const entryPath = join(
-    dirname(islandFile),
-    `.__sr_cisland_${process.pid}_${Date.now()}_${Math.random().toString(36).slice(2)}.js`,
-  );
-  const entry = `import { hydrateRoot, createRoot } from "react-dom/client";
-import { createElement } from "react";
-import * as __mod from ${JSON.stringify(islandFile)};
-var __src = ${JSON.stringify(islandFile)};
-var nodes = document.querySelectorAll('[data-sr-island]');
-for (var i = 0; i < nodes.length; i++) {
-  var el = nodes[i];
-  if (el.getAttribute("data-sr-island-src") !== __src || el.__srHydrated) continue;
-  el.__srHydrated = true;
-  var name = el.getAttribute("data-sr-island-export") || "default";
-  var Comp = __mod[name] || __mod.default;
-  if (typeof Comp !== "function") { console.warn("[swift-rust] island export missing:", name, __src); continue; }
-  var props = {};
-  try { props = JSON.parse(el.getAttribute("data-sr-island-props") || "{}"); } catch (e) {}
-  var element = createElement(Comp, props);
-  try { hydrateRoot(el, element); }
-  catch (err) { el.innerHTML = ""; createRoot(el).render(element); }
-}
-`;
-  writeFileSync(entryPath, entry);
-  try {
-    const result = await Bun.build({
-      entrypoints: [entryPath],
-      target: "browser",
-      minify: true,
-      define: getEnvDefines(),
-    });
-    if (result.success && result.outputs[0]) {
-      const code = await result.outputs[0].text();
-      const rel = `_swift-rust/island/${simpleHash(key)}.js`;
-      writeRawFile(STATIC_DIR, rel, code);
-      const staticUrl = `/${rel}`;
-      islandWritten.set(key, staticUrl);
-      return staticUrl;
-    }
-  } catch {} finally {
+function noteIslandsInHtml(html) {
+  for (const m of html.matchAll(/<!--sr:i (\{[^>]*?\})-->/g)) {
     try {
-      unlinkSync(entryPath);
+      const meta = JSON.parse(m[1].replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&"));
+      if (meta?.i) clientModules.add(resolve(cwd, meta.i));
     } catch {}
   }
-  try {
-    const { status, body } = await fetchRoute(`/_swift-rust/island-comp.js?p=${enc}`);
-    if (status === 200 && body) {
-      const rel = `_swift-rust/island/${simpleHash(key)}.js`;
-      writeRawFile(STATIC_DIR, rel, body);
-      const staticUrl = `/${rel}`;
-      islandWritten.set(key, staticUrl);
-      return staticUrl;
-    }
-  } catch {}
-  return null;
 }
 
-function routeHandlerOptions({ pageFile, ns, runtime, head, guardEnabled, isClient, islandSrc, bodyScriptsSource }) {
+function routeHandlerOptions({ pageFile, ns, runtime, head, guardEnabled }) {
   const f = collectChainFiles(pageFile);
+  const shellFile = findRoutingFile(APP_DIR, "shell");
   const arr = (files) => `[${files.map((file) => ns(file)).join(", ")}]`;
   const opt = (file) => (file ? ns(file) : "undefined");
   const pageNs = ns(pageFile);
@@ -571,8 +401,8 @@ function routeHandlerOptions({ pageFile, ns, runtime, head, guardEnabled, isClie
     `  proxies: ${proxiesArr}, schemas: ${schemasArr}, guards: ${guardsArr}, guardEnabled: ${guardEnabled ? "true" : "false"},\n` +
     `  action: ${actionNs}, loaders: ${loadersArr}, query: ${queryNs}, state: ${stateNs},\n` +
     `  seo: ${seoNs}, i18n: ${i18nNs}, revalidate: ${revNs},\n` +
-    `  isClient: ${isClient ? "true" : "false"}, islandSrc: ${JSON.stringify(islandSrc || "")},\n` +
-    `  bodyScripts: ${bodyScriptsSource},\n` +
+    `  shell: ${opt(shellFile)}, buildId: ${JSON.stringify(BUILD_ID)},\n` +
+    `  segmentDirs: ${JSON.stringify(f.segmentDirs)}, pageDir: ${JSON.stringify(f.pageDir)},\n` +
     `  pattern: ${JSON.stringify(f.pattern)}, runtime: ${JSON.stringify(runtime)}, head: ${JSON.stringify(head)},\n` +
     `}`
   );
@@ -599,6 +429,14 @@ function buildDirTree(dir, annotate) {
   return node;
 }
 
+function pruneTree(node, key) {
+  const children = node.children
+    .map((c) => ({ name: c.name, node: pruneTree(c.node, key) }))
+    .filter((c) => c.node);
+  if (!node[key] && !children.length) return null;
+  return { ...node, children };
+}
+
 function treeEntries(node, key, prefix = []) {
   const out = node[key] ? [{ segments: prefix, file: node[key] }] : [];
   for (const c of node.children) out.push(...treeEntries(c.node, key, [...prefix, c.name]));
@@ -611,7 +449,8 @@ function treeSource(node, keys, ns) {
   return `{ ${parts.join(", ")} }`;
 }
 
-const urlSegments = (dirSegments) => dirSegments.map((seg) => seg.replace(/^%5F/i, "_"));
+const urlSegments = (dirSegments) =>
+  dirSegments.filter((seg) => !isRouteGroup(seg)).map((seg) => seg.replace(/^%5F/i, "_"));
 
 function isUserActionFile(file) {
   const rel = relative(cwd, file);
@@ -666,9 +505,10 @@ function defaultActionKeys() {
 // API routes (app/api/**/route.ts), rpc.ts / stream.ts leaves and server
 // actions: everything request-time that is not a page.
 function collectEndpoints() {
-  const apiDir = join(APP_DIR, "api");
-  const apiTree = existsSync(apiDir) ? buildDirTree(apiDir, (d) => ({ route: findRoutingFile(d, "route") })) : null;
-  const apiRoutes = apiTree ? treeEntries(apiTree, "route").map((e) => ({ ...e, segments: ["api", ...e.segments] })) : [];
+  // route.ts handlers anywhere under app/ (app/api included), as one tree
+  // rooted at the app dir and pruned to the folders that lead to a handler.
+  const apiTree = pruneTree(buildDirTree(APP_DIR, (d) => ({ route: findRoutingFile(d, "route") })), "route");
+  const apiRoutes = apiTree ? treeEntries(apiTree, "route") : [];
   let hasLeaf = false;
   const leafTree = buildDirTree(APP_DIR, (d) => {
     const rpc = findRoutingFile(d, "rpc");
@@ -682,6 +522,7 @@ function collectEndpoints() {
   return {
     apiTree: apiRoutes.length ? apiTree : null,
     apiRoutes,
+    hasApiDir: existsSync(join(APP_DIR, "api")),
     leafTree: hasLeaf ? leafTree : null,
     leafDirs: [...new Map(leafDirs.map((segs) => [segs.join("/"), segs])).values()],
     actionFiles: findActionFiles(),
@@ -697,6 +538,56 @@ function endpointDispatcherSource(ep, ns, onRequestError) {
     ? `createActionRegistry([${ep.actionFiles.map((f) => `{ keys: ${JSON.stringify(actionKeys(f))}, mod: ${ns(f)} }`).join(", ")}], ${JSON.stringify(defaultActionKeys())})`
     : "null";
   return `createEndpointDispatcher({ apiTree: ${apiTree}, leafTree: ${leafTree}, findAction: ${findAction}, onRequestError: ${onRequestError} })`;
+}
+
+// Client code calls server actions through fetch stubs (as in the dev server).
+function makeServerActionClientPlugin() {
+  return {
+    name: "sr-server-action-client",
+    setup(build) {
+      build.onLoad({ filter: /\.(ts|js|mjs|tsx|jsx)$/ }, (args) => {
+        try {
+          if (!isUserActionFile(args.path)) return undefined;
+          const src = readFileSync(args.path, "utf8");
+          if (/<[a-zA-Z_][\w.-]*(\s|>|\/)|React\.createElement\s*\(|_jsx(?:s|DEV)?\s*\(/.test(src)) return undefined;
+          const rel = toPosix(relative(cwd, args.path));
+          const exports = [];
+          for (const m of src.matchAll(/export\s+(?:async\s+)?function\s+([a-zA-Z0-9_$]+)/g)) exports.push(m[1]);
+          for (const m of src.matchAll(/export\s+(?:const|let|var)\s+([a-zA-Z0-9_$]+)/g)) exports.push(m[1]);
+          let code = `import { createServerAction } from "swift-rust/action";\n`;
+          for (const exp of exports) code += `export const ${exp} = createServerAction(${JSON.stringify(`${rel}#${exp}`)});\n`;
+          return { contents: code, loader: "js" };
+        } catch {
+          return undefined;
+        }
+      });
+    },
+  };
+}
+
+// The browser bundle: the client runtime, every client module (project-wide,
+// plus islands found in pages and functions) and their shared chunks, under
+// static/_swift-rust/client/<build id>/. Only public env reaches it.
+async function writeClientGraph() {
+  const used = new Set(clientModules);
+  const all = new Set([...scanClientModules(cwd), ...used]);
+  const options = { cwd, build: BUILD_ID, dev: false, define: publicEnvDefines(process.env), plugins: [makeServerActionClientPlugin()] };
+  let graph;
+  try {
+    graph = await buildClientGraph({ ...options, modules: all });
+  } catch (err) {
+    // A broken client file no page uses shouldn't fail the build.
+    if (used.size === all.size) throw err;
+    graph = await buildClientGraph({ ...options, modules: used });
+  }
+  const missing = [...used].filter((abs) => !Object.keys(graph.manifest).some((id) => resolve(cwd, id) === abs));
+  const dir = join(STATIC_DIR, CLIENT_URL_PREFIX.slice(1), BUILD_ID);
+  let bytes = 0;
+  for (const [rel, file] of graph.files) {
+    writeRawFile(dir, rel, file.contents);
+    bytes += typeof file.contents === "string" ? Buffer.byteLength(file.contents) : file.contents.byteLength;
+  }
+  return { files: graph.files.size, bytes, islands: Object.keys(graph.manifest).length, missing };
 }
 
 // Tags exports of action modules with $$actionId (as the dev server does) so
@@ -737,9 +628,15 @@ function findInstrumentationFile() {
   ].find((p) => existsSync(p));
 }
 
+// "use client" modules imported by server code (route files included) render
+// as islands; each one found joins the client graph.
+function islandPlugin() {
+  return islandBoundaryPlugin({ cwd, onIsland: (abs) => clientModules.add(abs) });
+}
+
 // Bundle one route's request-time handler. On the Vercel target it is written
 // as a .func; on Multivrs it is recorded for the single server bundle.
-async function emitFunction({ route, funcRel, segments, pageFile, runtime, head, guardEnabled, isClient, islandSrc }) {
+async function emitFunction({ route, funcRel, segments, pageFile, runtime, head, guardEnabled }) {
   if (typeof Bun === "undefined" || typeof Bun.build !== "function") return false;
   const fnCore = join(RUNTIME_DIR, "fn-core.mjs");
   const imports = [`import { makeRouteHandler } from ${JSON.stringify(fnCore)};`];
@@ -758,9 +655,6 @@ async function emitFunction({ route, funcRel, segments, pageFile, runtime, head,
     runtime,
     head,
     guardEnabled,
-    isClient,
-    islandSrc,
-    bodyScriptsSource: `"__SR_BODY_SCRIPTS_PLACEHOLDER__"`,
   });
 
   const instCandidate = findInstrumentationFile();
@@ -789,7 +683,6 @@ async function emitFunction({ route, funcRel, segments, pageFile, runtime, head,
   const entryTmp = join(APP_DIR, `.__sr_fn_${process.pid}_${simpleHash(rel)}.js`);
   writeFileSync(entryTmp, entry);
   const temps = [];
-  const discoveredIslands = new Set();
   try {
     const isEdge = runtime === "edge";
     const result = await Bun.build({
@@ -798,7 +691,7 @@ async function emitFunction({ route, funcRel, segments, pageFile, runtime, head,
       format: "esm",
       minify: true,
       define: getEnvDefines(),
-      plugins: [makeServerActionTagPlugin(), makeClientIslandPlugin(temps, discoveredIslands, new Set([pageFile]))],
+      plugins: [makeServerActionTagPlugin(), islandPlugin()],
       external: isEdge ? ["react-dom/server"] : [],
     });
     if (!result.success) {
@@ -808,20 +701,12 @@ async function emitFunction({ route, funcRel, segments, pageFile, runtime, head,
       error.diagnostic = diagnostic;
       throw error;
     }
-    const islandScripts = [];
-    for (const islandFile of discoveredIslands) {
-      const staticUrl = await buildComponentIslandAsset(islandFile);
-      if (staticUrl) islandScripts.push(`<script type="module" src="${staticUrl}"></script>`);
-    }
-    const bodyScripts = islandScripts.join("");
     if (!IS_VERCEL) {
-      serverRoutes.push({ segments, pageFile, runtime: "bun", head, guardEnabled, isClient, islandSrc, bodyScripts });
+      serverRoutes.push({ segments, pageFile, runtime: "bun", head, guardEnabled });
       return true;
     }
     mkdirSync(funcDir, { recursive: true });
-    let code = await result.outputs[0].text();
-    code = code.replace(/["'`]__SR_BODY_SCRIPTS_PLACEHOLDER__["'`]/g, JSON.stringify(bodyScripts));
-    writeFileSync(join(funcDir, "index.js"), code);
+    writeFileSync(join(funcDir, "index.js"), await result.outputs[0].text());
     if (!isEdge) {
       writeFileSync(join(funcDir, "package.json"), '{\n  "type": "module"\n}\n');
     }
@@ -865,7 +750,7 @@ async function buildMultivrsServer(notFoundHtml, endpoints) {
     return nsNames.get(file);
   };
   const routeLines = sortBySegments(serverRoutes).map((r) => {
-    const opts = routeHandlerOptions({ ...r, ns, bodyScriptsSource: JSON.stringify(r.bodyScripts) });
+    const opts = routeHandlerOptions({ ...r, ns });
     return `  { src: ${JSON.stringify(routeSrc(r.segments))}, handler: makeRouteHandler(${opts}) },`;
   });
   const instFile = findInstrumentationFile();
@@ -898,7 +783,7 @@ async function buildMultivrsServer(notFoundHtml, endpoints) {
       define: getServerDefines(),
       plugins: [
         makeServerActionTagPlugin(),
-        makeClientIslandPlugin(temps, new Set(), new Set(serverRoutes.map((r) => r.pageFile))),
+        islandPlugin(),
       ],
     });
     if (!result.success) {
@@ -924,7 +809,7 @@ function endpointManifestRoutes(ep) {
   const routes = [];
   if (ep.actionFiles.length) routes.push(server(["_swift-rust", "action"]));
   for (const r of ep.apiRoutes) routes.push(server(urlSegments(r.segments)));
-  if (ep.apiTree) routes.push(server(["api", "[[...path]]"]));
+  if (ep.hasApiDir) routes.push(server(["api", "[[...path]]"]));
   for (const segs of ep.leafDirs) routes.push(server(urlSegments(segs)));
   return routes;
 }
@@ -1002,7 +887,11 @@ async function emitVercelEndpoints(endpoints) {
   const rewrite = (src, path) => ({ src, dest: `${VERCEL_ENDPOINTS_PATH}?__sr_path=${path}` });
   const routes = [];
   if (endpoints.actionFiles.length) routes.push(rewrite("^/_swift-rust/action/?$", "/_swift-rust/action"));
-  if (endpoints.apiTree) routes.push(rewrite("^/api(/.*)?$", "/api$1"));
+  if (endpoints.hasApiDir) routes.push(rewrite("^/api(/.*)?$", "/api$1"));
+  for (const r of endpoints.apiRoutes) {
+    const segs = urlSegments(r.segments);
+    if (segs[0] !== "api") routes.push(rewrite(`^(${routeSrc(segs)})$`, "$1"));
+  }
   for (const segs of endpoints.leafDirs) routes.push(rewrite(`^(${routeSrc(urlSegments(segs))})$`, "$1"));
   return routes;
 }
@@ -1060,6 +949,13 @@ const HEALTH_TIMEOUT_MS = 30_000;
 const OPT_CATCH_PARAM = /^\[\[\.{3}([^\]]+)\]\]$/;
 const CATCH_PARAM = /^\[\.{3}([^\]]+)\]$/;
 const NAMED_PARAM = /^\[([^\]]+)\]$/;
+
+// (group) folders share layouts without adding a URL segment. Intercepting
+// folders — (.), (..), (...) — are not groups.
+function isRouteGroup(name) {
+  return /^\([^.)][^)]*\)$/.test(name);
+}
+
 const PAGE_EXTENSIONS = ["page.tsx", "page.ts", "page.jsx", "page.js"];
 const NOT_FOUND_FILES = ["not-found.tsx", "not-found.ts", "not-found.jsx", "not-found.js"];
 
@@ -1123,7 +1019,7 @@ function discoverPages(dir, base = "") {
         }
         continue;
       }
-      pages.push(...discoverPages(full, base + "/" + segName));
+      pages.push(...discoverPages(full, isRouteGroup(entry.name) ? base : base + "/" + segName));
     } else if (PAGE_EXTENSIONS.includes(entry.name)) {
       pages.push({ type: "static", file: full, route: base || "/" });
     }
@@ -1218,6 +1114,7 @@ function startDevServer(port, logFile) {
       NODE_ENV: process.env.NODE_ENV || "production",
       NO_COLOR: "1",
       SWIFT_RUST_BUILD: "1",
+      SWIFT_RUST_BUILD_ID: BUILD_ID,
     },
     cwd,
   });
@@ -1307,11 +1204,6 @@ function writeRawFile(outDir, name, contents) {
   writeFileSync(outPath, contents);
 }
 
-// Client-island hydration: a "use client" page's HTML references the dev-only
-// bundle at /_swift-rust/island.js?p=<file>. For the static export we fetch
-// that bundle, write it as a real file, and rewrite the script src to point at
-// it — so hydration works on the deployed site, not just in `bun dev`.
-const islandWritten = new Map();
 function simpleHash(s) {
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) {
@@ -1319,33 +1211,6 @@ function simpleHash(s) {
     h = Math.imul(h, 16777619);
   }
   return (h >>> 0).toString(36);
-}
-async function localizeIslands(html) {
-  let out = html;
-  // Page-level islands (/_swift-rust/island.js) and component-level islands
-  // (/_swift-rust/island-comp.js) both reference a dev-only bundle keyed by an
-  // encoded source path. For the static export we fetch each bundle once, write
-  // it as a real file, and rewrite the script src to point at it.
-  for (const endpoint of ["island.js", "island-comp.js"]) {
-    const re = new RegExp(`/_swift-rust/${endpoint.replace(".", "\\.")}\\?p=([^"]+)`, "g");
-    const found = new Set();
-    let m;
-    while ((m = re.exec(out)) !== null) found.add(m[1]);
-    for (const enc of found) {
-      const key = `${endpoint}:${enc}`;
-      let staticUrl = islandWritten.get(key);
-      if (!staticUrl) {
-        const { status, body } = await fetchRoute(`/_swift-rust/${endpoint}?p=${enc}`);
-        if (status !== 200) continue;
-        const rel = `_swift-rust/island/${simpleHash(key)}.js`;
-        writeRawFile(STATIC_DIR, rel, body);
-        staticUrl = `/${rel}`;
-        islandWritten.set(key, staticUrl);
-      }
-      out = out.split(`/_swift-rust/${endpoint}?p=${enc}`).join(staticUrl);
-    }
-  }
-  return out;
 }
 
 function writeConfigJson(outDir, _hasPublic, fnRoutes = [], endpointRoutes = []) {
@@ -1355,6 +1220,8 @@ function writeConfigJson(outDir, _hasPublic, fnRoutes = [], endpointRoutes = [])
     version: 3,
     routes: [
       { src: "/_swift-rust/static/(.*)", headers: { "Cache-Control": "public, max-age=31536000, immutable" } },
+      // Client bundles are content-hashed and scoped to their build id.
+      { src: "/_swift-rust/client/(.*)", headers: { "Cache-Control": "public, max-age=31536000, immutable" } },
       { src: "/fonts/(.*)", headers: { "Cache-Control": "public, max-age=31536000, immutable" } },
       // API routes, server actions, rpc/stream → the endpoints function.
       ...endpointRoutes,
@@ -1484,7 +1351,8 @@ async function main() {
           continue;
         }
         const { status, body, runtime, dynamic, guardEnabled } = await fetchRoute(route);
-        const localized = status === 200 ? await localizeIslands(stripHmrScript(body)) : null;
+        const localized = status === 200 ? stripHmrScript(body) : null;
+        if (localized) noteIslandsInHtml(localized);
         const cleaned = localized && IS_VERCEL ? rewriteImageUrls(localized) : localized;
         if (cleaned && fallbackHead == null) {
           fallbackHead = (cleaned.match(/<head>([\s\S]*?)<\/head>/i) || [, ""])[1];
@@ -1511,8 +1379,6 @@ async function main() {
 
         if (fnRuntime && pageFile) {
           let emitted = false;
-          const isClient = isClientPageFile(pageFile);
-          const islandSrc = isClient ? await buildIslandAsset(pageFile) : null;
           try {
             emitted = await emitFunction({
               route,
@@ -1521,8 +1387,6 @@ async function main() {
               runtime: fnRuntime,
               head: fnHead,
               guardEnabled: fnGuard,
-              isClient,
-              islandSrc,
             });
           } catch (e) {
             printBuildError(e, `while emitting the function for ${route}`);
@@ -1570,21 +1434,19 @@ async function main() {
       const pageFile = dyn.file;
       const relDir = dirname(pageFile).slice(APP_DIR.length).replace(/^[/\\]/, "").split(sep).join("/");
       const funcRel = `${relDir}.func`;
+      // The URL path: group folders aren't segments.
+      const urlRel = relDir.split("/").filter((s) => s && !isRouteGroup(s)).join("/");
       const { runtime: dirRt, guardEnabled: dirGuard } = scanDirectives(pageFile);
       const runtime = dirRt || "bun";
-      const isClient = isClientPageFile(pageFile);
-      const islandSrc = isClient ? await buildIslandAsset(pageFile) : null;
       let emitted = false;
       try {
         emitted = await emitFunction({
           funcRel,
-          segments: relDir.split("/").filter(Boolean).map((seg) => seg.replace(/^%5F/i, "_")),
+          segments: urlRel.split("/").filter(Boolean).map((seg) => seg.replace(/^%5F/i, "_")),
           pageFile,
           runtime,
           head: fallbackHead || "",
           guardEnabled: dirGuard,
-          isClient,
-          islandSrc,
         });
       } catch (e) {
         printBuildError(e, `while emitting the function for ${dyn.route || relDir}`);
@@ -1595,7 +1457,7 @@ async function main() {
         let groupIdx = 0;
         const queryParts = [];
         let hasOptCatch = false;
-        const srcSegs = relDir.split("/").map((s) => {
+        const srcSegs = urlRel.split("/").map((s) => {
           if (s.startsWith("[[...") && s.endsWith("]]")) {
             hasOptCatch = true;
             groupIdx++;
@@ -1616,7 +1478,7 @@ async function main() {
         });
         let src;
         if (hasOptCatch) {
-          const parts = relDir.split("/");
+          const parts = urlRel.split("/");
           const optIdx = parts.findIndex((s) => s.startsWith("[[...") && s.endsWith("]]"));
           const prefix = parts.slice(0, optIdx).join("/");
           src = prefix ? `^/${prefix}(?:/(.*))?/?$` : `^/?(.*)$`;
@@ -1625,7 +1487,7 @@ async function main() {
         }
         const dest = queryParts.length ? `/${relDir}?${queryParts.join("&")}` : `/${relDir}`;
         fnConfigRoutes.push({ src, dest });
-        process.stdout.write(`  ${paint("cyan", "ƒ")} /${relDir} ${paint("yellow", `[${runtime}]`)}\n`);
+        process.stdout.write(`  ${paint("cyan", "ƒ")} /${urlRel} ${paint("yellow", `[${runtime}]`)}\n`);
       }
     }
 
@@ -1643,6 +1505,7 @@ async function main() {
         const { status, body } = await fetchRoute("/_not_found_");
         if (status === 200 || status === 404) {
           const html = stripHmrScript(body).replace(/<title>[^<]*<\/title>/, "<title>404 · Swift Rust</title>");
+          noteIslandsInHtml(html);
           writeRawFile(STATIC_DIR, "404.html", html);
           process.stdout.write(`\n  ${paint("green", "✓")} 404.html\n`);
         }
@@ -1656,6 +1519,21 @@ async function main() {
 <body><main style="font-family:system-ui;padding:4rem;text-align:center">
 <h1>404</h1><p>This page could not be found.</p><a href="/">← Back home</a>
 </main></body></html>`);
+    }
+
+    let clientGraphFailed = false;
+    try {
+      const graph = await writeClientGraph();
+      const size = graph.bytes >= 1024 * 1024 ? `${(graph.bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.round(graph.bytes / 1024)} kB`;
+      process.stdout.write(
+        `  ${paint("green", "✓")} ${CLIENT_URL_PREFIX.slice(1)}${BUILD_ID}/ ${paint("dim", `(${graph.islands} client modules, ${graph.files} files, ${size})`)}\n`,
+      );
+      for (const abs of graph.missing) {
+        process.stdout.write(`  ${paint("yellow", "!")} ${paint("dim", `no client bundle for ${relative(cwd, abs)}`)}\n`);
+      }
+    } catch (e) {
+      clientGraphFailed = true;
+      printBuildError(e?.logs?.length ? normalizeBuildError(e, e.logs, cwd) : e, "while bundling client components");
     }
 
     if (existsSync(RUNTIME_DIR)) {
@@ -1767,7 +1645,8 @@ async function main() {
     process.stdout.write("\n");
 
     const treatFailuresAsWarning = okCount > 0;
-    process.exitCode = treatFailuresAsWarning || failCount === 0 ? 0 : 1;
+    // Pages without their client bundle would never hydrate: always a failure.
+    process.exitCode = !clientGraphFailed && (treatFailuresAsWarning || failCount === 0) ? 0 : 1;
   } finally {
     try { proc.kill(process.platform === "win32" ? undefined : "SIGTERM"); } catch {}
     setTimeout(() => {

@@ -33,27 +33,6 @@ export function defineConfig(config: SwiftRustConfig): SwiftRustConfig {
   return config;
 }
 
-export type Metadata = {
-  title?: string | { template: string; default: string };
-  description?: string;
-  openGraph?: {
-    title?: string;
-    description?: string;
-    type?: string;
-    url?: string;
-    images?: Array<{ url: string; width?: number; height?: number; alt?: string }>;
-  };
-  twitter?: {
-    card?: "summary" | "summary_large_image";
-    title?: string;
-    description?: string;
-    images?: string[];
-  };
-  robots?: { index?: boolean; follow?: boolean };
-  alternates?: { canonical?: string };
-  icons?: { icon?: string; apple?: string };
-};
-
 export type {
   FontDisplay,
   FontOptions,
@@ -101,6 +80,23 @@ export type { HeadProps as MetaHeadProps } from "./head";
 export { Head, Meta, Style, Title } from "./head";
 export type { LinkProps as LinkComponentProps } from "./link";
 export { Link } from "./link";
+export type {
+  Author,
+  ColorScheme,
+  Icon,
+  IconDescriptor,
+  Icons,
+  Metadata,
+  MetadataRoute,
+  OpenGraph,
+  ResolvedMetadata,
+  ResolvingMetadata,
+  Robots,
+  TemplateString,
+  ThemeColorDescriptor,
+  Twitter,
+  Viewport,
+} from "./metadata";
 export type { LayoutProps, PageProps, RouteHandler, RouteHandlerContext } from "./router";
 export { NotFoundError, notFound, permanentRedirect, RedirectError, redirect } from "./router";
 export type { SafeHtmlProps, TrustedHtml } from "./safe-html";

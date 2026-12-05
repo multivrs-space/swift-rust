@@ -35,10 +35,12 @@ beforeAll(() => {
 describe("VERCEL=1 selects the Vercel target (pinned output)", () => {
   test("emits exactly the Build Output API v3 file set", () => {
     const files = listFiles(OUT).sort();
-    const islands = files.filter((f) => f.startsWith("static/_swift-rust/island/"));
+    const client = files.filter((f) => f.startsWith("static/_swift-rust/client/"));
     const fonts = files.filter((f) => f.startsWith("static/_swift-rust/fonts/"));
-    const rest = files.filter((f) => !islands.includes(f) && !fonts.includes(f));
-    expect(islands.length).toBe(3);
+    const rest = files.filter((f) => !client.includes(f) && !fonts.includes(f));
+    // One client bundle per build: boot script, runtime, modules and shared chunks.
+    expect(new Set(client.map((f) => f.split("/")[3])).size).toBe(1);
+    expect(client.some((f) => f.endsWith("/boot.js"))).toBe(true);
     expect(fonts.length).toBeGreaterThan(0);
     const funcs = [
       "_swift-rust/endpoints",
@@ -47,8 +49,10 @@ describe("VERCEL=1 selects the Vercel target (pinned output)", () => {
       "docs/[[...slug]]",
       "feed/preview/[id]",
       "item/[id]",
+      "meta/[slug]",
       "photo/[id]",
       "serveraction-ssr",
+      "shared/p/[id]",
       "shop",
       "static-bad",
       "widget",
@@ -59,20 +63,29 @@ describe("VERCEL=1 selects the Vercel target (pinned output)", () => {
       "counter/index.html",
       "feed/index.html",
       "gallery/index.html",
+      "grouped/index.html",
       "index.html",
+      "meta/absolute/index.html",
+      "meta/index.html",
       "ppr-demo/index.html",
       "safe-html-demo/index.html",
       "scriptdemo/index.html",
       "serveraction/index.html",
+      "shared/client/index.html",
+      "shared/one/index.html",
+      "shared/two/index.html",
       "static-ok/index.html",
       "templated/index.html",
       "usecache/index.html",
     ];
     const runtime = [
       "bun-version.mjs",
+      "client-runtime.mjs",
       "fn-core.mjs",
       "framework-version.mjs",
       "hmr-client.js",
+      "island-ssr.mjs",
+      "metadata.mjs",
       "navigator.js",
       "path-specifier.mjs",
       "route-context.mjs",
@@ -93,8 +106,9 @@ describe("VERCEL=1 selects the Vercel target (pinned output)", () => {
   test("config.json routes are unchanged", () => {
     const routes = readJson(join(OUT, "config.json")).routes;
     const cache = { "Cache-Control": "public, max-age=31536000, immutable" };
-    expect(routes.slice(0, 2)).toEqual([
+    expect(routes.slice(0, 3)).toEqual([
       { src: "/_swift-rust/static/(.*)", headers: cache },
+      { src: "/_swift-rust/client/(.*)", headers: cache },
       { src: "/fonts/(.*)", headers: cache },
     ]);
     expect(routes.slice(-2)).toEqual([
@@ -102,11 +116,13 @@ describe("VERCEL=1 selects the Vercel target (pinned output)", () => {
       { src: "^(.*)$", status: 404, dest: "/404.html" },
     ]);
     const fnRoutes = routes
-      .slice(2, -2)
+      .slice(3, -2)
       .sort((a: { src: string }, b: { src: string }) => a.src.localeCompare(b.src));
     expect(fnRoutes).toEqual([
       { src: "^(/calc/?)$", dest: "/_swift-rust/endpoints?__sr_path=$1" },
+      { src: "^(/dl/[^/]+/?)$", dest: "/_swift-rust/endpoints?__sr_path=$1" },
       { src: "^(/events/?)$", dest: "/_swift-rust/endpoints?__sr_path=$1" },
+      { src: "^(/hello\\.txt/?)$", dest: "/_swift-rust/endpoints?__sr_path=$1" },
       {
         src: "^/_swift-rust/action/?$",
         dest: "/_swift-rust/endpoints?__sr_path=/_swift-rust/action",
@@ -116,7 +132,9 @@ describe("VERCEL=1 selects the Vercel target (pinned output)", () => {
       { src: "^/docs(?:/(.*))?/?$", dest: "/docs/[[...slug]]?__sr_p0=$1" },
       { src: "^/feed/preview/([^/]+)/?$", dest: "/feed/preview/[id]?__sr_p0=$1" },
       { src: "^/item/([^/]+)/?$", dest: "/item/[id]?__sr_p0=$1" },
+      { src: "^/meta/([^/]+)/?$", dest: "/meta/[slug]?__sr_p0=$1" },
       { src: "^/photo/([^/]+)/?$", dest: "/photo/[id]?__sr_p0=$1" },
+      { src: "^/shared/p/([^/]+)/?$", dest: "/shared/p/[id]?__sr_p0=$1" },
     ]);
   });
   test("vercel.json keeps bunVersion for Bun functions", () => {
@@ -273,9 +291,9 @@ describe("function request pipeline", () => {
     expect(r.html).toContain("widget-42");
     expect(r.html).toContain('data-api="https://prod.example.com"');
     expect(r.html).toContain('data-region="from-env-file"');
-    expect(r.html).toContain("data-sr-island");
+    expect(r.html).toContain("<!--sr:i {&quot;i&quot;:&quot;src/components/counter.tsx&quot;");
     expect(r.html).toMatch(
-      /<script type="module" src="\/_swift-rust\/island\/[a-z0-9]+\.js"><\/script>/,
+      /<!--sr:end \{"b":"[\w.-]+","p":\{"id":"widget-42"\}\}--><script type="module" src="\/_swift-rust\/client\/[\w.-]+\/boot\.js"><\/script>/,
     );
   });
   test("[param] route recovers param when Vercel rewrites pathname to /item/[id]?__sr_p0=...", async () => {
@@ -312,10 +330,34 @@ describe("function request pipeline", () => {
     const html = new TextDecoder().decode(bodyBytes);
     expect(html).toContain("node-bridge-7");
   });
-  test("'use client' route is wrapped for hydration with its island bundle", async () => {
+  test("'use client' route hydrates as an island from the build's client bundle", async () => {
     const r = await invoke("widget.func", "/widget");
-    expect(r.html).toContain("__sr_island_root");
-    expect(r.html).toMatch(/_swift-rust\/island\/[a-z0-9]+\.js/);
+    expect(r.html).toContain(
+      "<!--sr:g widget|{}|page--><!--sr:i {&quot;i&quot;:&quot;src/app/widget/page.tsx&quot;,&quot;x&quot;:&quot;default&quot;",
+    );
+    const boot = r.html.match(/src="\/(_swift-rust\/client\/[\w.-]+\/boot\.js)"/)?.[1];
+    if (!boot) throw new Error("boot script missing");
+    const manifest = JSON.parse(
+      readStatic(boot).match(/start\((\{[\s\S]*\})\);/)?.[1] ?? "{}",
+    ).manifest;
+    expect(Object.keys(manifest).sort()).toEqual(
+      expect.arrayContaining([
+        "src/app/shared/client/layout.tsx",
+        "src/app/widget/page.tsx",
+        "src/components/counter.tsx",
+        "src/components/theme.tsx",
+      ]),
+    );
+    for (const url of Object.values(manifest) as string[])
+      expect(existsSync(join(STATIC, url))).toBe(true);
+  });
+  test("client bundles inline public env only", () => {
+    const dir = join(STATIC, "_swift-rust", "client");
+    const code = listFiles(dir)
+      .filter((f) => f.endsWith(".js"))
+      .map((f) => readFileSync(join(OUT, f), "utf8"))
+      .join("\n");
+    expect(code).not.toContain("from-env-file");
   });
   test("parallel @slot is composed into the layout", async () => {
     const r = await invoke("shop.func", "/shop");

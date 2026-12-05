@@ -424,6 +424,8 @@ export const duration = 250;    // ms`}</Code>
         <code>&lt;head&gt;</code>, and client scripts before <code>&lt;/body&gt;</code>. Use it for
         app‑wide context providers or a custom document structure; with a shell, your root{" "}
         <code>layout.tsx</code> returns a fragment rather than its own <code>&lt;html&gt;</code>.
+        Without a shell, a root layout that renders <code>&lt;html&gt;</code> owns the document the
+        same way, as in Next.js.
       </p>
       <Code lang="app/shell.tsx">{`export default function Shell({ children }: { children: React.ReactNode }) {
   return (

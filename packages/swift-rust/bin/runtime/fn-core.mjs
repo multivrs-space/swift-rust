@@ -1,13 +1,47 @@
 // Portable request-time SSR handler used by emitted Vercel functions
 // (edge / node / bun). No Bun-only APIs — renders with react-dom/server.
 // Mirrors the dev-server route pipeline so emitted functions behave the same.
-import { createElement } from "react";
+import * as React from "react";
+import { finalizeIslandHtml, injectClientRuntime, segmentKey, serverSegment } from "./island-ssr.mjs";
+import { collectRouteMetadata, hasViewportTag, metadataHead, stripMetadataBlock } from "./metadata.mjs";
 import { runWithRouteContext } from "./route-context.mjs";
+
+const { createElement } = React;
+
+// A root layout or shell.tsx that renders <html> owns the document.
+function isFullDocumentHtml(html) {
+  return /^\s*(?:<!doctype html>\s*)?<html[\s>]/i.test(html);
+}
+
+const HEAD_TAG = /<(meta|link|base)\b[^>]*>|<(title|style|script|noscript)\b[\s\S]*?<\/\2>/gi;
+
+// Adds the captured head assets to a document the app rendered, skipping tags
+// it already has, then the route's metadata block, plus charset and viewport
+// when nothing set them.
+function intoDocument(doc, head, meta = "") {
+  let out = /^\s*<!doctype/i.test(doc) ? doc : `<!DOCTYPE html>${doc}`;
+  if (!out.includes("</head>")) out = out.replace(/<body([\s>])/i, "<head></head><body$1");
+  const missing = (head.match(HEAD_TAG) || []).filter((tag) => !out.includes(tag)).join("");
+  let defaults = "";
+  if (!/<meta[^>]+charset/i.test(out) && !/<meta[^>]+charset/i.test(missing)) defaults += '<meta charset="utf-8" />';
+  if (!hasViewportTag(out + missing + meta)) {
+    defaults += '<meta name="viewport" content="width=device-width, initial-scale=1" />';
+  }
+  if (defaults) out = out.replace(/<head(\s[^>]*)?>/i, (open) => open + defaults);
+  return out.replace("</head>", `${missing}${meta}</head>`);
+}
+
+function beforeBodyEnd(doc, html) {
+  if (!html) return doc;
+  const at = doc.lastIndexOf("</body>");
+  return at === -1 ? doc + html : doc.slice(0, at) + html + doc.slice(at);
+}
 
 async function renderTree(tree) {
   try {
     const { renderToReadableStream } = await import("react-dom/server.edge");
-    const stream = await renderToReadableStream(tree);
+    // Sent whole, so finished Suspense content stays in place (see dev-server).
+    const stream = await renderToReadableStream(tree, { progressiveChunkSize: Number.MAX_SAFE_INTEGER });
     if (stream.allReady) await stream.allReady;
     return await new Response(stream).text();
   } catch {
@@ -158,50 +192,7 @@ const matchesMatcher = (pathname, matcher) => {
 const esc = (s) =>
   String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
-// ── metadata (per-request) ──────────────────────────────────────────────────
-function mergeMetadata(...metas) {
-  const out = {};
-  for (const m of metas) {
-    if (!m) continue;
-    if (m.title) out.title = typeof m.title === "string" ? m.title : (m.title.default ?? out.title);
-    if (m.description) out.description = m.description;
-    if (m.keywords) out.keywords = m.keywords;
-    if (m.openGraph) out.openGraph = { ...(out.openGraph || {}), ...m.openGraph };
-    if (m.twitter) out.twitter = { ...(out.twitter || {}), ...m.twitter };
-  }
-  return out;
-}
-function metadataToHead(meta) {
-  if (!meta) return "";
-  const p = [];
-  if (typeof meta.title === "string") p.push(`<title>${esc(meta.title)}</title>`);
-  if (meta.description) p.push(`<meta name="description" content="${esc(meta.description)}" />`);
-  if (meta.keywords) p.push(`<meta name="keywords" content="${esc(Array.isArray(meta.keywords) ? meta.keywords.join(", ") : meta.keywords)}" />`);
-  const og = meta.openGraph;
-  if (og) {
-    if (og.title) p.push(`<meta property="og:title" content="${esc(og.title)}" />`);
-    if (og.description) p.push(`<meta property="og:description" content="${esc(og.description)}" />`);
-    if (og.type) p.push(`<meta property="og:type" content="${esc(og.type)}" />`);
-    if (og.url) p.push(`<meta property="og:url" content="${esc(og.url)}" />`);
-    for (const img of og.images || []) {
-      const url = typeof img === "string" ? img : img.url;
-      if (url) p.push(`<meta property="og:image" content="${esc(url)}" />`);
-      if (typeof img === "object" && img) {
-        if (img.width) p.push(`<meta property="og:image:width" content="${esc(img.width)}" />`);
-        if (img.height) p.push(`<meta property="og:image:height" content="${esc(img.height)}" />`);
-        if (img.alt) p.push(`<meta property="og:image:alt" content="${esc(img.alt)}" />`);
-      }
-    }
-  }
-  const tw = meta.twitter;
-  if (tw) {
-    if (tw.card) p.push(`<meta name="twitter:card" content="${esc(tw.card)}" />`);
-    if (tw.title) p.push(`<meta name="twitter:title" content="${esc(tw.title)}" />`);
-    if (tw.description) p.push(`<meta name="twitter:description" content="${esc(tw.description)}" />`);
-    for (const img of tw.images || []) p.push(`<meta name="twitter:image" content="${esc(typeof img === "string" ? img : img.url)}" />`);
-  }
-  return p.join("\n");
-}
+// ── seo.ts (per-request) ────────────────────────────────────────────────────
 function buildSeoHead(r) {
   if (!r || typeof r !== "object") return "";
   const out = [];
@@ -216,7 +207,7 @@ function buildSeoHead(r) {
 }
 // Drop captured metadata tags so per-request metadata/seo can replace them.
 function stripMeta(head) {
-  return head
+  return stripMetadataBlock(head)
     .replace(/<title>[\s\S]*?<\/title>/gi, "")
     .replace(/<meta\s+name="description"[^>]*>/gi, "")
     .replace(/<meta\s+name="keywords"[^>]*>/gi, "")
@@ -448,16 +439,13 @@ export function makeRouteHandler(opts) {
       const seoFn = pick(opts.seo || {}, "default", "seo");
       if (typeof seoFn === "function") seoHead = buildSeoHead(await seoFn(Object.assign({}, ctx, { data: loaderData })));
 
-      // per-request metadata (layout metadata + page metadata/generateMetadata)
-      const metas = [];
-      for (const m of opts.layoutMetas || []) if (m?.metadata) metas.push(m.metadata);
-      const pageMod = opts.page;
-      if (typeof pageMod.generateMetadata === "function") {
-        metas.push(await pageMod.generateMetadata({ params: ctx.params, searchParams: ctx.searchParams }));
-      } else if (pageMod.metadata) {
-        metas.push(pageMod.metadata);
-      }
-      const metaHead = metadataToHead(mergeMetadata(...metas));
+      // per-request metadata and viewport (layouts, then the page)
+      let metaHead = metadataHead(
+        await collectRouteMetadata([...(opts.layoutMetas || []), opts.page], {
+          params: ctx.params,
+          searchParams: ctx.searchParams,
+        }),
+      );
 
       // Expose loader/action data to useLoaderData()/useActionData() via the
       // router's globalThis context box (same channel the dev server uses).
@@ -465,19 +453,21 @@ export function makeRouteHandler(opts) {
       g.__SR_ROUTE_CTX__ = g.__SR_ROUTE_CTX__ || { current: null };
       g.__SR_ROUTE_CTX__.current = { request: ctx, loaderData, actionData, loaders: {} };
 
-      // render: page → (slots) → layouts
+      // render: page → (slots) → layouts. "use client" route files arrive as
+      // island wrappers (see the build's island plugin); segment markers let
+      // the browser keep layouts mounted across navigation.
+      const segmentDirs = opts.segmentDirs || [];
+      const segment = (dir, extra, child) =>
+        typeof dir === "string" ? serverSegment(React, segmentKey(dir, ctx.params, extra), child) : child;
       const Page = pick(opts.page, "default", "Page", "page");
-      let tree = createElement(Page, { params: ctx.params, loaderData });
-      if (opts.isClient) {
-        tree = createElement("div", { id: "__sr_island_root", "data-sr-params": JSON.stringify(ctx.params) }, tree);
-      }
+      let tree = segment(opts.pageDir, "page", createElement(Page, { params: ctx.params, searchParams: ctx.searchParams, loaderData }));
       const layouts = opts.layouts || [];
       const templates = opts.templates || [];
       const slotsByLayout = opts.slots || [];
       for (let i = layouts.length - 1; i >= 0; i--) {
         if (templates[i]) {
           const Template = pick(templates[i], "default", "Template", "template");
-          if (Template) tree = createElement(Template, null, tree);
+          if (Template) tree = segment(segmentDirs[i], `template:${url.pathname}`, createElement(Template, null, tree));
         }
         if (layouts[i]) {
           const Layout = pick(layouts[i], "default", "Layout", "layout");
@@ -487,23 +477,28 @@ export function makeRouteHandler(opts) {
               const SlotComp = pick(slot.mod, "default", "Page", "Fragment", "page", "fragment");
               if (SlotComp) slotProps[slot.name] = createElement(SlotComp, {});
             }
-            tree = createElement(Layout, slotProps, tree);
+            tree = segment(segmentDirs[i], undefined, createElement(Layout, slotProps, tree));
           }
         }
       }
-      const body = await renderTree(tree);
+      const Shell = opts.shell ? pick(opts.shell, "default", "Shell", "shell") : null;
+      if (Shell) tree = createElement(Shell, null, tree);
+      const body = finalizeIslandHtml(await renderTree(tree));
       g.__SR_ROUTE_CTX__.current = null;
 
       // head: captured assets (metadata stripped) + per-request metadata + seo
       let head = stripMeta(opts.head || "");
-      head += metaHead;
-      if (/<title/i.test(seoHead)) head = head.replace(/<title>[\s\S]*?<\/title>/i, "");
+      if (/<title/i.test(seoHead)) metaHead = metaHead.replace(/<title>[\s\S]*?<\/title>/i, "");
       head += seoHead;
 
       const stateScript =
         serverState !== undefined ? `<script>window.__SR_STATE__=${JSON.stringify(serverState).replace(/</g, "\\u003c")}</script>` : "";
-      const islandScript = opts.isClient && opts.islandSrc ? `<script type="module" src="${opts.islandSrc}"></script>` : "";
-      const html = `<!DOCTYPE html><html lang="${ctx.__locale || "en"}"><head>${head}</head><body>${body}${opts.bodyScripts || ""}${stateScript}${islandScript}</body></html>`;
+      let html = isFullDocumentHtml(body)
+        ? intoDocument(body, head, metaHead)
+        : `<!DOCTYPE html><html lang="${ctx.__locale || "en"}"><head>${head}${metaHead}</head><body>${body}</body></html>`;
+      // The runtime marker closes server-rendered content; scripts follow it.
+      if (opts.buildId) html = injectClientRuntime(html, { build: opts.buildId, params: ctx.params });
+      html = beforeBodyEnd(html, `${opts.bodyScripts || ""}${stateScript}`);
 
       // revalidate → Cache-Control + tags
       let plan = opts.configRevalidate != null ? { ttl: opts.configRevalidate } : undefined;
