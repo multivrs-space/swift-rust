@@ -350,6 +350,16 @@ describe("dev server route pipeline", () => {
     );
   });
 
+  test("notFound() and redirect() inside a client island set the status", async () => {
+    const ok = await get("/missing/ok");
+    expect(ok.status).toBe(200);
+    expect(await ok.text()).toContain("data-missing-ok");
+    expect((await get("/missing/nope")).status).toBe(404);
+    const moved = await fetch(`${BASE}/missing/moved`, { redirect: "manual" });
+    expect(moved.status).toBe(307);
+    expect(moved.headers.get("location")).toContain("/missing/ok");
+  });
+
   test("pages and generateMetadata receive searchParams", async () => {
     const plain = await (await get("/meta/hello")).text();
     expect(plain).toContain('<p data-meta-ref="true">none</p>');

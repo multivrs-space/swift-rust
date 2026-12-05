@@ -37,14 +37,42 @@ function beforeBodyEnd(doc, html) {
   return at === -1 ? doc + html : doc.slice(0, at) + html + doc.slice(at);
 }
 
+function isControlFlowError(err) {
+  const digest = err?.digest ? String(err.digest) : "";
+  return (
+    digest === "NOT_FOUND" ||
+    digest.startsWith("REDIRECT") ||
+    digest === "FORBIDDEN" ||
+    digest === "UNAUTHORIZED" ||
+    err?.name === "NotFoundError" ||
+    err?.name === "RedirectError" ||
+    err?.name === "ForbiddenError" ||
+    err?.name === "UnauthorizedError"
+  );
+}
+
 async function renderTree(tree) {
+  // notFound() / redirect() thrown inside a Suspense boundary (every island is
+  // one) would otherwise become client rendering with a 200.
+  let control = null;
   try {
     const { renderToReadableStream } = await import("react-dom/server.edge");
     // Sent whole, so finished Suspense content stays in place (see dev-server).
-    const stream = await renderToReadableStream(tree, { progressiveChunkSize: Number.MAX_SAFE_INTEGER });
+    const stream = await renderToReadableStream(tree, {
+      progressiveChunkSize: Number.MAX_SAFE_INTEGER,
+      onError(error) {
+        if (isControlFlowError(error)) control ??= error;
+        else console.error(error);
+      },
+    });
     if (stream.allReady) await stream.allReady;
+    if (control) {
+      stream.cancel().catch(() => {});
+      throw control;
+    }
     return await new Response(stream).text();
-  } catch {
+  } catch (err) {
+    if (isControlFlowError(err)) throw err;
     const { renderToString } = await import("react-dom/server");
     return renderToString(tree);
   }
@@ -223,10 +251,16 @@ function cacheControl(plan) {
   return parts.length ? `public, ${parts.join(", ")}` : null;
 }
 
+// The server swaps a response carrying this header for the app's 404 page.
+export const NOT_FOUND_HEADER = "x-swift-rust-not-found";
+function notFoundResponse() {
+  return new Response("Not Found", { status: 404, headers: { [NOT_FOUND_HEADER]: "1" } });
+}
+
 function controlToResponse(c, url) {
   if (!c || typeof c !== "object") return null;
   if (c.kind === "redirect") return new Response(null, { status: c.status || 307, headers: { Location: new URL(c.to, url).toString() } });
-  if (c.kind === "notFound") return new Response("Not Found", { status: 404 });
+  if (c.kind === "notFound") return notFoundResponse();
   if (c.kind === "response" && c.response) return c.response;
   return null;
 }
@@ -237,7 +271,7 @@ function thrownToResponse(err, url) {
     const [, status, ...rest] = String(d).split(";");
     return new Response(null, { status: Number(status) || 307, headers: { Location: new URL(rest.join(";"), url).toString() } });
   }
-  if (d === "NOT_FOUND" || err?.name === "NotFoundError") return new Response("Not Found", { status: 404 });
+  if (d === "NOT_FOUND" || err?.name === "NotFoundError") return notFoundResponse();
   if (d === "FORBIDDEN" || err?.name === "ForbiddenError") return new Response("Forbidden", { status: 403 });
   if (d === "UNAUTHORIZED" || err?.name === "UnauthorizedError") return new Response("Unauthorized", { status: 401 });
   return null;
