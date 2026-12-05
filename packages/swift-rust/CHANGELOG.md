@@ -1,5 +1,52 @@
 # swift-rust
 
+## 1.14.0
+
+### Minor Changes
+
+- 679eda1: Support route groups: `(name)` folders share layouts without adding a URL segment, in development,
+  prerendering, and production functions. `route.ts` handlers now work anywhere under `app/`, not
+  only under `app/api`, including inside route groups and dynamic segments. Metadata now follows
+  Next.js: title templates apply to child segments, `title.absolute` skips them, `metadataBase`
+  resolves relative canonical, Open Graph and Twitter URLs, and `robots` (with `googleBot`),
+  `alternates`, `icons`, `authors`, `verification`, `manifest` and the other Next.js fields render.
+  Layouts can use `generateMetadata`, and layouts and pages can export `viewport` or
+  `generateViewport` for `themeColor` and `colorScheme`. Client navigation swaps the whole metadata
+  block. Adds the `Viewport`, `ResolvingMetadata` and `MetadataRoute` types. Pages and
+  `generateMetadata` now receive `searchParams` (the query string) alongside `params`, as in Next.js.
+
+  `notFound()` and `redirect()` now set the response status when the page renders inside a client
+  component (such as a provider in the root layout), in development and in production, and a
+  request-time page that calls `notFound()` on Multivrs gets the app's not-found page.
+
+- 1314a72: Dev errors now print rustc-style diagnostics with a code, a source frame, and a concrete suggested fix. The dev indicator is a transparent circular button with the Swift Rust mark, an issues list, route and performance details, and preferences.
+- d075c52: Add `<SafeHtml>` origin-aware cryptographic HTML verification boundary and `createTrustedHtml` to replace `dangerouslySetInnerHTML`. Add embedded WebKit JavaScriptCore C-FFI engine in `crates/runtime`, WASM SPA navigator in `crates/runtime`, and pure-Rust UI component system in `crates/swift-rust-core`.
+- d075c52: Add Server Actions (`"use server"`), `<Form action={...}>`, Partial Prerendering (PPR) streaming shell, `<Script>` component, and native Rust router matchit dynamic segment normalization.
+- 679eda1: Hydrate client components as one React tree that shares a single copy of React. Client providers
+  can wrap server-rendered children, so React context reaches every client component beneath them,
+  and `asChild`-style components can clone server-rendered elements. Pages, layouts, and templates
+  can be client components. Layouts stay mounted, with their client state, across client navigation;
+  pages remount when their params change. Add `usePathname`, `useSearchParams`, `useParams`, and
+  `useRouter` to `swift-rust/router`. A root layout that renders `<html>` now owns the document, as
+  in Next.js, in development and in production. Production functions apply `shell.tsx`. Client
+  bundles are built once per deployment, inline only public environment variables, and a browser on
+  an older deployment reloads instead of mixing bundles. In-page `#hash` links no longer reload the
+  page.
+
+### Patch Changes
+
+- cd67ce4: Keep Windows drive paths, UNC paths, and POSIX absolute paths inside development SSR bundles so
+  the dev server no longer triggers a zero-chunk Bun build on Windows.
+- 88834c0: Automatically advance to the next available port when the requested development port is already
+  in use.
+- 1314a72: Point package homepage and repository metadata at swift-rust.multivrs.space and github.com/multivrs-space/swift-rust.
+- Updated dependencies [1314a72]
+  - @swift-rust/font@0.3.3
+  - @swift-rust/image@1.1.3
+  - @swift-rust/video@0.2.3
+  - @swift-rust/pdf@0.2.4
+  - @swift-rust/env@0.2.3
+
 ## 1.12.1
 
 ### Patch Changes
