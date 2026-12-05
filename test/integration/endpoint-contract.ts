@@ -17,6 +17,21 @@ type Case = {
 
 export const ENDPOINT_CASES: Case[] = [
   {
+    name: "route.ts outside app/api",
+    method: "GET",
+    path: "/hello.txt",
+    status: 200,
+    contentType: "text/plain",
+    text: "hello from route.ts",
+  },
+  {
+    name: "route.ts with a [param] inside a (group) folder",
+    method: "GET",
+    path: "/dl/mac",
+    status: 302,
+    location: "https://example.com/releases/mac",
+  },
+  {
     name: "GET with query",
     method: "GET",
     path: "/api/items?limit=5",

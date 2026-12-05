@@ -1,13 +1,25 @@
 // Swift-Rust client navigator — turns full-page loads into SPA navigation for
-// <a>/<Link>. Intercepts same-origin clicks, fetches the destination HTML,
-// swaps <body>, re-runs body scripts (island bootstrap + serialized state),
-// syncs <title>/meta, and manages history. Ships in dev and in the build
-// output (NOT dev-only like the HMR client).
+// <a>/<Link>. Intercepts same-origin clicks, fetches the destination HTML and
+// hands it to the client runtime, which re-renders the hydrated page in place
+// so layouts and their client state stay mounted. Pages without a runtime get
+// their <body> swapped. Also syncs <title>/meta and manages history. Ships in
+// dev and in the build output (NOT dev-only like the HMR client).
 (() => {
-  if (window.__SR_NAV__) return;
-  const nav = (window.__SR_NAV__ = { cache: new Map(), inflight: new Map() });
+  // The client runtime may create __SR_NAV__ first; only bail if a navigator ran.
+  if (window.__SR_NAV__ && window.__SR_NAV__.navigate) return;
+  const nav = (window.__SR_NAV__ = window.__SR_NAV__ || {});
+  nav.cache = new Map();
+  nav.inflight = new Map();
   const ORIGIN = location.origin;
   const MAX_CACHE = 32;
+
+  function withoutHash(href) {
+    const i = href.indexOf("#");
+    return i === -1 ? href : href.slice(0, i);
+  }
+  // The document URL last rendered, so hash-only history moves aren't treated
+  // as navigations.
+  let rendered = withoutHash(location.href);
 
   function internalAnchor(a) {
     if (!a || a.target === "_blank" || a.hasAttribute("download")) return null;
@@ -24,29 +36,34 @@
     return url;
   }
 
-  function remember(key, html) {
+  function remember(key, page) {
     if (nav.cache.size >= MAX_CACHE) nav.cache.delete(nav.cache.keys().next().value);
-    nav.cache.set(key, html);
+    nav.cache.set(key, page);
   }
 
-  // Fetch (and cache) a route's HTML. Deduped per URL so prefetch + click share.
-  function fetchDoc(url) {
+  // Fetch (and cache) a route's HTML as { html, url } (url after redirects).
+  // Deduped per URL so prefetch + click share.
+  function fetchDoc(url, fresh) {
     const fromPath = location.pathname;
-    const key = fromPath + "->" + url;
-    if (nav.cache.has(key)) return Promise.resolve(nav.cache.get(key));
+    const key = fromPath + "->" + withoutHash(url);
+    if (fresh) nav.cache.delete(key);
+    else if (nav.cache.has(key)) return Promise.resolve(nav.cache.get(key));
     if (nav.inflight.has(key)) return nav.inflight.get(key);
-    const p = fetch(url, {
+    const p = fetch(withoutHash(url), {
       headers: { "x-swift-rust-nav": "1", "x-swift-rust-from": fromPath },
       credentials: "same-origin",
+      cache: fresh ? "no-store" : "default",
     })
       .then((res) => {
         if (!res.ok && res.status !== 404) throw new Error("nav fetch " + res.status);
-        return res.text();
+        const finalUrl = res.redirected && res.url ? res.url : url;
+        if (new URL(finalUrl).origin !== ORIGIN) throw new Error("nav redirected off-site");
+        return res.text().then((html) => ({ html, url: finalUrl }));
       })
-      .then((html) => {
-        remember(key, html);
+      .then((page) => {
+        remember(key, page);
         nav.inflight.delete(key);
-        return html;
+        return page;
       })
       .catch((err) => {
         nav.inflight.delete(key);
@@ -58,22 +75,11 @@
   nav.prefetch = (url) => fetchDoc(new URL(url, location.href).href).catch(() => {});
 
   // Scripts inserted via DOM cloning don't execute; clone them into fresh nodes.
-  // Classic scripts re-run on re-insertion, but ES module scripts are keyed by
-  // URL in the module map and won't re-evaluate if the same src is inserted
-  // again — which would leave the swapped-in island markup un-hydrated (stale
-  // active states, dead event handlers) until a full reload. So we cache-bust
-  // module src scripts with a per-navigation token to force re-execution.
-  let swapToken = 0;
+  // Used only for pages without a client runtime (their <body> is swapped).
   function runScripts(root) {
-    swapToken++;
     for (const old of root.querySelectorAll("script")) {
       const s = document.createElement("script");
       for (const att of old.attributes) s.setAttribute(att.name, att.value);
-      if (s.type === "module" && s.src) {
-        const u = new URL(s.src, location.href);
-        u.searchParams.set("__srnav", String(swapToken));
-        s.src = u.href;
-      }
       s.textContent = old.textContent;
       old.replaceWith(s);
     }
@@ -115,14 +121,52 @@
     }
   }
 
+  // Route metadata renders between <!--sr:meta--> and <!--/sr:meta--> in the head.
+  function metadataRange(head) {
+    let start = null;
+    for (const node of Array.from(head.childNodes)) {
+      if (node.nodeType !== 8) continue;
+      if (node.data === "sr:meta") start = node;
+      else if (node.data === "/sr:meta" && start) return [start, node];
+    }
+    return null;
+  }
+
+  function swapMetadata(doc) {
+    const current = metadataRange(document.head);
+    const next = metadataRange(doc.head);
+    if (!current || !next) return false;
+    let node = current[0].nextSibling;
+    while (node && node !== current[1]) {
+      const after = node.nextSibling;
+      node.remove();
+      node = after;
+    }
+    for (let n = next[0].nextSibling; n && n !== next[1]; n = n.nextSibling) {
+      current[1].before(document.importNode(n, true));
+    }
+    return true;
+  }
+
   function syncHead(doc) {
     const title = doc.querySelector("title");
     if (title) document.title = title.textContent || document.title;
+    const swapped = swapMetadata(doc);
+    const metaSelectors = swapped
+      ? []
+      : [
+          'meta[name="description"]',
+          'meta[name="keywords"]',
+          'meta[name="robots"]',
+          'meta[name="googlebot"]',
+          'meta[property^="og:"]',
+          'meta[property^="article:"]',
+          'meta[name^="twitter:"]',
+          'link[rel="canonical"]',
+          'link[rel="alternate"][hreflang]',
+        ];
     const selectors = [
-      'meta[name="description"]',
-      'meta[property^="og:"]',
-      'meta[name^="twitter:"]',
-      'link[rel="canonical"]',
+      ...metaSelectors,
       'link[data-swift-rust-google-font]',
       'style[data-swift-rust-google-font]',
       'style[data-swift-rust-google-fonts]',
@@ -185,40 +229,94 @@
     if (el) el.hidden = true;
   }
 
-  async function navigate(href, { push = true, scroll = true, replace = false } = {}) {
-    let html;
+  // Full page load, for when the runtime can't render the next page in place
+  // (new deployment, unknown island, fetch failure).
+  function hardNavigate(href, push, replace) {
+    if (!push && withoutHash(href) === withoutHash(location.href)) location.reload();
+    else if (replace || !push) location.replace(href);
+    else location.assign(href);
+  }
+
+  function scrollAfterNavigation(href, scroll) {
+    const hash = new URL(href).hash;
+    if (hash) {
+      let target = null;
+      try {
+        target = document.getElementById(decodeURIComponent(hash.slice(1)));
+      } catch {}
+      if (target) {
+        target.scrollIntoView();
+        return;
+      }
+    }
+    if (scroll) window.scrollTo(0, 0);
+  }
+
+  async function navigate(href, { push = true, scroll = true, replace = false, fresh = false } = {}) {
     nav.active = href;
     if (pendingTimer) clearTimeout(pendingTimer);
     const delay = typeof window.__SR_NAV_PENDING_DELAY === "number" ? window.__SR_NAV_PENDING_DELAY : 120;
     pendingTimer = setTimeout(showPending, delay);
     window.dispatchEvent(new CustomEvent("sr:navigate-start", { detail: { url: href } }));
+    const fail = () => {
+      clearPending();
+      hardNavigate(href, push, replace);
+    };
+    let page;
     try {
-      html = await fetchDoc(href);
+      page = await fetchDoc(href, fresh);
     } catch {
-      location.href = href; // hard fallback
+      fail();
       return;
     }
     if (nav.active !== href) return; // superseded by a newer navigation
-    const doc = new DOMParser().parseFromString(html, "text/html");
+    const doc = new DOMParser().parseFromString(page.html, "text/html");
     if (!doc.body) {
-      location.href = href;
+      fail();
       return;
     }
-    const preservedScroll = capturePreservedScroll();
-    const apply = () => {
-      document.body.replaceWith(doc.body);
-      syncHead(doc);
-      restorePreservedScroll(preservedScroll);
-      runScripts(document.body);
-    };
-    await withTransition(apply);
-    if (push) {
-      if (replace) history.replaceState({ srNav: true }, "", href);
-      else history.pushState({ srNav: true }, "", href);
+    // A hydrated page re-renders in place; the runtime returns null when it
+    // can't (another deployment's build, an island it has no bundle for).
+    let commit = null;
+    if (window.__SR_RUNTIME__) {
+      if (!nav.runtime) {
+        fail(); // still hydrating the current page
+        return;
+      }
+      commit = await nav.runtime.prepare(doc);
+      if (nav.active !== href) return;
+      if (!commit) {
+        fail();
+        return;
+      }
     }
-    if (scroll) window.scrollTo(0, 0);
+    // Keep the hash the link asked for when the server didn't redirect.
+    const target = page.url === href || withoutHash(page.url) === withoutHash(href) ? href : page.url;
+    // History moves first so hooks read the new location while rendering.
+    if (push) {
+      if (replace) history.replaceState({ srNav: true }, "", target);
+      else history.pushState({ srNav: true }, "", target);
+    } else if (withoutHash(target) !== withoutHash(location.href)) {
+      history.replaceState({ srNav: true }, "", target);
+    }
+    rendered = withoutHash(location.href);
+    const preservedScroll = capturePreservedScroll();
+    const apply = commit
+      ? () => {
+          commit();
+          syncHead(doc);
+          restorePreservedScroll(preservedScroll);
+        }
+      : () => {
+          document.body.replaceWith(doc.body);
+          syncHead(doc);
+          restorePreservedScroll(preservedScroll);
+          runScripts(document.body);
+        };
+    await withTransition(apply);
+    scrollAfterNavigation(target, scroll);
     clearPending();
-    window.dispatchEvent(new CustomEvent("sr:navigate-end", { detail: { url: href } }));
+    window.dispatchEvent(new CustomEvent("sr:navigate-end", { detail: { url: target } }));
   }
   nav.navigate = navigate;
 
@@ -229,6 +327,8 @@
       const a = e.target.closest && e.target.closest("a");
       const url = internalAnchor(a);
       if (!url) return;
+      // Same document, different #hash: the browser scrolls natively.
+      if (url.hash && withoutHash(url.href) === withoutHash(location.href)) return;
       e.preventDefault();
       if (url.href === location.href) return;
       navigate(url.href, {
@@ -241,6 +341,9 @@
   );
 
   window.addEventListener("popstate", () => {
+    // Hash-only moves (in-page anchors) keep the current page.
+    if (withoutHash(location.href) === rendered) return;
+    rendered = withoutHash(location.href);
     navigate(location.href, { push: false, scroll: false });
   });
 

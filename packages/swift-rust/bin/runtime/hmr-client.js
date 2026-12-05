@@ -280,7 +280,7 @@
       ["issues", "Issues", n ? String(n) : "None"],
       ["route", "Route", info.route || location.pathname],
       ["perf", "Performance", render.toUpperCase()],
-      ["islands", "Islands", String(document.querySelectorAll("[data-sr-island]").length)],
+      ["islands", "Islands", String(findIslands().length)],
       ["activity", "Activity", ""],
       ["tools", "Tools", ""],
       ["prefs", "Preferences", ""],
@@ -392,12 +392,31 @@
       '<div class="metric"><span>Requests</span><b>' + reqs + "</b></div>" +
       "</div>" + footerHtml();
   }
+  // Islands are marked by <!--sr:i {"i":file,"x":export}--> comments; the
+  // first element after the marker stands in for the island when flashing.
+  function findIslands() {
+    var found = [];
+    if (!document.body) return found;
+    var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_COMMENT);
+    for (var c = walker.nextNode(); c; c = walker.nextNode()) {
+      if (c.data.indexOf("sr:i ") !== 0) continue;
+      var meta = {};
+      try { meta = JSON.parse(c.data.slice(5)); } catch (e) {}
+      var el = c.nextSibling;
+      while (el && el.nodeType !== 1) {
+        if (el.nodeType === 8 && el.data === "sr:/i") { el = null; break; }
+        el = el.nextSibling;
+      }
+      found.push({ src: meta.i || "island", exp: meta.x || "default", el: el });
+    }
+    return found;
+  }
   function islandsHtml() {
-    var nodes = Array.prototype.slice.call(document.querySelectorAll("[data-sr-island]"));
+    var nodes = findIslands();
     var list = nodes.length
-      ? nodes.map(function (el, i) {
-          var src = el.getAttribute("data-sr-island-src") || el.getAttribute("data-sr-island") || "island";
-          var exp = el.getAttribute("data-sr-island-export") || "default";
+      ? nodes.map(function (island, i) {
+          var src = island.src;
+          var exp = island.exp;
           return '<button class="item" data-island="' + i + '"><span class="ico">◇</span><span>' + esc(exp) + '<div class="meta">' + esc(src.split("/").slice(-2).join("/")) + "</div></span></button>";
         }).join("")
       : '<div class="empty">This page has no client islands.</div>';
@@ -470,8 +489,8 @@
       return;
     }
     if (t.hasAttribute("data-island")) {
-      var node = document.querySelectorAll("[data-sr-island]")[Number(t.getAttribute("data-island"))];
-      flash(node);
+      var island = findIslands()[Number(t.getAttribute("data-island"))];
+      if (island && island.el) flash(island.el);
       return;
     }
     var act = t.getAttribute("data-act");

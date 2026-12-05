@@ -279,21 +279,127 @@ describe("dev server route pipeline", () => {
   // get a self-mounting browser bundle, so it becomes interactive on the client.
   test("a 'use client' component in a server page becomes a hydrated island", async () => {
     const html = await (await get("/counter")).text();
-    // SSR'd inside a marker, with the server-passed props serialized.
-    expect(html).toContain("data-sr-island");
-    expect(html).toMatch(/data-sr-island-src="[^"]*counter\.tsx"/);
-    expect(html).toContain('data-sr-island-export="Counter"');
-    expect(html).toContain("&quot;start&quot;:5");
-    expect(html).toContain("&quot;label&quot;:&quot;hits&quot;");
-    // A per-component island script is injected.
-    const m = html.match(/\/_swift-rust\/island-comp\.js\?p=([^"]+)/);
-    if (!m) throw new Error("component island script was not injected");
-    // The bundle is self-mounting and contains the real component logic.
-    const bundle = await (await get(`/_swift-rust/island-comp.js?p=${m[1]}`)).text();
-    expect(bundle).toContain("[data-sr-island]");
-    expect(bundle).toContain("__srHydrated");
-    expect(bundle).toContain("useState");
-    expect(bundle).toContain("data-sr-island-src");
+    // SSR'd between island markers, with the server-passed props serialized.
+    expect(html).toContain(
+      "<!--sr:i {&quot;i&quot;:&quot;src/components/counter.tsx&quot;,&quot;x&quot;:&quot;Counter&quot;,&quot;p&quot;:{&quot;start&quot;:5,&quot;label&quot;:&quot;hits&quot;}}-->",
+    );
+    expect(html).toContain("<!--sr:/i-->");
+    // One boot script for the whole page, after the end-of-content marker.
+    const boot = html.match(
+      /<!--sr:end (\{[^>]*\})--><script type="module" src="(\/_swift-rust\/client\/[^"]+\/boot\.js)"><\/script>/,
+    );
+    const bootUrl = boot?.[2];
+    if (!bootUrl) throw new Error("client runtime was not injected");
+    const bootJs = await (await get(bootUrl)).text();
+    const manifest = JSON.parse(bootJs.match(/start\((\{[\s\S]*\})\);/)?.[1] ?? "{}").manifest;
+    expect(Object.keys(manifest)).toContain("src/components/counter.tsx");
+    // Islands share one runtime: the component module imports React from a shared chunk.
+    const counterJs = await (await get(manifest["src/components/counter.tsx"])).text();
+    expect(counterJs).toContain("useState");
+    expect(counterJs).toMatch(/from\s*"\/_swift-rust\/client\/[^"]+\/_chunks\//);
+  });
+
+  test("a root layout that renders <html> owns the document", async () => {
+    const html = await (await get("/counter")).text();
+    expect(html.match(/<body[\s>]/g)?.length).toBe(1);
+    expect(html.match(/<html[\s>]/g)?.length).toBe(1);
+    expect(html).toMatch(/<head><meta charset="utf-8" \/><meta name="viewport"/);
+    expect(html).toContain('<script src="/_swift-rust/navigator.js" defer></script>');
+  });
+
+  test("route segments are marked so layouts persist and pages remount per params", async () => {
+    const html = await (await get("/shared/p/a")).text();
+    expect(html).toContain("<!--sr:g |{}-->");
+    expect(html).toContain("<!--sr:g shared|{}-->");
+    expect(html).toContain("<!--sr:g shared/p/[id]|{&quot;id&quot;:&quot;a&quot;}|page-->");
+    expect(html).toMatch(/<!--sr:end \{"b":"[^"]+","p":\{"id":"a"\}\}-->/);
+  });
+
+  test("metadata follows Next.js: templates, metadataBase, robots and viewport", async () => {
+    const html = await (await get("/meta")).text();
+    expect(html).toContain("<title>Child | Meta</title>");
+    expect(html).toContain('<link rel="canonical" href="https://example.com/meta" />');
+    expect(html).toContain('<meta property="og:url" content="https://example.com/meta" />');
+    expect(html).toContain('<meta property="og:site_name" content="Example" />');
+    expect(html).toContain('<meta property="og:image" content="https://example.com/og.png" />');
+    expect(html).toContain('<meta property="og:image:type" content="image/png" />');
+    expect(html).toContain('<meta name="robots" content="index, follow" />');
+    expect(html).toContain(
+      '<meta name="googlebot" content="index, follow, max-image-preview:large, max-snippet:-1" />',
+    );
+    expect(html).toContain('<meta name="theme-color" content="#fafaf6" />');
+    expect(html).toContain('<meta name="color-scheme" content="light" />');
+    // Twitter falls back to the Open Graph title and images.
+    expect(html).toContain('<meta name="twitter:card" content="summary_large_image" />');
+    expect(html).toContain('<meta name="twitter:title" content="Child OG" />');
+    expect(html.match(/<meta name="viewport"/g)?.length).toBe(1);
+    expect(html.match(/<title>/g)?.length).toBe(1);
+    expect(html).toMatch(
+      /<!--sr:meta-->[\s\S]*<title>Child \| Meta<\/title>[\s\S]*<!--\/sr:meta-->/,
+    );
+
+    const absolute = await (await get("/meta/absolute")).text();
+    expect(absolute).toContain("<title>Absolute title</title>");
+    expect(absolute).toContain('<link rel="canonical" href="https://example.com" />');
+
+    const post = await (await get("/meta/hello")).text();
+    expect(post).toContain("<title>Post hello | Meta</title>");
+    expect(post).toContain('<meta property="og:type" content="article" />');
+    expect(post).toContain(
+      '<meta property="article:published_time" content="2026-01-01T00:00:00Z" />',
+    );
+  });
+
+  test("pages and generateMetadata receive searchParams", async () => {
+    const plain = await (await get("/meta/hello")).text();
+    expect(plain).toContain('<p data-meta-ref="true">none</p>');
+    const html = await (await get("/meta/hello?ref=news")).text();
+    expect(html).toContain('<p data-meta-ref="true">news</p>');
+    expect(html).toContain('<meta name="description" content="ref news" />');
+  });
+
+  test("a (group) folder adds its layout but no URL segment", async () => {
+    const res = await get("/grouped");
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    expect(html).toContain('data-group-layout="site"');
+    expect(html).toContain("data-grouped-page");
+    expect(html).toContain("<!--sr:g (site)|{}-->");
+    expect((await get("/(site)/grouped")).status).toBe(404);
+  });
+
+  test("a client provider in a layout reaches client components in the page", async () => {
+    const html = await (await get("/shared/one")).text();
+    // Provider island with the server-rendered layout and page as its children slot.
+    expect(html).toContain(
+      '&quot;x&quot;:&quot;ThemeProvider&quot;,&quot;p&quot;:{&quot;initial&quot;:&quot;light&quot;}}--><!--$--><div data-theme-root="light"><!--sr:s children-->',
+    );
+    // Same module instance on the server, so the page's consumer sees the provider.
+    expect(html).toContain('<span data-theme-label="true">light</span>');
+  });
+
+  test("an island cloning its server child (asChild) records the original props", async () => {
+    const html = await (await get("/shared/one")).text();
+    expect(html).toContain(
+      '<!--sr:s children {&quot;o&quot;:{&quot;data-slotted&quot;:null}}--><a href="#slot" data-slot-target="true" data-slotted="0">',
+    );
+  });
+
+  test("a 'use client' layout hydrates as an island around server children", async () => {
+    const html = await (await get("/shared/client")).text();
+    expect(html).toContain(
+      "&quot;i&quot;:&quot;src/app/shared/client/layout.tsx&quot;,&quot;x&quot;:&quot;default&quot;",
+    );
+    expect(html).toContain(
+      '<!--sr:s children--><!--sr:g shared/client|{}|page--><section data-page="client">',
+    );
+    expect(html).toContain("rendered on the server");
+  });
+
+  test("pages without islands get the end marker but no client runtime", async () => {
+    const html = await (await get("/static-ok")).text();
+    expect(html).toContain("<!--sr:end ");
+    expect(html).not.toContain("/_swift-rust/client/");
   });
 
   // 'use static' marks a route as a hard-static guarantee: it renders, tags

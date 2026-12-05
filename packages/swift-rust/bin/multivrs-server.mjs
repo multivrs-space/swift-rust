@@ -116,7 +116,13 @@ export async function startServer({ routes, dispatch = null, notFoundHtml, stati
     }
     if (staticRoot && (request.method === "GET" || request.method === "HEAD")) {
       const file = findStaticFile(staticRoot, pathname);
-      if (file) return fileResponse(file);
+      // Client bundles are content-hashed under a per-build folder.
+      if (file) {
+        return fileResponse(
+          file,
+          pathname.startsWith("/_swift-rust/client/") ? { "cache-control": "public, max-age=31536000, immutable" } : {},
+        );
+      }
     }
     return notFound();
   }

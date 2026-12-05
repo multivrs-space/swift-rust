@@ -15,8 +15,12 @@ const json = (obj, status = 200, headers = {}) =>
 
 const childDirs = (node) => node?.children || [];
 const childNamed = (node, name) => childDirs(node).find((c) => c.name === name)?.node || null;
+// (group) folders add no URL segment; (.), (..), (...) intercept instead.
+const isRouteGroup = (name) => /^\([^.)][^)]*\)$/.test(name);
+const groupChildren = (node) => childDirs(node).filter((c) => isRouteGroup(c.name));
 
 function directChild(node, seg) {
+  if (isRouteGroup(seg)) return null;
   if (seg.startsWith("_")) return childNamed(node, `%5F${seg.slice(1)}`) || childNamed(node, `%5f${seg.slice(1)}`);
   return childNamed(node, seg);
 }
@@ -24,6 +28,10 @@ function directChild(node, seg) {
 function walkApi(node, segs, idx, params) {
   if (idx === segs.length) {
     if (node.route) return { route: node.route, params };
+    for (const g of groupChildren(node)) {
+      const r = walkApi(g.node, segs, idx, params);
+      if (r) return r;
+    }
     for (const c of childDirs(node)) {
       const m = c.name.match(OPT_CATCH_PARAM);
       if (m && c.node.route) return { route: c.node.route, params: { ...params, [m[1]]: undefined } };
@@ -34,6 +42,10 @@ function walkApi(node, segs, idx, params) {
   const direct = directChild(node, seg);
   if (direct) {
     const r = walkApi(direct, segs, idx + 1, params);
+    if (r) return r;
+  }
+  for (const g of groupChildren(node)) {
+    const r = walkApi(g.node, segs, idx, params);
     if (r) return r;
   }
   for (const c of childDirs(node)) {
@@ -55,13 +67,14 @@ function walkApi(node, segs, idx, params) {
 }
 
 /**
- * Resolves `/api/...` segments against an `app/api` directory tree
+ * Resolves URL segments against the app directory's route.ts tree
  * (`{ route?, children: [{ name, node }] }`), with the dev server's precedence:
- * literal folder, then `[param]`, then `[...catchAll]`, then `[[...optional]]`.
+ * literal folder, then (group) folders, then `[param]`, then `[...catchAll]`,
+ * then `[[...optional]]`.
  */
 export function resolveApiTree(apiTree, segments) {
-  if (!apiTree || segments[0] !== "api") return null;
-  return walkApi(apiTree, segments.slice(1), 0, {});
+  if (!apiTree) return null;
+  return walkApi(apiTree, segments, 0, {});
 }
 
 function walkLeaf(node, segs, idx, params) {
@@ -71,6 +84,10 @@ function walkLeaf(node, segs, idx, params) {
   if (direct) {
     const r = walkLeaf(direct, segs, idx + 1, params);
     if (r) return r;
+  }
+  for (const g of groupChildren(node)) {
+    const r = walkLeaf(g.node, segs, idx, params);
+    if (r && (r.node.rpc || r.node.stream)) return r;
   }
   for (const c of childDirs(node)) {
     const named = c.name.match(NAMED_PARAM);
@@ -358,9 +375,9 @@ export function createEndpointDispatcher({ apiTree = null, leafTree = null, find
       return runServerAction(fn, parsed, request, { exposeErrors: false });
     }
     const segments = routeSegments(pathname);
-    if (apiTree && segments[0] === "api") {
-      const match = resolveApiTree(apiTree, segments);
-      if (!match) return json({ error: "Not found" }, 404);
+    const match = apiTree ? resolveApiTree(apiTree, segments) : null;
+    if (!match && apiTree && segments[0] === "api") return json({ error: "Not found" }, 404);
+    if (match) {
       try {
         return await invokeApiRoute(match.route, request, match.params);
       } catch (err) {

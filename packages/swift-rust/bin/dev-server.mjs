@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { spawn } from "node:child_process";
-import { existsSync, statSync, readFileSync, readdirSync, writeFileSync, unlinkSync, watch as fsWatch } from "node:fs";
+import { existsSync, statSync, readFileSync, readdirSync, rmSync, writeFileSync, unlinkSync, watch as fsWatch } from "node:fs";
 import { join, resolve, extname, relative, dirname, basename, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createRequire } from "node:module";
@@ -30,6 +30,24 @@ import {
 } from "./runtime/bun-version.mjs";
 import { FRAMEWORK_VERSION } from "./runtime/framework-version.mjs";
 import { runWithRouteContext } from "./runtime/route-context.mjs";
+import { collectRouteMetadata, hasViewportTag, metadataHead } from "./runtime/metadata.mjs";
+import {
+  finalizeIslandHtml,
+  injectClientRuntime,
+  segmentKey,
+  serverIsland,
+  serverSegment,
+} from "./runtime/island-ssr.mjs";
+import {
+  buildClientGraph,
+  CLIENT_URL_PREFIX,
+  islandBoundaryPlugin,
+  islandId,
+  isClientModule,
+  publicEnvDefines,
+  resolveLocalSpecifier,
+  scanClientModules,
+} from "./client-graph.mjs";
 import { actionExport, invokeApiRoute, parseActionRequest, runServerAction } from "./server-core.mjs";
 import {
   isAbsoluteBuildPath,
@@ -250,6 +268,23 @@ function isPrivateDir(name) {
   return name.startsWith("_");
 }
 
+// (group) folders organize routes and share layouts without adding a URL
+// segment. Intercepting folders — (.), (..), (...) — are not groups.
+function isRouteGroup(name) {
+  return /^\([^.)][^)]*\)$/.test(name);
+}
+
+function routeGroupDirs(dir) {
+  try {
+    return readdirSync(dir, { withFileTypes: true })
+      .filter((e) => e.isDirectory() && isRouteGroup(e.name))
+      .map((e) => join(dir, e.name))
+      .sort();
+  } catch {
+    return [];
+  }
+}
+
 function parseInterceptSegment(name) {
   if (name.startsWith("(.)")) {
     return { kind: "same", levelsUp: 0, firstSeg: name.slice(3) };
@@ -375,6 +410,10 @@ function resolveRoute(dir, segments, idx, params, chain) {
   if (idx === segments.length) {
     const file = findFile(dir, "page");
     if (file) return { file, params, segments: segments.slice(0, idx), dirChain: chain };
+    for (const group of routeGroupDirs(dir)) {
+      const result = resolveRoute(group, segments, idx, params, [...chain, group]);
+      if (result) return result;
+    }
     if (existsSync(dir) && statSync(dir).isDirectory()) {
       for (const e of readdirSync(dir, { withFileTypes: true })) {
         if (!e.isDirectory() || isPrivateDir(e.name) || e.name.startsWith(".") || e.name.startsWith("@")) continue;
@@ -404,12 +443,16 @@ function resolveRoute(dir, segments, idx, params, chain) {
     else if (existsSync(enc2) && statSync(enc2).isDirectory()) directDir = enc2;
   } else {
     const candidate = join(dir, seg);
-    if (!isPrivateDir(seg) && existsSync(candidate) && statSync(candidate).isDirectory()) {
+    if (!isPrivateDir(seg) && !isRouteGroup(seg) && existsSync(candidate) && statSync(candidate).isDirectory()) {
       directDir = candidate;
     }
   }
   if (directDir) {
     const result = resolveRoute(directDir, segments, idx + 1, params, [...chain, directDir]);
+    if (result) return result;
+  }
+  for (const group of routeGroupDirs(dir)) {
+    const result = resolveRoute(group, segments, idx, params, [...chain, group]);
     if (result) return result;
   }
   if (existsSync(dir) && statSync(dir).isDirectory()) {
@@ -479,13 +522,17 @@ function walkLeafDir(dir, segments, idx, params) {
     else if (existsSync(enc2) && statSync(enc2).isDirectory()) directDir = enc2;
   } else {
     const candidate = join(dir, seg);
-    if (!isPrivateDir(seg) && existsSync(candidate) && statSync(candidate).isDirectory()) {
+    if (!isPrivateDir(seg) && !isRouteGroup(seg) && existsSync(candidate) && statSync(candidate).isDirectory()) {
       directDir = candidate;
     }
   }
   if (directDir) {
     const r = walkLeafDir(directDir, segments, idx + 1, params);
     if (r) return r;
+  }
+  for (const group of routeGroupDirs(dir)) {
+    const r = walkLeafDir(group, segments, idx, params);
+    if (r && (findFile(r.dir, "rpc") || findFile(r.dir, "stream"))) return r;
   }
   if (existsSync(dir) && statSync(dir).isDirectory()) {
     const entries = readdirSync(dir, { withFileTypes: true });
@@ -522,17 +569,20 @@ function collectRouteFiles(dirChain, basename) {
   return out;
 }
 
+// route.ts handlers live anywhere under app/ (the Next.js convention), not
+// only under app/api.
 function resolveApiRoute(segments) {
-  if (segments.length === 0 || segments[0] !== "api") return null;
-  const apiDir = join(APP_DIR, "api");
-  if (!existsSync(apiDir)) return null;
-  return resolveApi(apiDir, segments.slice(1), 0, {});
+  return resolveApi(APP_DIR, segments, 0, {});
 }
 
 function resolveApi(dir, segments, idx, params) {
   if (idx === segments.length) {
     const file = findFile(dir, "route");
     if (file) return { file, params };
+    for (const group of routeGroupDirs(dir)) {
+      const result = resolveApi(group, segments, idx, params);
+      if (result) return result;
+    }
     if (existsSync(dir) && statSync(dir).isDirectory()) {
       for (const e of readdirSync(dir, { withFileTypes: true })) {
         if (!e.isDirectory() || isPrivateDir(e.name) || e.name.startsWith(".") || e.name.startsWith("@")) continue;
@@ -555,12 +605,16 @@ function resolveApi(dir, segments, idx, params) {
     else if (existsSync(enc2) && statSync(enc2).isDirectory()) directDir = enc2;
   } else {
     const candidate = join(dir, seg);
-    if (!isPrivateDir(seg) && existsSync(candidate) && statSync(candidate).isDirectory()) {
+    if (!isPrivateDir(seg) && !isRouteGroup(seg) && existsSync(candidate) && statSync(candidate).isDirectory()) {
       directDir = candidate;
     }
   }
   if (directDir) {
     const result = resolveApi(directDir, segments, idx + 1, params);
+    if (result) return result;
+  }
+  for (const group of routeGroupDirs(dir)) {
+    const result = resolveApi(group, segments, idx, params);
     if (result) return result;
   }
   if (existsSync(dir) && statSync(dir).isDirectory()) {
@@ -670,6 +724,161 @@ function bustCache(file) {
 // so a plain re-import of the page would still serve stale child modules.
 let buildGeneration = 1;
 
+// ── Client graph ────────────────────────────────────────────────────────────
+// Every "use client" module in the project, plus client modules found while
+// bundling server code, is built together (see client-graph.mjs) so islands
+// share React and their modules. Outputs are content-hashed, so earlier builds
+// stay servable to pages that booted from them.
+const discoveredClientModules = new Set();
+const clientFiles = new Map();
+let clientGraph = null;
+let clientGraphInflight = null;
+let scannedClientModules = null;
+
+function noteClientModule(file) {
+  discoveredClientModules.add(file);
+}
+
+function clientBuildId() {
+  return process.env.SWIFT_RUST_BUILD_ID || `dev-${buildGeneration}`;
+}
+
+function projectClientModules() {
+  if (!scannedClientModules || scannedClientModules.gen !== buildGeneration) {
+    scannedClientModules = { gen: buildGeneration, modules: scanClientModules(cwd) };
+  }
+  return scannedClientModules.modules;
+}
+
+async function ensureClientGraph() {
+  const modules = new Set([...projectClientModules(), ...discoveredClientModules]);
+  const key = `${buildGeneration}\n${[...modules].sort().join("\n")}`;
+  if (clientGraph?.key === key) return clientGraph.result;
+  if (clientGraphInflight?.key === key) return clientGraphInflight.promise;
+  const options = {
+    cwd,
+    build: clientBuildId(),
+    dev: true,
+    define: publicEnvDefines(),
+    plugins: [makeServerActionClientPlugin()],
+  };
+  const promise = (async () => {
+    let result;
+    try {
+      result = await buildClientGraph({ ...options, modules });
+    } catch (err) {
+      // A broken client file that no page uses shouldn't stop every island:
+      // retry with only the modules pages actually rendered.
+      const used = new Set(discoveredClientModules);
+      if (used.size === modules.size) throw err;
+      result = await buildClientGraph({ ...options, modules: used });
+    }
+    for (const [rel, file] of result.files) clientFiles.set(rel, file);
+    clientGraph = { key, result };
+    clearIssue("island:client-graph");
+    return result;
+  })();
+  clientGraphInflight = { key, promise };
+  try {
+    return await promise;
+  } finally {
+    if (clientGraphInflight?.promise === promise) clientGraphInflight = null;
+  }
+}
+
+// Server copies of the project's client modules, built together so every SSR
+// bundle imports the same instance (a provider in a layout and a consumer in a
+// page must share one React context). Each generation gets a fresh folder so
+// edited modules reload.
+let ssrClientGraph = null;
+let ssrClientGraphInflight = null;
+const SSR_CLIENT_ROOT = join(
+  existsSync(join(cwd, "node_modules")) ? join(cwd, "node_modules", ".swift-rust") : join(cwd, ".swift-rust"),
+  `ssr-client-${process.pid}`,
+);
+
+// Folders left by dev servers that were killed without running exit hooks.
+try {
+  const parent = dirname(SSR_CLIENT_ROOT);
+  for (const name of existsSync(parent) ? readdirSync(parent) : []) {
+    const pid = Number(/^ssr-client-(\d+)$/.exec(name)?.[1]);
+    if (!pid || pid === process.pid) continue;
+    let alive = true;
+    try {
+      process.kill(pid, 0);
+    } catch (err) {
+      alive = err?.code === "EPERM";
+    }
+    if (!alive) rmSync(join(parent, name), { recursive: true, force: true });
+  }
+} catch {}
+
+async function ensureSsrClientGraph() {
+  const inside = (file) => !relative(cwd, file).startsWith("..");
+  const modules = [...new Set([...projectClientModules(), ...discoveredClientModules])].filter(inside).sort();
+  const key = `${buildGeneration}\n${modules.join("\n")}`;
+  if (ssrClientGraph?.key === key) return ssrClientGraph;
+  if (ssrClientGraphInflight?.key === key) return ssrClientGraphInflight.promise;
+  const promise = (async () => {
+    const outdir = join(SSR_CLIENT_ROOT, `g${buildGeneration}-${Date.now().toString(36)}`);
+    const outputs = new Map();
+    if (modules.length) {
+      const result = await Bun.build({
+        entrypoints: modules,
+        root: cwd,
+        outdir,
+        target: "bun",
+        format: "esm",
+        splitting: true,
+        sourcemap: "inline",
+        naming: { entry: "[dir]/[name].[ext]", chunk: "_chunks/[name]-[hash].[ext]", asset: "_assets/[name]-[hash].[ext]" },
+        plugins: [makeServerActionServerPlugin(), externalizeDepsPlugin],
+      });
+      if (!result.success) throw normalizeBuildError(null, result.logs, cwd);
+      for (const file of modules) {
+        const out = join(outdir, relative(cwd, file).replace(/\.[^./\\]+$/, ".js"));
+        if (existsSync(out)) outputs.set(file, out);
+      }
+    }
+    const previous = ssrClientGraph?.outdir;
+    ssrClientGraph = { key, outdir, outputs };
+    // Keep the previous generation for requests still rendering with it.
+    if (previous) {
+      for (const name of readdirSync(SSR_CLIENT_ROOT)) {
+        const dir = join(SSR_CLIENT_ROOT, name);
+        if (dir !== outdir && dir !== previous) rmSync(dir, { recursive: true, force: true });
+      }
+    }
+    return ssrClientGraph;
+  })();
+  ssrClientGraphInflight = { key, promise };
+  try {
+    return await promise;
+  } finally {
+    if (ssrClientGraphInflight?.promise === promise) ssrClientGraphInflight = null;
+  }
+}
+
+async function serveClientFile(pathname) {
+  const rest = pathname.slice(CLIENT_URL_PREFIX.length);
+  const rel = rest.slice(rest.indexOf("/") + 1);
+  const headers = { "Content-Type": "application/javascript; charset=utf-8", "Cache-Control": "no-cache" };
+  try {
+    if (rel === "boot.js") {
+      const graph = await ensureClientGraph();
+      return new Response(graph.files.get("boot.js").contents, { headers });
+    }
+    if (!clientFiles.has(rel)) await ensureClientGraph();
+  } catch (err) {
+    const error = err?.logs?.length ? normalizeBuildError(null, err.logs, cwd) : err;
+    return islandErrorResponse(error, "client-graph", "while bundling client components");
+  }
+  const file = clientFiles.get(rel);
+  if (!file) return new Response("// not found", { status: 404, headers });
+  if (typeof file.contents !== "string") headers["Content-Type"] = file.type || "application/octet-stream";
+  return new Response(file.contents, { headers });
+}
+
 // Externalize everything that isn't the app's own source (relative imports and
 // the @/ alias). React and the framework stay shared/cached; only app code is
 // re-bundled, so every render reflects the latest component/lib edits.
@@ -683,109 +892,6 @@ const externalizeDepsPlugin = {
     });
   },
 };
-
-// ── Component-level "use client" islands ───────────────────────────────────
-// A `use client` *component* imported into a server-rendered page can't just be
-// SSR'd to static HTML — its useState/effects/handlers would never run. So when
-// the SSR bundle pulls in a client component, we wrap it: on the server it still
-// renders to HTML (good for SEO + no flash), but inside a marker element that
-// carries the component's source path, export name, and serialized props. A tiny
-// client runtime then hydrates each marker from a per-component browser bundle.
-//
-// Limitations (documented): props must be JSON-serializable; `children` and
-// function props don't cross the boundary, so islands should be self-contained
-// leaves (they manage their own children). Nested client components imported by
-// a client component are bundled into that island, not re-wrapped.
-
-const ISLAND_EXTS = [".tsx", ".ts", ".jsx", ".js", ".mjs"];
-
-// Resolve a relative / absolute / "@/"-aliased specifier to a real file path.
-function resolveIslandSpecifier(spec, importer) {
-  let base;
-  if (spec.startsWith("@/")) base = resolve(cwd, "src", spec.slice(2));
-  else if (isAbsoluteBuildPath(spec)) base = spec;
-  else if (spec.startsWith(".")) base = resolve(dirname(importer || cwd), spec);
-  else return null;
-  const candidates = [base, ...ISLAND_EXTS.map((e) => base + e), ...ISLAND_EXTS.map((e) => join(base, "index" + e))];
-  for (const c of candidates) {
-    try { if (statSync(c).isFile()) return c; } catch {}
-  }
-  return null;
-}
-
-// Extract export names from a module's source so we can re-export wrapped
-// versions. We only wrap Capitalized exports (React component convention) + the
-// default export; lowercase exports pass through untouched.
-function detectIslandExports(src) {
-  const named = new Set();
-  let hasDefault = false;
-  // strip block/line comments cheaply to avoid false matches
-  const code = src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/[^\n]*/g, "$1");
-  if (/\bexport\s+default\b/.test(code)) hasDefault = true;
-  for (const m of code.matchAll(/\bexport\s+(?:async\s+)?(?:function|class|const|let|var)\s+([A-Za-z_$][\w$]*)/g)) {
-    named.add(m[1]);
-  }
-  for (const m of code.matchAll(/\bexport\s*\{([^}]*)\}/g)) {
-    for (const part of m[1].split(",")) {
-      const name = part.trim().split(/\s+as\s+/).pop()?.trim();
-      if (name && name !== "default") named.add(name);
-    }
-  }
-  return { hasDefault, named: [...named] };
-}
-
-// Build the source of an island wrapper module for a given client component
-// file. Temp sibling files hold verbatim copies of client components, so the
-// wrapper can import the *real* module under a distinct on-disk path (Bun
-// dedupes modules by resolved path, so a query-string alias would collapse the
-// real module into the wrapper). `temps` is per-build: a shared global list
-// let concurrent builds delete each other's temp files mid-build, which
-// surfaced as transient module-not-found errors on save.
-function islandWrapperSource(abs, temps) {
-  const src = readFileSync(abs, "utf8");
-  const { hasDefault, named } = detectIslandExports(src);
-  // Write the real component to a unique sibling so imports resolve identically.
-  const rawName = `.__sr_raw_${process.pid}_${Math.random().toString(36).slice(2)}__${basename(abs)}`;
-  const rawPath = join(dirname(abs), rawName);
-  writeFileSync(rawPath, src);
-  temps.push(rawPath);
-  const rawSpec = JSON.stringify(rawPath);
-  let out = `import { createElement as __h } from "react";
-import * as __real from ${rawSpec};
-const __src = ${JSON.stringify(abs)};
-function __ser(props){
-  var out = {};
-  for (var k in props){
-    if (k === "children") continue;
-    var v = props[k]; var t = typeof v;
-    if (v === null || t === "string" || t === "number" || t === "boolean" || (t === "object" && typeof v.$$typeof === "undefined")){
-      try { JSON.stringify(v); out[k] = v; } catch (e) {}
-    }
-  }
-  return JSON.stringify(out).replace(/</g, "\\\\u003c");
-}
-function __wrap(Comp, name){
-  if (typeof Comp !== "function") return Comp;
-  function SrIsland(props){
-    return __h("div", {
-      "data-sr-island": "",
-      "data-sr-island-src": __src,
-      "data-sr-island-export": name,
-      "data-sr-island-props": __ser(props),
-      style: { display: "contents" },
-    }, __h(Comp, props));
-  }
-  SrIsland.displayName = "Island(" + name + ")";
-  return SrIsland;
-}
-`;
-  if (hasDefault) out += `export default __wrap(__real.default, "default");\n`;
-  for (const n of named) {
-    if (/^[A-Z]/.test(n)) out += `export const ${n} = __wrap(__real[${JSON.stringify(n)}], ${JSON.stringify(n)});\n`;
-    else out += `export const ${n} = __real[${JSON.stringify(n)}];\n`;
-  }
-  return out;
-}
 
 // Which exported names of a 'use cache' module are *async functions* (the only
 // ones safe to wrap with cache(), since cache() always returns a Promise). We
@@ -844,7 +950,7 @@ const __opts = { tags: ${JSON.stringify([tag])} };
 }
 
 // Bun plugin: auto-memoize modules that declare a leading 'use cache' directive.
-// Built per-build so each build owns its temp-file list (see islandWrapperSource).
+// Built per-build so each build owns its temp-file list.
 function makeUseCachePlugin(temps) {
   return {
     name: "sr-use-cache",
@@ -856,39 +962,12 @@ function makeUseCachePlugin(temps) {
         // (Deferring to Bun's default resolver fails from a virtual namespace.)
         if (/\.__sr_raw_/.test(p)) return { path: p, namespace: "file" };
         if (args.importer && hasUseDirective(args.importer, "cache")) return undefined;
-        const abs = resolveIslandSpecifier(p, args.importer);
+        const abs = resolveLocalSpecifier(p, args.importer, cwd);
         if (!abs || !hasUseDirective(abs, "cache")) return undefined;
         return { path: abs, namespace: "sr-cache" };
       });
       build.onLoad({ filter: /.*/, namespace: "sr-cache" }, (args) => ({
         contents: cacheWrapperSource(args.path, temps),
-        loader: "js",
-        resolveDir: dirname(args.path),
-      }));
-    },
-  };
-}
-
-// Bun plugin: wrap client components imported by *server* modules as islands.
-function makeClientIslandPlugin(temps, entryFile) {
-  return {
-    name: "sr-client-islands",
-    setup(build) {
-      build.onResolve({ filter: /.*/ }, (args) => {
-        if (!args.importer || args.kind === "entry-point") return undefined;
-        const p = args.path;
-        if (!isLocalBuildSpecifier(p)) return undefined;
-        // Never wrap our own temp raw copies, and don't wrap when the importer is
-        // itself a client module — nested client components belong to that
-        // island's bundle, not a new boundary.
-        if (/\.__sr_raw_/.test(p)) return { path: p, namespace: "file" };
-        if (args.importer && hasUseDirective(args.importer, "client")) return undefined;
-        const abs = resolveIslandSpecifier(p, args.importer);
-        if (!abs || abs === entryFile || !hasUseDirective(abs, "client")) return undefined;
-        return { path: abs, namespace: "sr-island" };
-      });
-      build.onLoad({ filter: /.*/, namespace: "sr-island" }, (args) => ({
-        contents: islandWrapperSource(args.path, temps),
         loader: "js",
         resolveDir: dirname(args.path),
       }));
@@ -982,79 +1061,6 @@ function withInflight(map, key, gen, factory) {
   return entry.promise;
 }
 
-// Cache for per-component browser island bundles (src -> { gen, code }).
-// Each bundle is self-mounting: it imports the client component, finds every
-// marker on the page for this source, and hydrates it. React is bundled in, so a
-// single <script type="module"> per source needs no import map or shared runtime.
-const componentIslandCache = new Map();
-const componentIslandInflight = new Map();
-async function buildComponentIslandBundle(srcFile) {
-  if (typeof Bun === "undefined" || typeof Bun.build !== "function") {
-    throw new Error("client islands require the Bun runtime");
-  }
-  const cached = componentIslandCache.get(srcFile);
-  if (cached && cached.gen === buildGeneration) return cached.code;
-  return withInflight(componentIslandInflight, srcFile, buildGeneration, () =>
-    buildComponentIslandBundleNow(srcFile),
-  );
-}
-async function buildComponentIslandBundleNow(srcFile) {
-  const entryPath = join(
-    dirname(srcFile),
-    `.__sr_cisland_${process.pid}_${Date.now()}_${Math.random().toString(36).slice(2)}.js`,
-  );
-  const entry = `import { hydrateRoot, createRoot } from "react-dom/client";
-import { createElement } from "react";
-import * as __mod from ${JSON.stringify(srcFile)};
-var __src = ${JSON.stringify(srcFile)};
-var nodes = document.querySelectorAll('[data-sr-island]');
-for (var i = 0; i < nodes.length; i++) {
-  var el = nodes[i];
-  if (el.getAttribute("data-sr-island-src") !== __src || el.__srHydrated) continue;
-  el.__srHydrated = true;
-  var name = el.getAttribute("data-sr-island-export") || "default";
-  var Comp = __mod[name] || __mod.default;
-  if (typeof Comp !== "function") { console.warn("[swift-rust] island export missing:", name, __src); continue; }
-  var props = {};
-  try { props = JSON.parse(el.getAttribute("data-sr-island-props") || "{}"); } catch (e) {}
-  var element = createElement(Comp, props);
-  try { hydrateRoot(el, element); }
-  catch (err) { el.innerHTML = ""; createRoot(el).render(element); }
-}
-`;
-  writeFileSync(entryPath, entry);
-  try {
-    let result;
-    try {
-      result = await Bun.build({
-        entrypoints: [entryPath],
-        target: "browser",
-        minify: true,
-        plugins: [makeServerActionClientPlugin()],
-        define: { "process.env.NODE_ENV": '"production"' },
-      });
-    } catch (buildErr) {
-      throw normalizeBuildError(buildErr, [], cwd);
-    }
-    if (!result.success) throw normalizeBuildError(null, result.logs, cwd);
-    const code = await result.outputs[0].text();
-    componentIslandCache.set(srcFile, { gen: buildGeneration, code });
-    return code;
-  } finally {
-    try { unlinkSync(entryPath); } catch {}
-  }
-}
-
-// Collect unique client-island source files referenced in rendered HTML.
-function collectIslandSources(html) {
-  const srcs = new Set();
-  if (!html) return srcs;
-  for (const m of html.matchAll(/data-sr-island-src="([^"]+)"/g)) {
-    srcs.add(m[1].replace(/&amp;/g, "&").replace(/&quot;/g, '"'));
-  }
-  return srcs;
-}
-
 const ssrBundleCache = new Map(); // file -> { gen, mod }
 const ssrInflight = new Map(); // file -> { gen, promise }
 
@@ -1070,6 +1076,19 @@ async function loadModuleFresh(filePath) {
 }
 
 async function buildSsrModule(filePath, gen) {
+  // A broken client module surfaces when a page bundle imports it; until then,
+  // bundles fall back to their own copies.
+  let graph = null;
+  try {
+    graph = await ensureSsrClientGraph();
+  } catch {}
+  const shared = graph?.outputs.get(filePath);
+  if (shared) {
+    const mod = await import(pathToFileURL(shared).href);
+    ssrBundleCache.set(filePath, { gen, mod });
+    return mod;
+  }
+  const sharedModule = graph ? (abs) => graph.outputs.get(abs) || null : null;
   const temps = [];
   let result;
   try {
@@ -1080,7 +1099,7 @@ async function buildSsrModule(filePath, gen) {
         sourcemap: "inline",
         plugins: [
           makeUseCachePlugin(temps),
-          makeClientIslandPlugin(temps, filePath),
+          islandBoundaryPlugin({ cwd, onIsland: noteClientModule, skip: new Set([filePath]), externalizeBare: true, sharedModule }),
           makeServerActionServerPlugin(),
           externalizeDepsPlugin,
         ],
@@ -1452,98 +1471,20 @@ function googleFontClassRules(families) {
     .join("\n");
 }
 
-function mergeMetadata(...metas) {
-  const out = {};
-  for (const m of metas) {
-    if (!m) continue;
-    if (m.title) {
-      if (typeof m.title === "string") {
-        out.title = m.title;
-      } else if (m.title.template && m.title.default) {
-        out.title = m.title.default;
-      } else if (m.title.default) {
-        out.title = m.title.default;
-      } else if (typeof m.title === "object") {
-        out.title = m.title;
-      }
-    }
-    if (m.description) out.description = m.description;
-    if (m.keywords) out.keywords = m.keywords;
-    if (m.openGraph) out.openGraph = { ...(out.openGraph || {}), ...m.openGraph };
-    if (m.twitter) out.twitter = { ...(out.twitter || {}), ...m.twitter };
-  }
-  return out;
-}
-
-function metadataToHead(meta) {
-  if (!meta) return "";
-  const parts = [];
-  if (meta.title) {
-    if (typeof meta.title === "string") parts.push(`<title>${escapeHtml(meta.title)}</title>`);
-  }
-  if (meta.description) parts.push(`<meta name="description" content="${escapeHtml(meta.description)}" />`);
-  if (meta.keywords) {
-    const kw = Array.isArray(meta.keywords) ? meta.keywords.join(", ") : meta.keywords;
-    parts.push(`<meta name="keywords" content="${escapeHtml(kw)}" />`);
-  }
-  if (meta.openGraph) {
-    if (meta.openGraph.title) parts.push(`<meta property="og:title" content="${escapeHtml(meta.openGraph.title)}" />`);
-    if (meta.openGraph.description) parts.push(`<meta property="og:description" content="${escapeHtml(meta.openGraph.description)}" />`);
-    if (meta.openGraph.type) parts.push(`<meta property="og:type" content="${escapeHtml(meta.openGraph.type)}" />`);
-    if (meta.openGraph.url) parts.push(`<meta property="og:url" content="${escapeHtml(meta.openGraph.url)}" />`);
-    if (meta.openGraph.images) {
-      for (const img of meta.openGraph.images) {
-        const url = typeof img === "string" ? img : img.url;
-        if (url) parts.push(`<meta property="og:image" content="${escapeHtml(url)}" />`);
-        if (typeof img === "object" && img) {
-          if (img.width) parts.push(`<meta property="og:image:width" content="${escapeHtml(img.width)}" />`);
-          if (img.height) parts.push(`<meta property="og:image:height" content="${escapeHtml(img.height)}" />`);
-          if (img.alt) parts.push(`<meta property="og:image:alt" content="${escapeHtml(img.alt)}" />`);
-        }
-      }
-    }
-  }
-  if (meta.twitter) {
-    if (meta.twitter.card) parts.push(`<meta name="twitter:card" content="${escapeHtml(meta.twitter.card)}" />`);
-    if (meta.twitter.site) parts.push(`<meta name="twitter:site" content="${escapeHtml(meta.twitter.site)}" />`);
-    if (meta.twitter.creator) parts.push(`<meta name="twitter:creator" content="${escapeHtml(meta.twitter.creator)}" />`);
-    if (meta.twitter.title) parts.push(`<meta name="twitter:title" content="${escapeHtml(meta.twitter.title)}" />`);
-    if (meta.twitter.description) parts.push(`<meta name="twitter:description" content="${escapeHtml(meta.twitter.description)}" />`);
-    if (meta.twitter.images) {
-      for (const img of meta.twitter.images) {
-        const url = typeof img === "string" ? img : img.url;
-        if (url) parts.push(`<meta name="twitter:image" content="${escapeHtml(url)}" />`);
-      }
-    }
-  }
-  return parts.join("\n");
-}
-
-function escapeHtml(s) {
-  if (s == null) return "";
-  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-}
-
-async function resolveMetadata(layoutFiles, pageFile, params, segments) {
-  const metas = [];
-  for (const layoutFile of layoutFiles || []) {
+// Next.js-style metadata and viewport from the route's layouts and page.
+async function resolveMetadata(layoutFiles, pageFile, props, override) {
+  const mods = [];
+  for (const file of [...(layoutFiles || []), ...(pageFile ? [pageFile] : [])]) {
     try {
-      const mod = await loadModuleFresh(layoutFile);
-      if (mod.metadata) metas.push(mod.metadata);
+      mods.push(await loadModuleFresh(file));
     } catch {}
   }
-  if (pageFile) {
-    try {
-      const mod = await loadModuleFresh(pageFile);
-      if (mod.generateMetadata) {
-        const m = await mod.generateMetadata({ params: params || {}, searchParams: {} });
-        if (m) metas.push(m);
-      } else if (mod.metadata) {
-        metas.push(mod.metadata);
-      }
-    } catch {}
-  }
-  return mergeMetadata(...metas);
+  const routeProps = { params: props?.params || {}, searchParams: props?.searchParams || {} };
+  const resolved = await collectRouteMetadata(mods, routeProps, (err) =>
+    logError(err, "generateMetadata failed"),
+  );
+  if (override) resolved.metadata = { ...resolved.metadata, ...override };
+  return resolved;
 }
 
 let _appReactPromise = null;
@@ -1639,11 +1580,20 @@ async function loadAppReactDomServer() {
 }
 
 async function renderToStringCompat(tree) {
+  return finalizeIslandHtml(await renderToStringRaw(tree));
+}
+
+async function renderToStringRaw(tree) {
   try {
     const edge = await loadAppReactDomEdge();
     if (typeof edge.renderToReadableStream === "function") {
       const stream = await edge.renderToReadableStream(tree, {
         signal: AbortSignal.timeout(10000),
+        // The whole document is sent at once, so keep finished Suspense
+        // content in place: React otherwise moves large boundaries to hidden
+        // nodes and scripts that rearrange the DOM after the client runtime
+        // has read it.
+        progressiveChunkSize: Number.MAX_SAFE_INTEGER,
       });
       if (stream.allReady) await stream.allReady;
       const reader = stream.getReader();
@@ -1675,8 +1625,6 @@ async function renderToStringCompat(tree) {
 // A page whose first meaningful line is `"use client"` is bundled for the
 // browser and hydrated, so interactive components (e.g. the Pdf viewer) run.
 // Static pages are untouched and ship zero JS.
-
-const islandBundleCache = new Map(); // pageFile -> { mtime, code }
 
 export function isClientPage(file) {
   try {
@@ -1792,63 +1740,6 @@ export function hasUseDirective(file, name) {
     }
   } catch {}
   return false;
-}
-
-const islandBundleInflight = new Map();
-async function buildIslandBundle(pageFile) {
-  if (typeof Bun === "undefined" || typeof Bun.build !== "function") {
-    throw new Error("client islands require the Bun runtime");
-  }
-  assertNoServerComponentInClientPage(pageFile);
-  const cached = islandBundleCache.get(pageFile);
-  if (cached && cached.gen === buildGeneration) return cached.code;
-  return withInflight(islandBundleInflight, pageFile, buildGeneration, () =>
-    buildIslandBundleNow(pageFile),
-  );
-}
-async function buildIslandBundleNow(pageFile) {
-  // Temp hydration entry, written next to the page so module resolution works.
-  const entryPath = join(
-    dirname(pageFile),
-    `.__sr_island_${process.pid}_${Date.now()}_${Math.random().toString(36).slice(2)}.js`,
-  );
-  const entry = `import { createRoot } from "react-dom/client";
-import { createElement } from "react";
-import Page from ${JSON.stringify(pageFile)};
-const el = document.getElementById("__sr_island_root");
-if (el) {
-  let params = {};
-  try { params = JSON.parse(el.getAttribute("data-sr-params") || "{}"); } catch {}
-  // Client-render (not hydrate): "use client" pages contain client-only
-  // widgets (e.g. the pdf.js viewer) whose SSR output intentionally differs
-  // from the first client render, so hydration would mismatch.
-  el.innerHTML = "";
-  createRoot(el).render(createElement(Page, { params }));
-}
-`;
-  writeFileSync(entryPath, entry);
-  try {
-    let result;
-    try {
-      result = await Bun.build({
-        entrypoints: [entryPath],
-        target: "browser",
-        minify: true,
-        plugins: [makeServerActionClientPlugin()],
-        define: { "process.env.NODE_ENV": '"production"' },
-      });
-    } catch (buildErr) {
-      throw normalizeBuildError(buildErr, [], cwd);
-    }
-    if (!result.success) {
-      throw normalizeBuildError(null, result.logs, cwd);
-    }
-    const code = await result.outputs[0].text();
-    islandBundleCache.set(pageFile, { gen: buildGeneration, code });
-    return code;
-  } finally {
-    try { unlinkSync(entryPath); } catch {}
-  }
 }
 
 // ── Routing-file error handling & convention validation ─────────────────────
@@ -2395,6 +2286,19 @@ async function resolveParallelSlots(dir, segs, req, activeIntercept) {
   return slots;
 }
 
+function segmentDirOf(dir) {
+  return relative(APP_DIR, dir).split(sep).join("/");
+}
+
+// Client route files (page, layout, template) hydrate as islands; their element
+// props (children, parallel slots) stay server-rendered and pass through as slots.
+function routeFileElement(React, file, mod, Comp, props) {
+  if (!isClientModule(file)) return React.createElement(Comp, props);
+  noteClientModule(file);
+  const exportName = Object.keys(mod || {}).find((k) => mod[k] === Comp) || "default";
+  return serverIsland(React, Comp, islandId(file, cwd), exportName, props);
+}
+
 async function renderRoute(urlPath, req) {
   const segments = urlToRouteSegments(urlPath);
   const isSoftNav = Boolean(req && (req.headers?.get?.("x-swift-rust-nav") === "1" || req.headers?.get?.("x-swift-rust-from")));
@@ -2501,26 +2405,33 @@ async function renderRoute(urlPath, req) {
       // a 'use client' page can't run on the server in this SSR+islands model.
       assertNoServerComponentInClientPage(route.file);
     }
-    let tree = React.createElement(Page, { params: paramsProxy });
-    if (clientPage) {
-      // Wrap in a hydration root so the client bundle can mount into it.
-      tree = React.createElement(
-        "div",
-        { id: "__sr_island_root", "data-sr-params": JSON.stringify(route.params || {}) },
-        tree,
-      );
-    }
+    const routeParams = route.params || {};
+    const dirChain = route.dirChain && route.dirChain.length ? route.dirChain : [APP_DIR];
+    const routeElement = (file, mod, Comp, props) => routeFileElement(React, file, mod, Comp, props);
+    // A variant.tsx component isn't the page module's export; it renders on the server.
+    const pageFromModule = Boolean(pageMod) && Object.values(pageMod).includes(Page);
+    let tree = clientPage && pageFromModule
+      ? routeElement(route.file, pageMod, Page, { params: routeParams, searchParams })
+      : React.createElement(Page, { params: paramsProxy, searchParams });
+    // Segment markers let the browser keep layouts mounted across navigation:
+    // the page remounts when its params change, a layout when its own do.
+    tree = serverSegment(React, segmentKey(segmentDirOf(dirChain[dirChain.length - 1]), routeParams, "page"), tree);
     // Wrap the page with each segment's template then layout, innermost dir
     // first, so the nesting is layout > template > children (Next.js order).
     // template.tsx re-mounts on navigation; on the server it just wraps.
-    const dirChain = route.dirChain && route.dirChain.length ? route.dirChain : [APP_DIR];
     for (let i = dirChain.length - 1; i >= 0; i--) {
       const dir = dirChain[i];
       const templateFile = findFile(dir, "template");
       if (templateFile) {
         const tmod = await loadModuleFresh(templateFile);
         const Template = tmod.default ?? tmod.Template ?? tmod.template;
-        if (Template) tree = React.createElement(Template, null, tree);
+        if (Template) {
+          tree = serverSegment(
+            React,
+            segmentKey(segmentDirOf(dir), routeParams, `template:${url.pathname}`),
+            routeElement(templateFile, tmod, Template, { children: tree }),
+          );
+        }
       }
       const layoutFile = findFile(dir, "layout");
       if (layoutFile) {
@@ -2529,7 +2440,11 @@ async function renderRoute(urlPath, req) {
         if (Layout) {
           // Parallel routes: @slot subdirs of this layout become named props.
           const slotProps = await resolveParallelSlots(dir, segments.slice(i), req, activeIntercept);
-          tree = React.createElement(Layout, slotProps, tree);
+          tree = serverSegment(
+            React,
+            segmentKey(segmentDirOf(dir), routeParams),
+            routeElement(layoutFile, layoutMod, Layout, { ...slotProps, children: tree }),
+          );
         }
       }
     }
@@ -2550,7 +2465,7 @@ async function renderRoute(urlPath, req) {
     }
     const html = await renderToStringCompat(tree);
     if (runtime?.__setRouteContext) runtime.__setRouteContext(null);
-    const metadata = await resolveMetadata(layouts.map((l) => l.file), route.file, route.params, segments);
+    const metadata = await resolveMetadata(layouts.map((l) => l.file), route.file, { params: route.params, searchParams });
     const isPpr = Boolean(
       pageMod?.experimental_ppr ||
       pageMod?.config?.ppr ||
@@ -2707,14 +2622,27 @@ async function renderNotFound(segments) {
     if (!NotFound) {
       return { status: 404, html: null, error: null, segments };
     }
-    let tree = React.createElement(NotFound);
+    let tree = serverSegment(
+      React,
+      segmentKey(segmentDirOf(dirname(notFoundFile)), {}, "not-found"),
+      routeFileElement(React, notFoundFile, mod, NotFound, {}),
+    );
     for (let i = layouts.length - 1; i >= 0; i--) {
-      const layoutMod = await loadModuleFresh(layouts[i].file);
+      const layoutFile = layouts[i].file;
+      const layoutMod = await loadModuleFresh(layoutFile);
       const Layout = layoutMod.default ?? layoutMod.Layout ?? layoutMod.layout;
-      if (Layout) tree = React.createElement(Layout, null, tree);
+      if (Layout) {
+        tree = serverSegment(
+          React,
+          segmentKey(segmentDirOf(dirname(layoutFile)), {}),
+          routeFileElement(React, layoutFile, layoutMod, Layout, { children: tree }),
+        );
+      }
     }
     const html = await renderToStringCompat(tree);
-    return { status: 404, html, metadata: null, error: null, pageFile: notFoundFile, layoutFiles: layouts.map((l) => l.file), segments };
+    // The layouts' metadata, kept out of search results as Next.js does for 404s.
+    const metadata = await resolveMetadata(layouts.map((l) => l.file), null, {}, { robots: "noindex" });
+    return { status: 404, html, metadata, error: null, pageFile: notFoundFile, layoutFiles: layouts.map((l) => l.file), segments };
   } catch (err) {
     return { status: 404, html: null, error: err, segments };
   }
@@ -2870,8 +2798,8 @@ function clearAllCaches() {
   buildGeneration++;
   moduleCache.clear();
   ssrBundleCache.clear();
-  componentIslandCache.clear();
-  islandBundleCache.clear();
+  clientGraph = null;
+  scannedClientModules = null;
   pendingOverlayCache.clear();
   lastCompiledAt.clear();
   globalsCssCache = { file: null, mtime: 0, css: "" };
@@ -2968,13 +2896,42 @@ ${head || ""}
 </html>`;
 }
 
+async function notFoundDocument(body) {
+  return injectClientRuntime(await documentFor(body, "", false), { build: clientBuildId(), params: {} });
+}
+
+// A root layout that renders <html> (the Next.js convention) owns the document,
+// like shell.tsx; nesting it inside ours would push its content out of <body>.
+function isFullDocumentHtml(html) {
+  return /^\s*(?:<!doctype html>\s*)?<html[\s>]/i.test(html);
+}
+
+async function documentFor(html, headExtra, fullDocument) {
+  if (!fullDocument && !isFullDocumentHtml(html)) return wrapInDocumentAsync({ head: headExtra, body: html });
+  // Inject framework head assets (metadata, fonts, globals CSS, navigator/HMR
+  // scripts) into the app's <head>; body scripts still append before </body>.
+  const inject = `${await buildHead(headExtra)}\n<script src="/_swift-rust/navigator.js" defer></script>\n<script src="/_swift-rust/hmr-client.js" defer></script>`;
+  let doc = html;
+  if (!/^\s*<!doctype/i.test(doc)) doc = `<!DOCTYPE html>${doc}`;
+  if (!doc.includes("</head>")) doc = doc.replace(/<body([\s>])/i, "<head></head><body$1");
+  // Charset and viewport as Next.js adds them, unless the app set its own;
+  // charset goes first so it lands in the first 1024 bytes.
+  let defaults = "";
+  if (!/<meta[^>]+charset/i.test(doc)) defaults += '<meta charset="utf-8" />';
+  if (!hasViewportTag(doc) && !hasViewportTag(headExtra)) defaults += DEFAULT_VIEWPORT;
+  if (defaults) doc = doc.replace(/<head(\s[^>]*)?>/i, (open) => open + defaults);
+  return doc.replace("</head>", `${inject}\n</head>`);
+}
+
+const DEFAULT_VIEWPORT = '<meta name="viewport" content="width=device-width, initial-scale=1" />';
+
 async function wrapInDocumentAsync({ head, body }) {
   const fullHead = await buildHead(head);
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
+${hasViewportTag(fullHead) ? "" : DEFAULT_VIEWPORT}
 ${fullHead}
 <script src="/_swift-rust/navigator.js" defer></script>
 <script src="/_swift-rust/hmr-client.js" defer></script>
@@ -3588,7 +3545,10 @@ async function handleRequest(req, res) {
     "Content-Type": "text/html; charset=utf-8",
     "Server-Timing": serverTiming({ compile: compileMs, render: renderMs, total }),
   });
-  const doc = await wrapInDocumentAsync({ head: "", body: renderResult.html || "" });
+  const doc = injectClientRuntime(await wrapInDocumentAsync({ head: "", body: renderResult.html || "" }), {
+    build: clientBuildId(),
+    params: renderResult.params,
+  });
   res.end(doc.replace("</body>", `${devInfoTag(pathname, renderResult, { compile: compileMs, render: renderMs, total })}</body>`));
 }
 
@@ -3859,38 +3819,9 @@ async function handleFetch(req) {
     return new Response("Image not found", { status: 404 });
   }
 
-  // Client-island hydration bundle for a "use client" page.
-  if (pathname === "/_swift-rust/island.js") {
-    const p = url.searchParams.get("p");
-    if (p && existsSync(p)) {
-      try {
-        const code = await buildIslandBundle(p);
-        clearIssue(`island:${p}`);
-        return new Response(code, {
-          headers: { "Content-Type": "application/javascript; charset=utf-8", "Cache-Control": "no-cache" },
-        });
-      } catch (e) {
-        return islandErrorResponse(e, p, "while bundling the client page");
-      }
-    }
-    return new Response("// island not found", { status: 404, headers: { "Content-Type": "application/javascript" } });
-  }
-
-  // Per-component client-island bundle (self-mounting; hydrates its markers).
-  if (pathname === "/_swift-rust/island-comp.js") {
-    const p = url.searchParams.get("p");
-    if (p && existsSync(p)) {
-      try {
-        const code = await buildComponentIslandBundle(p);
-        clearIssue(`island:${p}`);
-        return new Response(code, {
-          headers: { "Content-Type": "application/javascript; charset=utf-8", "Cache-Control": "no-cache" },
-        });
-      } catch (e) {
-        return islandErrorResponse(e, p, "while bundling the client component");
-      }
-    }
-    return new Response("// island not found", { status: 404, headers: { "Content-Type": "application/javascript" } });
+  // Client graph: the runtime, every "use client" module and their shared chunks.
+  if (pathname.startsWith(CLIENT_URL_PREFIX)) {
+    return serveClientFile(pathname);
   }
 
   // On-demand revalidation: POST /_swift-rust/revalidate { tag?, path? }
@@ -3958,8 +3889,9 @@ async function handleFetch(req) {
   }
 
   const segments = urlToRouteSegments(pathname);
-  if (segments[0] === "api") {
-    return await handleApiRoute(req, segments, method, reqStart);
+  const handlerRoute = resolveApiRoute(segments);
+  if (handlerRoute || segments[0] === "api") {
+    return await handleApiRoute(req, segments, method, reqStart, handlerRoute);
   }
 
   // rpc.ts / stream.ts handlers (leaf, route.ts-like).
@@ -4033,7 +3965,7 @@ async function handleFetch(req) {
       const status = notFoundResult.html ? 404 : 404;
       logRequest({ method, url: pathname, status, duration: total, compileMs: 0 });
       if (notFoundResult.html) {
-        return new Response(await wrapInDocumentAsync({ head: "", body: notFoundResult.html }), {
+        return new Response(await notFoundDocument(notFoundResult.html), {
           status: 404,
           headers: { "Content-Type": "text/html; charset=utf-8" },
         });
@@ -4078,7 +4010,7 @@ async function handleFetch(req) {
   if (renderResult.status === 404) {
     logRequest({ method, url: pathname, status: 404, duration: total, compileMs: 0 });
     if (renderResult.html) {
-      return new Response(await wrapInDocumentAsync({ head: "", body: renderResult.html }), {
+      return new Response(await notFoundDocument(renderResult.html), {
         status: 404,
         headers: { "Content-Type": "text/html; charset=utf-8" },
       });
@@ -4108,34 +4040,17 @@ async function handleFetch(req) {
   logRequest({ method, url: pathname, status: 200, duration: total, compileMs });
   await scanFontsFromLayouts();
   // seo.tsx head + metadata head
-  const headExtra = [metadataToHead(renderResult.metadata), renderResult.seoHead || ""].filter(Boolean).join("\n");
-  let doc;
-  if (renderResult.fullDocument) {
-    // shell.tsx already rendered <html>/<head>/<body>. Inject framework head
-    // assets (metadata, fonts, globals CSS, navigator/HMR scripts) into its
-    // <head>; body scripts below still append before </body>.
-    const inject = `${await buildHead(headExtra)}\n<script src="/_swift-rust/navigator.js" defer></script>\n<script src="/_swift-rust/hmr-client.js" defer></script>`;
-    doc = renderResult.html || "";
-    if (!/^\s*<!doctype/i.test(doc)) doc = `<!DOCTYPE html>${doc}`;
-    if (doc.includes("</head>")) doc = doc.replace("</head>", `${inject}\n</head>`);
-    else doc = doc.replace(/<body([\s>])/i, `<head>${inject}</head><body$1`);
-  } else {
-    doc = await wrapInDocumentAsync({ head: headExtra, body: renderResult.html || "" });
-  }
+  const headExtra = [renderResult.metadata ? metadataHead(renderResult.metadata) : "", renderResult.seoHead || ""]
+    .filter(Boolean)
+    .join("\n");
+  let doc = await documentFor(renderResult.html || "", headExtra, renderResult.fullDocument);
+  // Everything after this marker is framework tail the browser runtime
+  // replaces on navigation; the boot script loads only when islands render.
+  doc = injectClientRuntime(doc, { build: clientBuildId(), params: renderResult.params });
   // state.ts → window.__SR_STATE__ for client stores
   if (renderResult.serverState !== undefined) {
     const json = JSON.stringify(renderResult.serverState).replace(/</g, "\\u003c");
     doc = doc.replace("</body>", `<script>window.__SR_STATE__=${json}</script>\n</body>`);
-  }
-  if (renderResult.clientPage && renderResult.pageFile) {
-    const src = `/_swift-rust/island.js?p=${encodeURIComponent(renderResult.pageFile)}`;
-    doc = doc.replace("</body>", `<script type="module" src="${src}"></script>\n</body>`);
-  }
-  // Component-level "use client" islands: one self-mounting module per unique
-  // source referenced by a marker in the rendered HTML.
-  for (const islandSrc of collectIslandSources(doc)) {
-    const s = `/_swift-rust/island-comp.js?p=${encodeURIComponent(islandSrc)}`;
-    doc = doc.replace("</body>", `<script type="module" src="${s}"></script>\n</body>`);
   }
   // pending.tsx → hidden overlay the client navigator reveals while a
   // navigation is in flight (see runtime/navigator.js).
@@ -4196,8 +4111,8 @@ async function handleFetch(req) {
   return new Response(doc, { status: 200, headers });
 }
 
-async function handleApiRoute(req, segments, method, reqStart) {
-  const route = resolveApiRoute(segments);
+async function handleApiRoute(req, segments, method, reqStart, resolved) {
+  const route = resolved ?? resolveApiRoute(segments);
   if (!route) {
     const total = performance.now() - reqStart;
     logRequest({ method, url: "/" + segments.join("/"), status: 404, duration: total, compileMs: 0 });
@@ -4307,6 +4222,13 @@ try {
 } catch (err) {
   logError(err, "listen error");
 }
+
+// Server copies of client modules are per process; drop them on the way out.
+process.on("exit", () => {
+  try {
+    rmSync(SSR_CLIENT_ROOT, { recursive: true, force: true });
+  } catch {}
+});
 
 process.on("SIGINT", () => {
   logLine([`\n ${paint("yellow", "■")} ${paint("dim", "Stopping dev server…")}\n`]);

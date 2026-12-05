@@ -6,14 +6,20 @@ export default function HooksRefPage() {
     <DocArticle>
       <h1>Hooks</h1>
       <p>
-        Swift Rust works with the standard React hooks. There are no framework-specific hooks beyond
-        the React core.
+        Swift Rust works with the standard React hooks. The navigation hooks below come from{" "}
+        <code>swift-rust/router</code> and mirror <code>next/navigation</code>. They read the
+        request on the server and stay current through client navigation in the browser.
       </p>
 
       <h2>
         <code>useRouter</code>
       </h2>
-      <p>Access the current route and navigate programmatically.</p>
+      <p>
+        Navigate programmatically: <code>push</code>, <code>replace</code>, <code>back</code>,{" "}
+        <code>forward</code>, <code>prefetch</code>, and <code>refresh</code>, which re-renders the
+        current route from the server while client state stays put. Pass{" "}
+        <code>{"{ scroll: false }"}</code> to keep the scroll position.
+      </p>
       <div className="code-block">
         <div className="code-block-header">
           <span>usage</span>
@@ -64,6 +70,25 @@ import { useSearchParams } from "swift-rust/router";
 export function Component() {
   const params = useSearchParams();
   return <p>Query: {params.get("q")}</p>;
+}`}</code>
+        </pre>
+      </div>
+
+      <h2>
+        <code>useParams</code>
+      </h2>
+      <p>Read the dynamic params of the current route.</p>
+      <div className="code-block">
+        <div className="code-block-header">
+          <span>usage</span>
+        </div>
+        <pre>
+          <code>{`"use client";
+import { useParams } from "swift-rust/router";
+
+export function PostBadge() {
+  const { slug } = useParams<{ slug: string }>();
+  return <span>{slug}</span>;
 }`}</code>
         </pre>
       </div>

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useSyncExternalStore } from "react";
 
 export interface LayoutProps {
   children: ReactNode;
@@ -221,4 +221,148 @@ export function useRouteRequest(): RouteRequest | undefined {
 }
 export function useLoaderDataFor<T = unknown>(segment: string): T | undefined {
   return ctxBox().current?.loaders[segment] as T | undefined;
+}
+
+// ── Client navigation hooks ─────────────────────────────────────────────────
+// Read the browser location (kept current by the client navigator) and fall
+// back to the request being rendered on the server.
+
+export interface NavigateOptions {
+  /** Scroll to the top after navigating. Defaults to true. */
+  scroll?: boolean;
+}
+
+export interface AppRouter {
+  push(href: string, options?: NavigateOptions): void;
+  replace(href: string, options?: NavigateOptions): void;
+  back(): void;
+  forward(): void;
+  /** Re-renders the current route from the server, keeping client state. */
+  refresh(): void;
+  prefetch(href: string): void;
+}
+
+type RouteParams = Record<string, string | string[]>;
+
+interface ClientNavigator {
+  navigate?: (
+    href: string,
+    options?: { push?: boolean; replace?: boolean; scroll?: boolean; fresh?: boolean },
+  ) => Promise<void>;
+  prefetch?: (href: string) => Promise<void>;
+  params?: RouteParams;
+}
+
+const NAVIGATION_EVENTS = ["popstate", "sr:navigate-end", "sr:route"] as const;
+const EMPTY_PARAMS: RouteParams = Object.freeze({}) as RouteParams;
+
+interface BrowserWindow {
+  location: {
+    href: string;
+    origin: string;
+    pathname: string;
+    search: string;
+    assign(url: string): void;
+    replace(url: string): void;
+    reload(): void;
+  };
+  history: { back(): void; forward(): void };
+  addEventListener(type: string, listener: () => void): void;
+  removeEventListener(type: string, listener: () => void): void;
+  __SR_NAV__?: ClientNavigator;
+}
+
+function browser(): BrowserWindow | undefined {
+  return (globalThis as { window?: BrowserWindow }).window;
+}
+
+function subscribeToNavigation(onChange: () => void): () => void {
+  const win = browser();
+  if (!win) return () => {};
+  for (const name of NAVIGATION_EVENTS) win.addEventListener(name, onChange);
+  return () => {
+    for (const name of NAVIGATION_EVENTS) win.removeEventListener(name, onChange);
+  };
+}
+
+function requestUrl(): URL | undefined {
+  const url = ctxBox().current?.request?.url as unknown;
+  if (url instanceof URL) return url;
+  if (typeof url === "string") {
+    try {
+      return new URL(url, "http://localhost");
+    } catch {}
+  }
+  return undefined;
+}
+
+function currentPathname(): string {
+  return browser()?.location.pathname ?? requestUrl()?.pathname ?? "/";
+}
+
+let searchSnapshot: { key: string; params: URLSearchParams } | null = null;
+function currentSearchParams(): URLSearchParams {
+  const win = browser();
+  const key = win ? win.location.search : (requestUrl()?.search ?? "");
+  if (!searchSnapshot || searchSnapshot.key !== key) {
+    searchSnapshot = { key, params: new URLSearchParams(key) };
+  }
+  return searchSnapshot.params;
+}
+
+function currentParams(): RouteParams {
+  const win = browser();
+  if (win) return win.__SR_NAV__?.params ?? EMPTY_PARAMS;
+  return (ctxBox().current?.request?.params as RouteParams | undefined) ?? EMPTY_PARAMS;
+}
+
+/** The current URL pathname. */
+export function usePathname(): string {
+  return useSyncExternalStore(subscribeToNavigation, currentPathname, currentPathname);
+}
+
+/** The current URL's search params (read-only by convention). */
+export function useSearchParams(): URLSearchParams {
+  return useSyncExternalStore(subscribeToNavigation, currentSearchParams, currentSearchParams);
+}
+
+/** The dynamic params of the current route. */
+export function useParams<T extends RouteParams = RouteParams>(): T {
+  return useSyncExternalStore(subscribeToNavigation, currentParams, currentParams) as T;
+}
+
+function navigateTo(href: string, options: NavigateOptions | undefined, replace: boolean): void {
+  const win = browser();
+  if (!win) return;
+  const url = new URL(href, win.location.href);
+  const nav = win.__SR_NAV__;
+  if (url.origin !== win.location.origin || !nav?.navigate) {
+    if (replace) win.location.replace(url.href);
+    else win.location.assign(url.href);
+    return;
+  }
+  void nav.navigate(url.href, { push: true, replace, scroll: options?.scroll !== false });
+}
+
+const appRouter: AppRouter = {
+  push: (href, options) => navigateTo(href, options, false),
+  replace: (href, options) => navigateTo(href, options, true),
+  back: () => browser()?.history.back(),
+  forward: () => browser()?.history.forward(),
+  refresh: () => {
+    const win = browser();
+    if (!win) return;
+    if (win.__SR_NAV__?.navigate)
+      void win.__SR_NAV__.navigate(win.location.href, { push: false, scroll: false, fresh: true });
+    else win.location.reload();
+  },
+  prefetch: (href) => {
+    const win = browser();
+    if (win) void win.__SR_NAV__?.prefetch?.(new URL(href, win.location.href).href);
+  },
+};
+
+/** Programmatic navigation for client components. */
+export function useRouter(): AppRouter {
+  return appRouter;
 }

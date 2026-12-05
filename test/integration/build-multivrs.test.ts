@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { isBuiltin } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -99,14 +99,18 @@ describe("endpoint resolution matches the dev server's precedence", () => {
     ...extra,
     children: Object.entries(children).map(([name, node]) => ({ name, node })),
   });
-  const api = dir({
-    "[id]": dir({ edit: dir({}, { route: "id-edit" }) }, { route: "id" }),
-    new: dir({}, { route: "new" }),
-    "[...rest]": dir({}, { route: "rest" }),
-    "%5Fprivate-ish": dir({}, { route: "escaped" }),
-    opt: dir({ "[[...slug]]": dir({}, { route: "opt" }) }),
+  const app = dir({
+    api: dir({
+      "[id]": dir({ edit: dir({}, { route: "id-edit" }) }, { route: "id" }),
+      new: dir({}, { route: "new" }),
+      "[...rest]": dir({}, { route: "rest" }),
+      "%5Fprivate-ish": dir({}, { route: "escaped" }),
+      opt: dir({ "[[...slug]]": dir({}, { route: "opt" }) }),
+    }),
+    "(site)": dir({ dl: dir({ "[platform]": dir({}, { route: "dl" }) }) }),
+    "llms.txt": dir({}, { route: "llms" }),
   });
-  const resolve = (path: string) => resolveApiTree(api, path.split("/").filter(Boolean));
+  const resolve = (path: string) => resolveApiTree(app, path.split("/").filter(Boolean));
   test("literal folders win over [param]", () => {
     expect(resolve("/api/new")).toEqual({ route: "new", params: {} });
     expect(resolve("/api/7")).toEqual({ route: "id", params: { id: "7" } });
@@ -125,8 +129,13 @@ describe("endpoint resolution matches the dev server's precedence", () => {
   test("_segment maps to an escaped %5F folder", () => {
     expect(resolve("/api/_private-ish")).toEqual({ route: "escaped", params: {} });
   });
-  test("non-api paths and empty trees resolve to null", () => {
-    expect(resolveApiTree(api, ["blog"])).toBeNull();
+  test("route.ts outside app/api and inside (group) folders", () => {
+    expect(resolve("/llms.txt")).toEqual({ route: "llms", params: {} });
+    expect(resolve("/dl/mac")).toEqual({ route: "dl", params: { platform: "mac" } });
+    expect(resolve("/(site)/dl/mac")).toBeNull();
+  });
+  test("unmatched paths and empty trees resolve to null", () => {
+    expect(resolveApiTree(app, ["blog"])).toBeNull();
     expect(resolveApiTree(null, ["api"])).toBeNull();
   });
   test("leaf resolution returns the folder node with params", () => {
@@ -183,6 +192,7 @@ describe("multivrs build (default target)", () => {
     expect(find("/_swift-rust/image")?.renderMode).toBe("ssr");
     expect(find("/")).toEqual({ src: "/", renderMode: "wasm" });
     expect(find("/templated")?.renderMode).toBe("wasm");
+    expect(find("/grouped")).toEqual({ src: "/grouped/?", renderMode: "wasm" });
     expect(find("/item/a/b")).toBeUndefined();
     expect(find("/_secret")).toBeUndefined();
   });
@@ -198,6 +208,8 @@ describe("multivrs build (default target)", () => {
       "/_swift-rust/action/?",
       "/calc/?",
       "/events/?",
+      "/dl/[^/]+/?",
+      "/hello\\.txt/?",
     ]) {
       expect(srcs).toContain(src);
     }
@@ -205,7 +217,7 @@ describe("multivrs build (default target)", () => {
     expect(srcs.indexOf("/api/items/[^/]+/?")).toBeLessThan(apiCatchAll);
   });
 
-  test("static dir holds pages, 404, runtime, fonts and island bundles", () => {
+  test("static dir holds pages, 404, runtime, fonts and the client bundle", () => {
     for (const f of [
       "index.html",
       "404.html",
@@ -217,7 +229,11 @@ describe("multivrs build (default target)", () => {
     ]) {
       expect(existsSync(join(STATIC, f))).toBe(true);
     }
-    expect(existsSync(join(STATIC, "_swift-rust", "island"))).toBe(true);
+    const builds = readdirSync(join(STATIC, "_swift-rust", "client"));
+    expect(builds.length).toBe(1);
+    expect(existsSync(join(STATIC, "_swift-rust", "client", builds[0] ?? "", "boot.js"))).toBe(
+      true,
+    );
   });
 
   test("images go through /_swift-rust/image, not /_vercel/image", () => {
@@ -278,6 +294,29 @@ describe("dist/server.mjs at runtime", () => {
     test(`endpoint contract: ${c.name}`, () => runEndpointCase(base, c));
   }
 
+  test("request-time pages render generateMetadata with the layout template", async () => {
+    const html = await (await fetch(`${base}/meta/hello`)).text();
+    expect(html).toContain("<title>Post hello | Meta</title>");
+    expect(html).toContain('<link rel="canonical" href="https://example.com/meta/hello" />');
+    expect(html).toContain('<meta name="theme-color" content="#fafaf6" />');
+    expect(html.match(/<title>/g)?.length).toBe(1);
+    expect(html.match(/<meta name="viewport"/g)?.length).toBe(1);
+    expect(html.match(/rel="canonical"/g)?.length).toBe(1);
+    expect(html).toContain("<!--sr:meta-->");
+  });
+
+  test("request-time pages receive searchParams", async () => {
+    const html = await (await fetch(`${base}/meta/hello?ref=news`)).text();
+    expect(html).toContain('<p data-meta-ref="true">news</p>');
+    expect(html).toContain('<meta name="description" content="ref news" />');
+  });
+
+  test("prerendered pages keep the metadata block", () => {
+    const html = readFileSync(join(STATIC, "meta", "index.html"), "utf8");
+    expect(html).toContain("<title>Child | Meta</title>");
+    expect(html).toContain('<link rel="canonical" href="https://example.com/meta" />');
+  });
+
   test("concurrent requests keep their own loader data across Suspense", () =>
     expectIsolatedRouteContext(async (path) => (await fetch(`${base}${path}`)).text()));
 
@@ -314,9 +353,22 @@ describe("dist/server.mjs at runtime", () => {
     expect(html).toContain("widget-42");
     expect(html).toContain('data-api="https://prod.example.com"');
     expect(html).toContain('data-region="from-env-file"');
-    expect(html).toMatch(
-      /<script type="module" src="\/_swift-rust\/island\/[a-z0-9]+\.js"><\/script>/,
-    );
+    const boot = html.match(
+      /<script type="module" src="(\/_swift-rust\/client\/[\w.-]+\/boot\.js)"><\/script>/,
+    )?.[1];
+    if (!boot) throw new Error("boot script missing");
+    const js = await fetch(`${base}${boot}`);
+    expect(js.status).toBe(200);
+    expect(js.headers.get("cache-control")).toBe("public, max-age=31536000, immutable");
+    expect(await js.text()).toContain("src/components/counter.tsx");
+  });
+
+  test("keeps layout segments and island markers in function routes", async () => {
+    const html = await (await fetch(`${base}/shared/p/b`)).text();
+    expect(html.match(/<body[\s>]/g)?.length).toBe(1);
+    expect(html).toContain("<!--sr:g shared|{}-->");
+    expect(html).toContain("<!--sr:g shared/p/[id]|{&quot;id&quot;:&quot;b&quot;}|page-->");
+    expect(html).toContain('<span data-params="true">{&quot;id&quot;:&quot;b&quot;}</span>');
   });
 
   test("serves trailing-slash and catch-all routes", async () => {
