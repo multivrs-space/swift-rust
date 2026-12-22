@@ -445,6 +445,16 @@ export const COMPONENT_USAGE: Record<string, ComponentUsage> = {
   </SheetContent>
 </Sheet>`,
   },
+  "shell-session": {
+    when: "Use it to show what happens when someone runs a few commands: an install, a release, a fix. Keep it to five steps or fewer. For one command to copy, use a Code Block.",
+    code: `<ShellSession
+  title="Install"
+  steps={[
+    { command: "bun install", runs: 800, output: ["31 packages installed"] },
+    { command: "bun run dev" },
+  ]}
+/>`,
+  },
   sidebar: {
     when: "Use it in apps with more pages than fit in a row at the top. For a website, use a Navbar.",
     code: `<SidebarProvider>

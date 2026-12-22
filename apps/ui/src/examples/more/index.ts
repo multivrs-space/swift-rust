@@ -59,6 +59,7 @@ import * as scrollArea from "./scroll-area";
 import * as select from "./select";
 import * as separator from "./separator";
 import * as sheet from "./sheet";
+import * as shellSession from "./shell-session";
 import * as sidebar from "./sidebar";
 import * as skeleton from "./skeleton";
 import * as slider from "./slider";
@@ -138,6 +139,7 @@ export const MORE_EXAMPLES: Record<string, Record<string, ComponentType>> = {
   select: select,
   separator: separator,
   sheet: sheet,
+  "shell-session": shellSession,
   sidebar: sidebar,
   skeleton: skeleton,
   slider: slider,

@@ -185,6 +185,13 @@ export const COMPONENTS: ComponentEntry[] = [
   { name: "Select", slug: "select", category: "forms", status: "available" },
   { name: "Separator", slug: "separator", category: "layout", status: "available" },
   { name: "Sheet", slug: "sheet", category: "overlays", status: "available" },
+  {
+    name: "Shell Session",
+    slug: "shell-session",
+    category: "content",
+    status: "available",
+    original: true,
+  },
   { name: "Sidebar", slug: "sidebar", category: "navigation", status: "available" },
   { name: "Skeleton", slug: "skeleton", category: "feedback", status: "available" },
   { name: "Slider", slug: "slider", category: "forms", status: "available" },

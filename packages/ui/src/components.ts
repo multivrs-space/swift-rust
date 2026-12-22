@@ -78,6 +78,7 @@ export const COMPONENTS: Record<string, ComponentInfo> = {
   select: { name: "select", files: ["select.tsx"] },
   separator: { name: "separator", files: ["separator.tsx"] },
   sheet: { name: "sheet", files: ["sheet.tsx", "modal.tsx"] },
+  "shell-session": { name: "shell-session", files: ["shell-session.tsx"] },
   sidebar: { name: "sidebar", files: ["sidebar.tsx"] },
   skeleton: { name: "skeleton", files: ["skeleton.tsx"] },
   slider: { name: "slider", files: ["slider.tsx"] },
