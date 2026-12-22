@@ -89,6 +89,7 @@ export const COMPONENTS: Record<string, ComponentInfo> = {
   sonner: { name: "sonner", files: ["sonner.tsx"] },
   spinner: { name: "spinner", files: ["spinner.tsx"] },
   stepper: { name: "stepper", files: ["stepper.tsx"] },
+  "story-reel": { name: "story-reel", files: ["story-reel.tsx"] },
   switch: { name: "switch", files: ["switch.tsx"] },
   table: { name: "table", files: ["table.tsx"] },
   tabs: { name: "tabs", files: ["tabs.tsx"] },

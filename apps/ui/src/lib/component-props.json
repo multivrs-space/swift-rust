@@ -2887,6 +2887,58 @@
       ]
     }
   ],
+  "story-reel": [
+    {
+      "name": "StoryReel",
+      "attributes": true,
+      "props": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "What the story is about. It names the reel for screen readers."
+        },
+        {
+          "name": "heading",
+          "type": "ReactNode",
+          "required": false,
+          "description": "What to show at the top, such as an avatar and a name."
+        },
+        {
+          "name": "autoPlay",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "Starts by itself when it comes into view."
+        },
+        {
+          "name": "onEnd",
+          "type": "() => void",
+          "required": false,
+          "description": "Called when the last slide has finished."
+        }
+      ]
+    },
+    {
+      "name": "StorySlide",
+      "attributes": true,
+      "props": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "What the slide shows, for screen readers."
+        },
+        {
+          "name": "seconds",
+          "type": "number",
+          "required": false,
+          "default": "5",
+          "description": "How long it stays. Give people time to read."
+        }
+      ]
+    }
+  ],
   "switch": [
     {
       "name": "Switch",
