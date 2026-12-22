@@ -237,6 +237,13 @@ export const COMPONENTS: ComponentEntry[] = [
   { name: "Trace", slug: "trace", category: "content", status: "available" },
   { name: "Typography", slug: "typography", category: "content", status: "available" },
   {
+    name: "Wave Player",
+    slug: "wave-player",
+    category: "content",
+    status: "available",
+    original: true,
+  },
+  {
     name: "Workflow",
     slug: "workflow",
     category: "content",

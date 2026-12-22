@@ -1,5 +1,11 @@
 # @swift-rust/ui
 
+## 0.17.0
+
+### Minor Changes
+
+- Add `WavePlayer`: an audio player that draws the shape of the sound, with moments to jump to. `readPeaks` measures a sound once, so long ones don't have to load first.
+
 ## 0.16.0
 
 ### Minor Changes

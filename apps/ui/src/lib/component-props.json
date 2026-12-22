@@ -3214,6 +3214,44 @@
       "props": []
     }
   ],
+  "wave-player": [
+    {
+      "name": "WavePlayer",
+      "attributes": true,
+      "props": [
+        {
+          "name": "src",
+          "type": "string",
+          "required": true,
+          "description": "The address of the sound."
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": true,
+          "description": "What people are listening to."
+        },
+        {
+          "name": "detail",
+          "type": "string",
+          "required": false,
+          "description": "A short second line, such as who made it."
+        },
+        {
+          "name": "marks",
+          "type": "WaveMark[]",
+          "required": false,
+          "description": "Moments to jump to."
+        },
+        {
+          "name": "peaks",
+          "type": "number[]",
+          "required": false,
+          "description": "How loud each part is, from 0 to 1. Without it, the browser reads the file to find out."
+        }
+      ]
+    }
+  ],
   "workflow": [
     {
       "name": "Workflow",

@@ -99,6 +99,7 @@ export const COMPONENTS: Record<string, ComponentInfo> = {
   tooltip: { name: "tooltip", files: ["tooltip.tsx"] },
   trace: { name: "trace", files: ["trace.tsx"] },
   typography: { name: "typography", files: ["typography.tsx"] },
+  "wave-player": { name: "wave-player", files: ["wave-player.tsx"] },
   workflow: { name: "workflow", files: ["workflow.tsx"] },
   "world-map": { name: "world-map", files: ["world-map.tsx", "world-map-dots.ts"] },
 };

@@ -80,6 +80,7 @@ import ToggleGroupExample from "./toggle-group";
 import TooltipExample from "./tooltip";
 import TraceExample from "./trace";
 import TypographyExample from "./typography";
+import WavePlayerExample from "./wave-player";
 import WorkflowExample from "./workflow";
 import WorldMapExample from "./world-map";
 
@@ -165,6 +166,7 @@ export const EXAMPLES: Record<string, ComponentType> = {
   tooltip: TooltipExample,
   trace: TraceExample,
   typography: TypographyExample,
+  "wave-player": WavePlayerExample,
   workflow: WorkflowExample,
   "world-map": WorldMapExample,
 };
