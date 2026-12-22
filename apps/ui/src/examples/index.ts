@@ -5,6 +5,7 @@ import AlertDialogExample from "./alert-dialog";
 import AspectRatioExample from "./aspect-ratio";
 import AttachmentExample from "./attachment";
 import AvatarExample from "./avatar";
+import BadSignalExample from "./bad-signal";
 import BadgeExample from "./badge";
 import BankCardExample from "./bank-card";
 import BreadcrumbExample from "./breadcrumb";
@@ -95,6 +96,7 @@ export const EXAMPLES: Record<string, ComponentType> = {
   "aspect-ratio": AspectRatioExample,
   attachment: AttachmentExample,
   avatar: AvatarExample,
+  "bad-signal": BadSignalExample,
   badge: BadgeExample,
   "bank-card": BankCardExample,
   breadcrumb: BreadcrumbExample,

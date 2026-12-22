@@ -107,6 +107,7 @@ export const COMPONENTS: ComponentEntry[] = [
   { name: "Aspect Ratio", slug: "aspect-ratio", category: "layout", status: "available" },
   { name: "Attachment", slug: "attachment", category: "chat", status: "available" },
   { name: "Avatar", slug: "avatar", category: "content", status: "featured" },
+  { name: "Bad Signal", slug: "bad-signal", category: "text", status: "available", original: true },
   { name: "Badge", slug: "badge", category: "content", status: "available" },
   {
     name: "Bank Card",

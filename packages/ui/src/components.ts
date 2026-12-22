@@ -12,6 +12,7 @@ export const COMPONENTS: Record<string, ComponentInfo> = {
   "aspect-ratio": { name: "aspect-ratio", files: ["aspect-ratio.tsx"] },
   attachment: { name: "attachment", files: ["attachment.tsx"] },
   avatar: { name: "avatar", files: ["avatar.tsx", "avatar-image.tsx", "design.ts"] },
+  "bad-signal": { name: "bad-signal", files: ["bad-signal.tsx"] },
   badge: { name: "badge", files: ["badge.tsx"] },
   "bank-card": { name: "bank-card", files: ["bank-card.tsx"] },
   breadcrumb: { name: "breadcrumb", files: ["breadcrumb.tsx"] },

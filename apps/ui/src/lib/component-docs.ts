@@ -73,6 +73,17 @@ export const COMPONENT_DOCS: Record<string, ComponentDoc> = {
     ├── AvatarFallback
     └── AvatarBadge`,
   },
+  "bad-signal": {
+    description:
+      "Words on an old TV with a bad signal. The pointer disturbs them, and a press makes the picture roll.",
+    accessibility: [
+      "The words are real text under the picture. Screen readers, search and copy get them as usual.",
+      "For people who prefer less motion the words stand still, and new words appear at once.",
+      "The words keep moving by themselves. Use `idle={0}` where people need to read or concentrate.",
+      'To have new words read out, put them inside an element with `role="status"`.',
+      "Where the browser can't draw the effect, the plain words show.",
+    ],
+  },
   badge: {
     description: "A small label for a status, count or category.",
     accessibility: ["Say what the badge means in its text. Don't rely on colour alone."],

@@ -359,6 +359,42 @@
       ]
     }
   ],
+  "bad-signal": [
+    {
+      "name": "BadSignal",
+      "attributes": true,
+      "props": [
+        {
+          "name": "as",
+          "type": "\"span\" | \"p\" | \"h1\" | \"h2\" | \"h3\"",
+          "required": false,
+          "default": "\"span\"",
+          "description": "The tag around the words."
+        },
+        {
+          "name": "idle",
+          "type": "number",
+          "required": false,
+          "default": "0.6",
+          "description": "How bad the signal is by itself, from 0 (steady until touched) to 1."
+        },
+        {
+          "name": "strength",
+          "type": "number",
+          "required": false,
+          "default": "1",
+          "description": "How strong the interference around the pointer is. 1 is normal."
+        },
+        {
+          "name": "reach",
+          "type": "number",
+          "required": false,
+          "default": "190",
+          "description": "How far around the pointer the picture breaks up, in pixels."
+        }
+      ]
+    }
+  ],
   "badge": [
     {
       "name": "Badge",
@@ -3131,7 +3167,7 @@
       "props": [
         {
           "name": "as",
-          "type": "\"h1\" | \"h2\" | \"h3\" | \"p\" | \"span\"",
+          "type": "\"span\" | \"p\" | \"h1\" | \"h2\" | \"h3\"",
           "required": false,
           "default": "\"span\"",
           "description": "The tag around the words."
