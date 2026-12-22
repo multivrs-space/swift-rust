@@ -116,6 +116,7 @@ export const COMPONENTS: ComponentEntry[] = [
     status: "available",
     original: true,
   },
+  { name: "Billboard", slug: "billboard", category: "text", status: "available", original: true },
   { name: "Breadcrumb", slug: "breadcrumb", category: "navigation", status: "available" },
   {
     name: "Browser Frame",

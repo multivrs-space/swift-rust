@@ -481,6 +481,48 @@
       ]
     }
   ],
+  "billboard": [
+    {
+      "name": "Billboard",
+      "attributes": true,
+      "props": [
+        {
+          "name": "posters",
+          "type": "(string | BillboardPoster)[]",
+          "required": true,
+          "description": "The posters: words, or words with their own colors."
+        },
+        {
+          "name": "as",
+          "type": "\"p\" | \"h1\" | \"h2\" | \"h3\"",
+          "required": false,
+          "default": "\"p\"",
+          "description": "The tag around the words."
+        },
+        {
+          "name": "every",
+          "type": "number",
+          "required": false,
+          "default": "4",
+          "description": "Seconds until the next poster. With 0 it only turns when someone presses it."
+        },
+        {
+          "name": "idle",
+          "type": "number",
+          "required": false,
+          "default": "0.6",
+          "description": "How much the slats sway by themselves, from 0 to 1."
+        },
+        {
+          "name": "reach",
+          "type": "number",
+          "required": false,
+          "default": "150",
+          "description": "How far around the pointer slats start to turn, in pixels."
+        }
+      ]
+    }
+  ],
   "breadcrumb": [
     {
       "name": "Breadcrumb",

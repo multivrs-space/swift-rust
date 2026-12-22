@@ -73,6 +73,16 @@ export const COMPONENT_USAGE: Record<string, ComponentUsage> = {
   expires="08/29"
 />`,
   },
+  billboard: {
+    when: "Use it for two to five short messages with the same weight, such as an event, a place and a date. Keep each one to a few words, because the longest one sets the size of the board.",
+    code: `<Billboard
+  as="h2"
+  posters={[
+    "Night market",
+    { text: "Every Friday", background: "#0f766e", color: "#ffffff" },
+  ]}
+/>`,
+  },
   breadcrumb: {
     when: "Use it on pages that sit two or more levels deep. It shows where a page belongs, not the pages someone has visited. `BreadcrumbPage` goes beside the items, not inside one.",
     code: `<Breadcrumb>

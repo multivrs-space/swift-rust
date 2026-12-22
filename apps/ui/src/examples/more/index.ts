@@ -8,6 +8,7 @@ import * as avatar from "./avatar";
 import * as badSignal from "./bad-signal";
 import * as badge from "./badge";
 import * as bankCard from "./bank-card";
+import * as billboard from "./billboard";
 import * as breadcrumb from "./breadcrumb";
 import * as browserFrame from "./browser-frame";
 import * as bubble from "./bubble";
@@ -101,6 +102,7 @@ export const MORE_EXAMPLES: Record<string, Record<string, ComponentType>> = {
   "bad-signal": badSignal,
   badge: badge,
   "bank-card": bankCard,
+  billboard,
   breadcrumb: breadcrumb,
   "browser-frame": browserFrame,
   bubble: bubble,

@@ -97,6 +97,16 @@ export const COMPONENT_DOCS: Record<string, ComponentDoc> = {
       "People who prefer less motion see the other side at once, and the card doesn't lean.",
     ],
   },
+  billboard: {
+    description:
+      "A billboard of three-sided slats that turn, one after another, to show the next poster.",
+    accessibility: [
+      "Screen readers get the words of every poster at once, as one piece of text.",
+      "It waits while a pointer rests on it, so people can finish reading.",
+      "For people who prefer less motion it stands still, and a press changes the poster at once.",
+      "Posters change by themselves. Use `every={0}` where people need to concentrate, and don't put anything on a poster that people can find nowhere else.",
+    ],
+  },
   breadcrumb: {
     description: "Shows where a page sits and links back up.",
     accessibility: [
