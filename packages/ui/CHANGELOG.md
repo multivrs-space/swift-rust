@@ -1,5 +1,15 @@
 # @swift-rust/ui
 
+## 0.11.0
+
+### Minor Changes
+
+- Add `CodeSteps`: code that changes step by step. What stays the same glides to its new place, and changed lines are marked.
+
+### Patch Changes
+
+- `CodeBlock` keeps its colouring in `code-tokens.ts`, which the CLI adds with it.
+
 ## 0.10.0
 
 ### Minor Changes

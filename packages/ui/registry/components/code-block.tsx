@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import { tokenizeLine } from "@/components/ui/code-tokens";
 import { cn } from "@/lib/utils";
 
 export interface CodeBlockProps {
@@ -14,31 +15,19 @@ export interface CodeBlockProps {
   className?: string;
 }
 
-const TOKEN =
-  /(\/\/.*|\/\*.*?\*\/|^\s*#.*)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`)|(?<=(?<!\w)<|<\/)([A-Za-z][\w.]*)|\b(import|export|from|default|function|return|const|let|var|type|interface|extends|implements|new|await|async|if|else|for|while|switch|case|break|class|public|private|readonly|as)\b(?!=)/g;
-
-const STYLES = [
-  "italic opacity-50",
-  "text-orange-800 dark:text-orange-200",
-  "font-semibold",
-  "opacity-55",
-];
-
 function highlightLine(line: string): React.ReactNode[] {
-  const out: React.ReactNode[] = [];
-  let last = 0;
-  for (const match of line.matchAll(TOKEN)) {
-    const style = STYLES[match.slice(1).findIndex((group) => group !== undefined)];
-    out.push(line.slice(last, match.index));
-    out.push(
-      <span key={match.index} className={style}>
-        {match[0]}
-      </span>,
+  let at = 0;
+  return tokenizeLine(line).map(({ text, className }) => {
+    const key = at;
+    at += text.length;
+    return className ? (
+      <span key={key} className={className}>
+        {text}
+      </span>
+    ) : (
+      text
     );
-    last = match.index + match[0].length;
-  }
-  out.push(line.slice(last));
-  return out;
+  });
 }
 
 export function CodeBlock({

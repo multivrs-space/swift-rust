@@ -856,6 +856,45 @@
       ]
     }
   ],
+  "code-steps": [
+    {
+      "name": "CodeSteps",
+      "attributes": true,
+      "props": [
+        {
+          "name": "steps",
+          "type": "CodeStep[]",
+          "required": true,
+          "description": "The versions of the code, in order."
+        },
+        {
+          "name": "filename",
+          "type": "string",
+          "required": false,
+          "description": "Shown in the header instead of the language."
+        },
+        {
+          "name": "defaultStep",
+          "type": "number",
+          "required": false,
+          "default": "0",
+          "description": "Position of the step to start with, from 0."
+        },
+        {
+          "name": "onStepChange",
+          "type": "(step: number) => void",
+          "required": false,
+          "description": "Called with the position of the new step."
+        },
+        {
+          "name": "playEvery",
+          "type": "number",
+          "required": false,
+          "description": "Milliseconds between steps when it should move on by itself. It stops when someone uses it."
+        }
+      ]
+    }
+  ],
   "collapsible": [
     {
       "name": "Collapsible",

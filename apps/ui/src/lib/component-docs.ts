@@ -185,6 +185,14 @@ export const COMPONENT_DOCS: Record<string, ComponentDoc> = {
       "Line numbers can't be selected, so they don't end up in a manual copy.",
     ],
   },
+  "code-steps": {
+    description: "Code that changes step by step, with a note for each change.",
+    accessibility: [
+      "Each new step is read out with its number, title and note.",
+      "People who prefer less motion see the new code at once, and it never moves on by itself for them.",
+      "Changed lines have a mark at the side, so colour isn't the only sign.",
+    ],
+  },
   collapsible: {
     description: "One section that opens and closes.",
     accessibility: [

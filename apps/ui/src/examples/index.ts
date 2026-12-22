@@ -18,6 +18,7 @@ import ChartExample from "./chart";
 import CheckboxExample from "./checkbox";
 import CodeExample from "./code";
 import CodeBlockExample from "./code-block";
+import CodeStepsExample from "./code-steps";
 import CollapsibleExample from "./collapsible";
 import ComboboxExample from "./combobox";
 import CommandExample from "./command";
@@ -97,6 +98,7 @@ export const EXAMPLES: Record<string, ComponentType> = {
   checkbox: CheckboxExample,
   code: CodeExample,
   "code-block": CodeBlockExample,
+  "code-steps": CodeStepsExample,
   collapsible: CollapsibleExample,
   combobox: ComboboxExample,
   command: CommandExample,
