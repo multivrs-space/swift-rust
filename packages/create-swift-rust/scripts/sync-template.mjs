@@ -19,7 +19,7 @@ const PLACEHOLDER = "__PROJECT_NAME__";
 
 // The default swift-rust ui component set the scaffolder ships (keep in sync
 // with SWIFT_RUST_UI_DEFAULTS in src/index.ts).
-const UI_COMPONENTS = ["accordion", "alert", "avatar", "button", "card", "input", "label"];
+const UI_COMPONENTS = ["accordion", "alert", "avatar", "avatar-image", "button", "card", "input", "label"];
 
 // Flatten the @swift-rust/ui registry into templates/ui so the published
 // scaffolder can copy the canonical components without a workspace dependency.
@@ -28,6 +28,9 @@ async function syncUi() {
   await mkdir(uiOut, { recursive: true });
   for (const name of UI_COMPONENTS) {
     await cp(join(uiRegistry, "components", `${name}.tsx`), join(uiOut, `${name}.tsx`));
+  }
+  for (const file of ["design.ts", "designs.css"]) {
+    await cp(join(uiRegistry, "components", file), join(uiOut, file));
   }
   await cp(join(uiRegistry, "lib", "utils.ts"), join(uiOut, "utils.ts"));
   console.log(`✓ synced ${UI_COMPONENTS.length} swift-rust ui components → ${uiOut}`);
@@ -38,23 +41,25 @@ async function main() {
   await mkdir(out, { recursive: true });
   await syncUi();
 
-  // 1. Source tree + public assets (recompressed, ~3 MB of JPGs).
+  // 1. Source tree + public assets (about 1.5 MB of photos).
   await cp(join(demo, "src"), join(out, "src"), { recursive: true });
   await cp(join(demo, "public"), join(out, "public"), { recursive: true });
 
   // 2. Verbatim config files.
-  for (const f of [
-    "swift-rust.config.json",
-    "vercel.json",
-    "biome.json",
-    "globals.d.ts",
-    "postcss.config.mjs",
-  ]) {
+  for (const f of ["swift-rust.config.json", "globals.d.ts", "postcss.config.mjs"]) {
     await cp(join(demo, f), join(out, f));
   }
 
+  // The demo's own biome.json extends the monorepo config, so write the starter's.
+  const { biomeConfig, formatJson } = await import("../dist/templates.js");
+  await writeFile(join(out, "biome.json"), formatJson(biomeConfig()));
+  const vercel = JSON.parse(await readFile(join(demo, "vercel.json"), "utf8"));
+  await writeFile(join(out, "vercel.json"), formatJson(vercel));
+
   // 3. Standalone package.json (no workspace deps / turbo prebuild).
   const demoPkg = JSON.parse(await readFile(join(demo, "package.json"), "utf8"));
+  // Newer Biome releases can format differently, so the starter pins the one it was formatted with.
+  const repoPkg = JSON.parse(await readFile(join(repoRoot, "package.json"), "utf8"));
   const pkg = {
     name: PLACEHOLDER,
     version: "0.1.0",
@@ -70,12 +75,12 @@ async function main() {
       test: "bun test",
     },
     dependencies: { ...demoPkg.dependencies },
-    devDependencies: { ...demoPkg.devDependencies },
+    devDependencies: { ...demoPkg.devDependencies, "@biomejs/biome": repoPkg.devDependencies["@biomejs/biome"] },
     engines: {
       bun: ">=1.3.0",
     },
   };
-  await writeFile(join(out, "package.json"), `${JSON.stringify(pkg, null, 2)}\n`);
+  await writeFile(join(out, "package.json"), formatJson(pkg));
 
   // 4. tsconfig that resolves the published base config.
   const tsconfig = {
@@ -83,12 +88,13 @@ async function main() {
     compilerOptions: {
       lib: ["ESNext", "DOM", "DOM.Iterable"],
       jsx: "preserve",
+      types: ["bun", "node"],
       paths: { "@/*": ["./src/*"] },
     },
     include: ["src/**/*", "globals.d.ts", ".swift-rust/types/**/*"],
     exclude: ["node_modules", "dist", ".swift-rust", ".turbo"],
   };
-  await writeFile(join(out, "tsconfig.json"), `${JSON.stringify(tsconfig, null, 2)}\n`);
+  await writeFile(join(out, "tsconfig.json"), formatJson(tsconfig));
 
   // 5. dotfiles (underscore-prefixed; scaffolder restores the dot).
   const gitignore = [
@@ -111,52 +117,52 @@ async function main() {
   await writeFile(join(out, "_gitignore"), gitignore);
 
   const envExample = await readFile(join(demo, ".env.example"), "utf8").catch(
-    () => "SWIFT_RUST_SITE_URL=http://localhost:3000\n",
+    () => "# Copy the values you need into .env.local, which git ignores.\n",
   );
   await writeFile(join(out, "_env.example"), envExample);
   await writeFile(join(out, "_env.local"), envExample);
 
   const readme = `# ${PLACEHOLDER}
 
-A [swift-rust](https://github.com/multivrs-space/swift-rust) app — the full demo
-starter: blog, dashboard, API routes, and the Image / PDF / Video / Font
-components wired up.
+A [swift-rust](https://github.com/multivrs-space/swift-rust) app with a blog, a dashboard and an API.
 
 ## Develop
 
 \`\`\`bash
+bun install
 bun run dev
 \`\`\`
 
-Open [http://localhost:3000](http://localhost:3000).
+Open [http://localhost:3210](http://localhost:3210).
 
-## Build & deploy
+## Where things are
+
+- \`src/app/blog\`: posts with dynamic routes, and a filter that runs in the browser
+- \`src/app/gallery\`: images with previews
+- \`src/app/dashboard\`: a nested layout, and a form handled by \`action.ts\`
+- \`src/app/api\`: JSON routes
+- \`src/lib/posts.ts\`: the data. It lives in memory, so new posts are gone after a restart
+- \`src/lib/site.ts\`: the name and description of the site
+
+## Check
 
 \`\`\`bash
-bun run build   # → dist/ for Multivrs (default)
+bun run lint
+bun run typecheck
+bun test
 \`\`\`
 
-- **Multivrs** (default): \`bun run build\` writes \`dist/multivrs-build.json\`,
-  a self-contained \`dist/server.mjs\` and \`dist/static/\`. Run it locally with
-  \`cd dist && PORT=8080 bun server.mjs\`.
-- **Vercel**: import the repo on Vercel. Vercel sets \`VERCEL=1\`, so the same
-  \`bun run build\` emits \`.vercel/output\`. Locally:
-  \`bun run build --target vercel\`.
+## Deploy
 
-## Structure
+\`bun run build\` writes \`dist/\`, ready for Multivrs. To run that build on your machine:
 
+\`\`\`bash
+cd dist && PORT=8080 bun server.mjs
 \`\`\`
-src/
-  app/         file-based routes (pages, layouts, API routes)
-  components/  shared UI
-  lib/         data + helpers
-public/        static assets and samples
-\`\`\`
+
+The [deploy guide](https://docs.multivrs.space/docs/getting-started/deploying) covers Multivrs and other hosts.
 `;
   await writeFile(join(out, "README.md"), readme);
-
-  // Strip the monorepo-only structure test from the scaffold.
-  await rm(join(out, "src", "app", "structure.test.ts"), { force: true });
 
   console.log(`✓ synced template → ${out}`);
 }

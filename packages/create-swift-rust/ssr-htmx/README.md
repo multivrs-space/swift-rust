@@ -26,6 +26,6 @@ src/
 
 ## Learn more
 
-- [Documentation](https://docs-swift-rust.vercel.app/)
+- [Documentation](https://docs.multivrs.space/docs)
 - [Examples](https://github.com/multivrs-space/swift-rust/tree/main/examples)
 - [Discord](https://discord.gg/swift-rust)

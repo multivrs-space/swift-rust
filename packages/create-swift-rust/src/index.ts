@@ -5,15 +5,26 @@ import { basename, delimiter, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as p from "@clack/prompts";
 import pc from "picocolors";
+import { CN_HELPER, SHADCN_FALLBACK } from "./shadcn-templates.js";
+import {
+  type AppTemplate,
+  biomeConfig,
+  DOCS_URL,
+  formatJson,
+  GLOBAL_TYPES,
+  globalsCss,
+  homePageSource,
+  type Language,
+  layoutSource,
+  notFoundSource,
+  REPO_URL,
+  UI_URL,
+  type UiKit,
+} from "./templates.js";
 
-type Language = "ts" | "js";
 type Linter = "biome" | "eslint";
 type Renderer = "ssr" | "ssr-wasm" | "ssr-htmx" | "wasm";
 type Template = "full" | "minimal";
-// Which component kit to scaffold. "swift-rust-ui" is our own shadcn-style
-// registry with an extra style dimension (variant × size × design); "shadcn" is
-// canonical shadcn/ui; "none" skips UI scaffolding entirely.
-type UiKit = "none" | "shadcn" | "swift-rust-ui";
 type AskAnswer<T> = T | string | symbol;
 const MINIMUM_BUN_VERSION = "1.3.0";
 
@@ -46,19 +57,15 @@ async function writeVscodeConfig(target: string): Promise<void> {
   await mkdir(join(target, ".vscode"), { recursive: true });
   await writeFile(
     join(target, ".vscode", "settings.json"),
-    `${JSON.stringify(
-      {
-        "css.lint.unknownAtRules": "ignore",
-        "scss.lint.unknownAtRules": "ignore",
-        "less.lint.unknownAtRules": "ignore",
-      },
-      null,
-      2,
-    )}\n`,
+    formatJson({
+      "css.lint.unknownAtRules": "ignore",
+      "scss.lint.unknownAtRules": "ignore",
+      "less.lint.unknownAtRules": "ignore",
+    }),
   );
   await writeFile(
     join(target, ".vscode", "extensions.json"),
-    `${JSON.stringify({ recommendations: ["bradlc.vscode-tailwindcss", "biomejs.biome"] }, null, 2)}\n`,
+    formatJson({ recommendations: ["bradlc.vscode-tailwindcss", "biomejs.biome"] }),
   );
 }
 
@@ -87,12 +94,17 @@ async function copyTemplate(target: string, projectName: string): Promise<void> 
     packageJson.name = displayName;
     packageJson.dependencies["swift-rust"] = await resolveSwiftRustVersion();
     packageJson.engines = { ...packageJson.engines, bun: `>=${MINIMUM_BUN_VERSION}` };
-    await writeFile(packagePath, `${JSON.stringify(packageJson, null, 2)}\n`);
+    await writeFile(packagePath, formatJson(packageJson));
   }
   const readmePath = join(target, "README.md");
   if (existsSync(readmePath)) {
     const contents = await readFile(readmePath, "utf8");
     await writeFile(readmePath, contents.split("__PROJECT_NAME__").join(displayName));
+  }
+  const sitePath = join(target, "src", "lib", "site.ts");
+  if (existsSync(sitePath)) {
+    const contents = await readFile(sitePath, "utf8");
+    await writeFile(sitePath, contents.replace('"Full demo"', JSON.stringify(displayName)));
   }
   await writeVscodeConfig(target);
 }
@@ -256,7 +268,7 @@ async function askQuestions(
         {
           value: "full",
           label: "Full demo",
-          hint: "blog, dashboard, API, Image/PDF/Video/Font — TS + Tailwind + Biome",
+          hint: "a blog, a dashboard with forms, an API and images, in TypeScript and Tailwind",
         },
         { value: "minimal", label: "Minimal", hint: "a clean starter you configure below" },
       ],
@@ -498,7 +510,7 @@ async function askQuestions(
 // Fallback pin used when the npm registry can't be reached at scaffold time.
 // Kept in sync with the current swift-rust release so a generated project never
 // advertises an ancient version. `^` still lets it float forward within the major.
-const SWIFT_RUST_FALLBACK = "^1.12.1";
+const SWIFT_RUST_FALLBACK = "^1.14.0";
 
 // Resolve the newest published swift-rust version so the scaffolded package.json
 // reflects reality (e.g. ^1.10.5) instead of a stale literal like ^1.0.0. A caret
@@ -548,7 +560,6 @@ async function writeProjectFiles(target: string, answers: Answers): Promise<void
     await mkdir(uiDir, { recursive: true });
   }
 
-  const fileExt = (lang: Language) => (lang === "ts" ? "ts" : "js");
   const componentExt = (lang: Language) => (lang === "ts" ? "tsx" : "jsx");
   const jsxExt = componentExt(language);
   const swiftRustVersion = await resolveSwiftRustVersion();
@@ -588,9 +599,14 @@ async function writeProjectFiles(target: string, answers: Answers): Promise<void
     },
     devDependencies: {
       ...(language === "ts"
-        ? { typescript: "^6.0.0", "@types/react": "^19.0.0", "@types/react-dom": "^19.0.0" }
+        ? {
+            typescript: "^6.0.0",
+            "@types/bun": "^1.3.0",
+            "@types/react": "^19.0.0",
+            "@types/react-dom": "^19.0.0",
+          }
         : {}),
-      ...(linter === "biome" ? { "@biomejs/biome": "^2.4.16" } : { eslint: "^9.0.0" }),
+      ...(linter === "biome" ? { "@biomejs/biome": "2.6.3" } : { eslint: "^9.0.0" }),
       ...(ui === "shadcn" ? { shadcn: "^4.0.0" } : {}),
       ...(ui === "swift-rust-ui" ? { "@swift-rust/ui": "latest" } : {}),
     },
@@ -598,7 +614,7 @@ async function writeProjectFiles(target: string, answers: Answers): Promise<void
       bun: `>=${MINIMUM_BUN_VERSION}`,
     },
   };
-  await writeFile(join(target, "package.json"), `${JSON.stringify(pkg, null, 2)}\n`);
+  await writeFile(join(target, "package.json"), formatJson(pkg));
 
   const config = {
     rendering: renderer,
@@ -606,12 +622,13 @@ async function writeProjectFiles(target: string, answers: Answers): Promise<void
     font: { subsets: ["latin"], display: "swap" },
     pdf: { defaultPageSize: "A4" },
   };
-  await writeFile(join(target, "swift-rust.config.json"), `${JSON.stringify(config, null, 2)}\n`);
+  await writeFile(join(target, "swift-rust.config.json"), formatJson(config));
 
   if (language === "ts") {
     const tsconfig = {
       extends: "swift-rust/tsconfig.base.json",
       compilerOptions: {
+        types: ["bun"],
         jsx: "preserve",
         paths: { [importAlias]: [srcDir ? "./src/*" : "./*"] },
       },
@@ -620,7 +637,7 @@ async function writeProjectFiles(target: string, answers: Answers): Promise<void
         : ["app/**/*", "components/**/*", "lib/**/*", "globals.d.ts", ".swift-rust/types/**/*"],
       exclude: ["node_modules", "dist", ".swift-rust", ".turbo"],
     };
-    await writeFile(join(target, "tsconfig.json"), `${JSON.stringify(tsconfig, null, 2)}\n`);
+    await writeFile(join(target, "tsconfig.json"), formatJson(tsconfig));
   } else {
     const jsconfig = {
       compilerOptions: {
@@ -628,7 +645,7 @@ async function writeProjectFiles(target: string, answers: Answers): Promise<void
       },
       include: srcDir ? ["src/**/*"] : ["app/**/*", "components/**/*", "lib/**/*"],
     };
-    await writeFile(join(target, "jsconfig.json"), `${JSON.stringify(jsconfig, null, 2)}\n`);
+    await writeFile(join(target, "jsconfig.json"), formatJson(jsconfig));
   }
 
   const gitignore = [
@@ -667,7 +684,7 @@ async function writeProjectFiles(target: string, answers: Answers): Promise<void
       },
     ],
   };
-  await writeFile(join(target, "vercel.json"), `${JSON.stringify(vercelConfig, null, 2)}\n`);
+  await writeFile(join(target, "vercel.json"), formatJson(vercelConfig));
 
   if (tailwind) {
     const postcss = `const config = {
@@ -679,357 +696,23 @@ async function writeProjectFiles(target: string, answers: Answers): Promise<void
 export default config;
 `;
     await writeFile(join(target, "postcss.config.mjs"), postcss);
-
-    const uiTokens = useUi
-      ? `
-
-/* UI design tokens — shared by swift-rust ui and shadcn/ui.
-   Components reference these via the @theme inline mapping below
-   (bg-primary, text-muted-foreground, border-border, …).
-   Retheme by editing the --ui-* values (light + .dark). */
-:root {
-  --ui-bg: #ffffff;
-  --ui-fg: #09090b;
-  --ui-card: #ffffff;
-  --ui-card-fg: #09090b;
-  --ui-popover: #ffffff;
-  --ui-popover-fg: #09090b;
-  --ui-primary: #18181b;
-  --ui-primary-fg: #fafafa;
-  --ui-secondary: #f4f4f5;
-  --ui-secondary-fg: #18181b;
-  --ui-muted: #f4f4f5;
-  --ui-muted-fg: #71717a;
-  --ui-accent: #f4f4f5;
-  --ui-accent-fg: #18181b;
-  --ui-destructive: #ef4444;
-  --ui-destructive-fg: #fafafa;
-  --ui-border: #e4e4e7;
-  --ui-input: #e4e4e7;
-  --ui-ring: #18181b;
-  --ui-radius: 0.5rem;
-}
-
-.dark {
-  --ui-bg: #09090b;
-  --ui-fg: #fafafa;
-  --ui-card: #09090b;
-  --ui-card-fg: #fafafa;
-  --ui-popover: #09090b;
-  --ui-popover-fg: #fafafa;
-  --ui-primary: #fafafa;
-  --ui-primary-fg: #18181b;
-  --ui-secondary: #27272a;
-  --ui-secondary-fg: #fafafa;
-  --ui-muted: #27272a;
-  --ui-muted-fg: #a1a1aa;
-  --ui-accent: #27272a;
-  --ui-accent-fg: #fafafa;
-  --ui-destructive: #7f1d1d;
-  --ui-destructive-fg: #fafafa;
-  --ui-border: #27272a;
-  --ui-input: #27272a;
-  --ui-ring: #d4d4d8;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not(.light) {
-    --ui-bg: #09090b;
-    --ui-fg: #fafafa;
-    --ui-card: #09090b;
-    --ui-card-fg: #fafafa;
-    --ui-popover: #09090b;
-    --ui-popover-fg: #fafafa;
-    --ui-primary: #fafafa;
-    --ui-primary-fg: #18181b;
-    --ui-secondary: #27272a;
-    --ui-secondary-fg: #fafafa;
-    --ui-muted: #27272a;
-    --ui-muted-fg: #a1a1aa;
-    --ui-accent: #27272a;
-    --ui-accent-fg: #fafafa;
-    --ui-destructive: #7f1d1d;
-    --ui-destructive-fg: #fafafa;
-    --ui-border: #27272a;
-    --ui-input: #27272a;
-    --ui-ring: #d4d4d8;
-  }
-}
-
-@theme inline {
-  --color-background: var(--ui-bg);
-  --color-foreground: var(--ui-fg);
-  --color-card: var(--ui-card);
-  --color-card-foreground: var(--ui-card-fg);
-  --color-popover: var(--ui-popover);
-  --color-popover-foreground: var(--ui-popover-fg);
-  --color-primary: var(--ui-primary);
-  --color-primary-foreground: var(--ui-primary-fg);
-  --color-secondary: var(--ui-secondary);
-  --color-secondary-foreground: var(--ui-secondary-fg);
-  --color-muted: var(--ui-muted);
-  --color-muted-foreground: var(--ui-muted-fg);
-  --color-accent: var(--ui-accent);
-  --color-accent-foreground: var(--ui-accent-fg);
-  --color-destructive: var(--ui-destructive);
-  --color-destructive-foreground: var(--ui-destructive-fg);
-  --color-border: var(--ui-border);
-  --color-input: var(--ui-input);
-  --color-ring: var(--ui-ring);
-  --radius: var(--ui-radius);
-}
-`
-      : "";
-
-    const css = `@import "tailwindcss";
-${ui === "shadcn" ? '@import "tw-animate-css";' : ""}
-
-@theme {
-  --color-bg: #ffffff;
-  --color-fg: #09090b;
-  --color-accent: ${useUi ? "#f97316" : "#0070f3"};
-  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
-}
-
-@variant dark (&:where(.dark, .dark *));
-
-@media (prefers-color-scheme: dark) {
-  :root:not(.light) {
-    --color-bg: #09090b;
-    --color-fg: #fafafa;
-  }
-}
-
-body {
-  background: var(--color-bg);
-  color: var(--color-fg);
-  font-family: var(--font-sans);
-}
-${uiTokens}`;
-    await writeFile(
-      join(appDir, `globals.${fileExt(language)}`),
-      language === "ts" ? `import "./globals.css";\n` : `import "./globals.css";\n`,
-    );
-    await writeFile(join(appDir, "globals.css"), css);
   }
 
-  const layoutImports = `${language === "ts" ? 'import type { ReactNode } from "react";\n' : ""}import { Geist, GeistMono } from "swift-rust/font/google";
-${tailwind ? `import "./globals.css";\n` : ""}
-const geistSans = Geist({ subsets: ["latin"], display: "swap", variable: true });
-const geistMono = GeistMono({ subsets: ["latin"], display: "swap", variable: true });
-
-export const metadata = {
-  title: {
-    template: "%s | ${projectName}",
-    default: "${projectName}",
-  },
-  description: "Built with swift-rust — the React framework powered with Rust + Bun. 10x faster than Next.js.",
-};
-
-export default function RootLayout(${language === "ts" ? "{ children }: { children: ReactNode }" : "{ children }"}) {
-  return (
-    <html
-      lang="en"
-      className={\`\${geistSans.variable} \${geistMono.variable} h-full antialiased\`}
-    >
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-      </head>
-      <body className="${tailwind ? "min-h-full flex flex-col" : ""}">${tailwind ? "{children}" : "\\n        {children}\\n      "}</body>
-    </html>
-  );
-}
-`;
-  await writeFile(join(appDir, `layout.${jsxExt}`), layoutImports);
-
-  const shadcnHome = `import { buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-
-export default function Home() {
-  return (
-    <main className="min-h-screen flex items-center justify-center px-6 py-12">
-      <Card className="max-w-2xl w-full">
-        <CardHeader>
-          <Badge variant="secondary" className="w-fit mb-2">Welcome</Badge>
-          <CardTitle className="text-3xl sm:text-5xl">${projectName}</CardTitle>
-          <CardDescription>
-            Get started by editing <code>${srcDir ? "src/app/" : "app/"}page.${jsxExt}</code>.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex gap-2">
-          <a
-            href="https://docs-swift-rust.vercel.app/"
-            className={buttonVariants({ variant: "default" })}
-          >
-            Read the docs →
-          </a>
-          <a
-            href="https://github.com/multivrs-space/swift-rust"
-            className={buttonVariants({ variant: "outline" })}
-          >
-            GitHub
-          </a>
-        </CardContent>
-      </Card>
-    </main>
-  );
-}
-`;
-
-  const swiftRustUiHome = `import { Button } from "@/components/ui/button";
-
-export default function Home() {
-  return (
-    <main className="min-h-screen bg-bg text-fg">
-      <section className="mx-auto flex min-h-screen w-full max-w-6xl flex-col px-6 py-8">
-        <header className="flex items-center justify-between border-b border-border/70 pb-5">
-          <div>
-            <p className="text-sm font-medium text-fg/55">Swift Rust starter</p>
-            <h1 className="mt-1 text-xl font-semibold tracking-tight">${projectName}</h1>
-          </div>
-          <Button asChild size="sm" variant="outline">
-            <a href="https://docs-swift-rust.vercel.app/">Docs</a>
-          </Button>
-        </header>
-
-        <div className="grid flex-1 items-center gap-10 py-16 lg:grid-cols-[1.05fr_0.95fr]">
-          <div>
-            <div className="mb-6 inline-flex rounded-full border border-border bg-bg px-3 py-1 text-sm text-fg/65">
-              Production-ready React on Rust + Bun
-            </div>
-            <h2 className="max-w-3xl text-5xl font-semibold leading-[0.98] tracking-tight sm:text-6xl">
-              Build a fast app with a quiet, professional baseline.
-            </h2>
-            <p className="mt-6 max-w-2xl text-lg leading-8 text-fg/65">
-              Routing, rendering, styling, and deployment defaults are already wired so you can focus on the product surface.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Button asChild>
-                <a href="https://docs-swift-rust.vercel.app/">Read the docs</a>
-              </Button>
-              <Button asChild variant="outline">
-                <a href="https://github.com/multivrs-space/swift-rust">GitHub</a>
-              </Button>
-            </div>
-          </div>
-
-          <div className="rounded-lg border border-border bg-bg p-5 shadow-sm">
-            <div className="flex items-center justify-between border-b border-border pb-4">
-              <p className="text-sm font-medium">Project health</p>
-              <span className="rounded-full bg-accent/10 px-2.5 py-1 text-xs font-medium text-accent">
-                Ready
-              </span>
-            </div>
-            <dl className="mt-5 grid gap-4">
-              {[
-                ["Framework", "swift-rust"],
-                ["Renderer", "${renderer}"],
-                ["Styling", "Tailwind CSS"],
-                ["Components", "swift-rust ui"],
-              ].map(([label, value]) => (
-                <div key={label} className="flex items-center justify-between rounded-md border border-border/70 px-4 py-3">
-                  <dt className="text-sm text-fg/55">{label}</dt>
-                  <dd className="text-sm font-medium">{value}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        </div>
-      </section>
-    </main>
-  );
-}
-`;
-
-  const homePage = tailwind
-    ? ui === "shadcn"
-      ? shadcnHome
-      : ui === "swift-rust-ui"
-        ? swiftRustUiHome
-        : `export default function Home() {
-  return (
-    <main className="min-h-screen flex items-center justify-center px-6">
-      <div className="max-w-2xl text-center">
-        <div className="inline-block mb-4 px-3 py-1 text-xs font-medium rounded-full bg-accent/10 text-accent">
-          Welcome
-        </div>
-        <h1 className="text-5xl sm:text-7xl font-bold tracking-tight mb-6">
-          ${projectName}
-        </h1>
-        <p className="text-lg text-fg-secondary mb-8">
-          Get started by editing <code>${srcDir ? "src/app/" : "app/"}page.${jsxExt}</code>.
-        </p>
-        <a
-          href="https://docs-swift-rust.vercel.app/"
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-fg text-bg font-medium text-sm hover:opacity-90 transition-opacity"
-        >
-          Read the docs →
-        </a>
-      </div>
-    </main>
-  );
-}
-`
-    : `export default function Home() {
-  return (
-    <main style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: "2rem" }}>
-      <div style={{ maxWidth: "32rem", textAlign: "center" }}>
-        <h1>${projectName}</h1>
-        <p>Get started by editing <code>${srcDir ? "src/app/" : "app/"}page.${jsxExt}</code>.</p>
-        <a href="https://docs-swift-rust.vercel.app/">Read the docs →</a>
-      </div>
-    </main>
-  );
-}
-`;
-  await writeFile(join(appDir, `page.${jsxExt}`), homePage);
-
-  const notFoundPage = tailwind
-    ? `export const metadata = { title: "Not found" };
-
-export default function NotFound() {
-  return (
-    <main className="min-h-screen flex items-center justify-center px-6">
-      <div className="text-center">
-        <h1 className="text-6xl font-bold mb-4">404</h1>
-        <p className="text-fg-secondary">Page not found</p>
-        <a href="/" className="text-accent mt-6 inline-block">← Go home</a>
-      </div>
-    </main>
-  );
-}
-`
-    : `export default function NotFound() {
-  return (
-    <main>
-      <h1>404</h1>
-      <p>Page not found</p>
-      <a href="/">← Go home</a>
-    </main>
-  );
-}
-`;
-  await writeFile(join(appDir, `not-found.${jsxExt}`), notFoundPage);
+  const template: AppTemplate = {
+    projectName,
+    language,
+    tailwind,
+    ui,
+    pagePath: `${srcDir ? "src/" : ""}app/page.${jsxExt}`,
+  };
+  await writeFile(join(appDir, "globals.css"), globalsCss(template));
+  await writeFile(join(appDir, `layout.${jsxExt}`), layoutSource(template));
+  await writeFile(join(appDir, `page.${jsxExt}`), homePageSource(template));
+  await writeFile(join(appDir, `not-found.${jsxExt}`), notFoundSource(template));
+  if (language === "ts") await writeFile(join(target, "globals.d.ts"), GLOBAL_TYPES);
 
   if (linter === "biome") {
-    const biome = {
-      $schema: "https://biomejs.dev/schemas/2.4.16/schema.json",
-      vcs: { enabled: true, clientKind: "git", useIgnoreFile: true },
-      files: {
-        includes: ["**", "!.swift-rust", "!node_modules", "!dist", "!.turbo"],
-      },
-      formatter: { enabled: true, indentStyle: "space", indentWidth: 2 },
-      assist: { actions: { source: { organizeImports: "on" } } },
-      linter: {
-        enabled: true,
-        rules: { recommended: true, a11y: { noSvgWithoutTitle: "off" } },
-      },
-      javascript: { formatter: { quoteStyle: "double", semicolons: "always" } },
-    };
-    await writeFile(join(target, "biome.json"), `${JSON.stringify(biome, null, 2)}\n`);
+    await writeFile(join(target, "biome.json"), formatJson(biomeConfig()));
   } else {
     const eslint = `import swiftRust from "eslint-config-swift-rust";
 
@@ -1043,41 +726,47 @@ export default [
     await writeFile(join(target, "eslint.config.mjs"), eslint);
   }
 
-  const projectTree = srcDir
-    ? `\`\`\`\nsrc/\n  app/\n    layout.${jsxExt}\n    page.${jsxExt}\n    not-found.${jsxExt}\n  components/\n  lib/\n\`\`\``
-    : `\`\`\`\napp/\n  layout.${jsxExt}\n  page.${jsxExt}\n  not-found.${jsxExt}\ncomponents/\nlib/\n\`\`\``;
-
+  const appPath = srcDir ? "src/app" : "app";
   const readme = `# ${projectName}
 
-Built with [swift-rust](https://swift-rust.multivrs.space/) — the React framework powered with Rust + Bun. 10x faster than Next.js.
+A [swift-rust](${REPO_URL}) app.
 
-## Scripts
+## Develop
 
-- \`bun run dev\` — start the dev server
-- \`bun run build\` — build for production
-- \`bun run start\` — start the production server
-- \`bun run lint\` — run the linter
-- \`bun run typecheck\` — run TypeScript checks (if TS)
-- \`bun run test\` — run tests
-- \`bun run format\` — format the code
+\`\`\`bash
+bun install
+bun run dev
+\`\`\`
 
-## Project structure
+Open [http://localhost:3210](http://localhost:3210) and edit \`${appPath}/page.${jsxExt}\`.
 
- ${projectTree}
+## Where things are
 
-## Learn more
+- \`${appPath}/layout.${jsxExt}\`: the document around every page, with the fonts and metadata
+- \`${appPath}/page.${jsxExt}\`: the home page
+- \`${appPath}/globals.css\`: colors for light and dark mode, and base styles
+- \`public/\`: files served as they are
 
-- [Documentation](https://docs-swift-rust.vercel.app/)
-- [Examples](https://github.com/multivrs-space/swift-rust/tree/main/examples)
-- [Discord](https://discord.gg/swift-rust)
+## Check
+
+\`\`\`bash
+bun run lint${language === "ts" ? "\nbun run typecheck" : ""}
+\`\`\`
 
 ## Deploy
 
-\`bun run build\` targets **Multivrs** by default and writes \`dist/\`: \`multivrs-build.json\`, a self-contained \`server.mjs\` and \`static/\` for the CDN. Try it locally with \`cd dist && PORT=8080 bun server.mjs\`.
+\`bun run build\` writes \`dist/\`, ready for Multivrs. To run that build on your machine:
 
-To deploy on **Vercel**, push to GitHub and import the repo at [vercel.com/new](https://vercel.com/new). Vercel sets \`VERCEL=1\`, so the same build writes \`.vercel/output\`. No configuration needed — \`vercel.json\` is included. Build the Vercel output locally with \`bun run build --target vercel\`.
+\`\`\`bash
+cd dist && PORT=8080 bun server.mjs
+\`\`\`
 
-To pin a target or set up custom domains, see the [deploy guide](https://docs-swift-rust.vercel.app/docs/getting-started/deploying).
+The [deploy guide](${DOCS_URL}/docs/getting-started/deploying) covers Multivrs and other hosts.
+
+## Learn more
+
+- [Documentation](${DOCS_URL}/docs)
+- [Components](${UI_URL}/docs/components)
 `;
   await writeFile(join(target, "README.md"), readme);
 
@@ -1092,7 +781,7 @@ To pin a target or set up custom domains, see the [deploy guide](https://docs-sw
 `;
   await writeFile(join(target, ".env.local"), envLocal);
 
-  const favicon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#0a0a0a"/><g stroke="#ffffff" stroke-width="1.9" stroke-linecap="round" fill="none"><circle cx="16" cy="16" r="6.4"/><path d="M16 4.4v2.6M16 25v2.6M4.4 16h2.6M25 16h2.6M7.9 7.9l1.8 1.8M22.3 22.3l1.8 1.8M7.9 24.1l1.8-1.8M22.3 9.7l1.8-1.8"/></g><path d="M17.8 9.3 L11.6 17 H15.2 L14.2 22.8 L20.4 15 H16.8 Z" fill="#fb923c"/></svg>
+  const favicon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><title>${projectName}</title><rect width="32" height="32" rx="7" fill="#0a0a0a"/><g stroke="#ffffff" stroke-width="1.9" stroke-linecap="round" fill="none"><circle cx="16" cy="16" r="6.4"/><path d="M16 4.4v2.6M16 25v2.6M4.4 16h2.6M25 16h2.6M7.9 7.9l1.8 1.8M22.3 22.3l1.8 1.8M7.9 24.1l1.8-1.8M22.3 9.7l1.8-1.8"/></g><path d="M17.8 9.3 L11.6 17 H15.2 L14.2 22.8 L20.4 15 H16.8 Z" fill="#fb923c"/></svg>
 `;
   // Metadata icons live in the app directory (Next.js style): swift-rust
   // serves app/favicon.* from the site root and auto-links them in <head>.
@@ -1123,200 +812,6 @@ async function scaffoldShadcn(options: {
 }): Promise<void> {
   const { target, uiDir, libDir, componentExt, srcDir, language } = options;
 
-  const utilsContent = `import { clsx, type ClassValue } from "clsx";
-import { twMerge } from "tailwind-merge";
-
-export function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs));
-}
-`;
-
-  const buttonContent = `import * as React from "react";
-import { cva, type VariantProps } from "class-variance-authority";
-import { cn } from "@/lib/utils";
-
-const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ui-ring)] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
-  {
-    variants: {
-      variant: {
-        default: "bg-[var(--ui-primary)] text-[var(--ui-primary-fg)] hover:opacity-90",
-        destructive: "bg-[var(--ui-destructive)] text-white hover:opacity-90",
-        outline:
-          "border border-[var(--ui-border)] bg-[var(--ui-bg)] hover:bg-[var(--ui-accent)] hover:text-[var(--ui-accent-fg)]",
-        secondary: "bg-[var(--ui-secondary)] text-[var(--ui-secondary-fg)] hover:opacity-90",
-        ghost: "hover:bg-[var(--ui-accent)] hover:text-[var(--ui-accent-fg)]",
-        link: "text-[var(--ui-primary)] underline-offset-4 hover:underline",
-      },
-      size: {
-        default: "h-9 px-4 py-2",
-        sm: "h-8 rounded-md px-3 text-xs",
-        lg: "h-10 rounded-md px-8",
-        icon: "h-9 w-9",
-      },
-    },
-    defaultVariants: {
-      variant: "default",
-      size: "default",
-    },
-  },
-);
-
-export interface ButtonProps
-  extends React.ButtonHTMLAttributes<HTMLButtonElement>,
-    VariantProps<typeof buttonVariants> {}
-
-export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, ...props }, ref) => (
-    <button ref={ref} className={cn(buttonVariants({ variant, size, className }))} {...props} />
-  ),
-);
-Button.displayName = "Button";
-
-export { buttonVariants };
-`;
-
-  const cardContent = `import * as React from "react";
-import { cn } from "@/lib/utils";
-
-export const Card = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
-  ({ className, ...props }, ref) => (
-    <div
-      ref={ref}
-      className={cn(
-        "rounded-xl border border-[var(--ui-border)] bg-[var(--ui-card)] text-[var(--ui-card-fg)] shadow-sm",
-        className,
-      )}
-      {...props}
-    />
-  ),
-);
-Card.displayName = "Card";
-
-export const CardHeader = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
-  ({ className, ...props }, ref) => (
-    <div ref={ref} className={cn("flex flex-col space-y-1.5 p-6", className)} {...props} />
-  ),
-);
-CardHeader.displayName = "CardHeader";
-
-export const CardTitle = React.forwardRef<
-  HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement>
->(({ className, ...props }, ref) => (
-  <div
-    ref={ref}
-    className={cn("font-semibold leading-none tracking-tight", className)}
-    {...props}
-  />
-));
-CardTitle.displayName = "CardTitle";
-
-export const CardDescription = React.forwardRef<
-  HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement>
->(({ className, ...props }, ref) => (
-  <div
-    ref={ref}
-    className={cn("text-sm text-[var(--ui-muted-fg)]", className)}
-    {...props}
-  />
-));
-CardDescription.displayName = "CardDescription";
-
-export const CardContent = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
-  ({ className, ...props }, ref) => (
-    <div ref={ref} className={cn("p-6 pt-0", className)} {...props} />
-  ),
-);
-CardContent.displayName = "CardContent";
-
-export const CardFooter = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
-  ({ className, ...props }, ref) => (
-    <div ref={ref} className={cn("flex items-center p-6 pt-0", className)} {...props} />
-  ),
-);
-CardFooter.displayName = "CardFooter";
-`;
-
-  const inputContent = `import * as React from "react";
-import { cn } from "@/lib/utils";
-
-export type InputProps = React.InputHTMLAttributes<HTMLInputElement>;
-
-export const Input = React.forwardRef<HTMLInputElement, InputProps>(
-  ({ className, type, ...props }, ref) => (
-    <input
-      type={type}
-      ref={ref}
-      className={cn(
-        "flex h-9 w-full rounded-md border border-[var(--ui-border)] bg-transparent px-3 py-1 text-sm shadow-sm transition-colors",
-        "file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-[var(--ui-fg)]",
-        "placeholder:text-[var(--ui-muted-fg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ui-ring)] focus-visible:ring-offset-1",
-        "disabled:cursor-not-allowed disabled:opacity-50",
-        className,
-      )}
-      {...props}
-    />
-  ),
-);
-Input.displayName = "Input";
-`;
-
-  const labelContent = `import * as React from "react";
-import { cn } from "@/lib/utils";
-
-export const Label = React.forwardRef<
-  HTMLLabelElement,
-  React.LabelHTMLAttributes<HTMLLabelElement>
->(({ className, ...props }, ref) => (
-  <label
-    ref={ref}
-    className={cn(
-      "text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70",
-      className,
-    )}
-    {...props}
-  />
-));
-Label.displayName = "Label";
-`;
-
-  const badgeContent = `import * as React from "react";
-import { cva, type VariantProps } from "class-variance-authority";
-import { cn } from "@/lib/utils";
-
-const badgeVariants = cva(
-  "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--ui-ring)] focus:ring-offset-2",
-  {
-    variants: {
-      variant: {
-        default:
-          "border-transparent bg-[var(--ui-primary)] text-[var(--ui-primary-fg)] hover:opacity-90",
-        secondary:
-          "border-transparent bg-[var(--ui-secondary)] text-[var(--ui-secondary-fg)] hover:opacity-90",
-        destructive:
-          "border-transparent bg-[var(--ui-destructive)] text-white hover:opacity-90",
-        outline: "text-[var(--ui-fg)] border-[var(--ui-border)]",
-      },
-    },
-    defaultVariants: {
-      variant: "default",
-    },
-  },
-);
-
-export interface BadgeProps
-  extends React.HTMLAttributes<HTMLDivElement>,
-    VariantProps<typeof badgeVariants> {}
-
-export function Badge({ className, variant, ...props }: BadgeProps) {
-  return <div className={cn(badgeVariants({ variant }), className)} {...props} />;
-}
-
-export { badgeVariants };
-`;
-
   const componentsJson = `{
   "$schema": "https://ui.shadcn.com/schema.json",
   "style": "new-york",
@@ -1342,13 +837,11 @@ export { badgeVariants };
 
   const source = (content: string) =>
     language === "js" ? stripTypeScriptForJavaScript(content) : content;
-  await writeFile(join(libDir, `utils.${language === "js" ? "js" : "ts"}`), source(utilsContent));
-  await writeFile(join(uiDir, `button.${componentExt}`), source(buttonContent));
-  await writeFile(join(uiDir, `card.${componentExt}`), source(cardContent));
-  await writeFile(join(uiDir, `input.${componentExt}`), source(inputContent));
-  await writeFile(join(uiDir, `label.${componentExt}`), source(labelContent));
-  await writeFile(join(uiDir, `badge.${componentExt}`), source(badgeContent));
-  await writeFile(join(target, "components.json"), `${componentsJson}\n`);
+  await writeFile(join(libDir, `utils.${language === "js" ? "js" : "ts"}`), source(CN_HELPER));
+  for (const [name, content] of Object.entries(SHADCN_FALLBACK)) {
+    await writeFile(join(uiDir, `${name}.${componentExt}`), source(content));
+  }
+  await writeFile(join(target, "components.json"), componentsJson);
 }
 
 function stripTypeScriptForJavaScript(source: string): string {
@@ -1362,6 +855,7 @@ function stripTypeScriptForJavaScript(source: string): string {
     .replace(/React\.forwardRef<[\s\S]*?>\(/g, "React.forwardRef(")
     .replace(/React\.createContext<[^>]+>\(/g, "React.createContext(")
     .replace(/React\.useState<[^)]*>\(/g, "React.useState(")
+    .replace(/React\.useRef<[^(]*>\(/g, "React.useRef(")
     .replace(/const\s+(\w+):\s*Record<[^=]+>\s*=/g, "const $1 =")
     .replace(/}\s*:\s*[A-Za-z0-9_<>, |&?{}:[\]]+\s*=\s*{}\)/g, "} = {})")
     .replace(/}\s*:\s*{[\s\S]*?}\)/g, "})")
@@ -1375,7 +869,8 @@ function stripTypeScriptForJavaScript(source: string): string {
     .replace(/\s+as\s+React\.[A-Za-z0-9_.<>[\], |&?{}:]+/g, "")
     .replace(/\s+as\s+Set<[^>]+>/g, "")
     .replace(/\s+as\s+const/g, "")
-    .replace(/\s+as\s+string/g, "");
+    .replace(/\s+as\s+string/g, "")
+    .replace(/(function\s+\w+\([^)]*?\w)\?(?=\s*[,)])/g, "$1");
 }
 
 // The default component set for swift-rust ui — the components the user asked us
@@ -1384,6 +879,7 @@ const SWIFT_RUST_UI_DEFAULTS = [
   "accordion",
   "alert",
   "avatar",
+  "avatar-image",
   "button",
   "card",
   "input",
@@ -1444,6 +940,11 @@ async function scaffoldSwiftRustUi(options: {
     const src = await readFile(join(registry.componentsDir, `${name}.tsx`), "utf8");
     await writeFile(join(uiDir, `${name}.${componentExt}`), source(src));
   }
+  await writeFile(
+    join(uiDir, `design.${language === "js" ? "js" : "ts"}`),
+    source(await readFile(join(registry.componentsDir, "design.ts"), "utf8")),
+  );
+  await cp(join(registry.componentsDir, "designs.css"), join(uiDir, "designs.css"));
 }
 
 async function runInstall(target: string): Promise<void> {
@@ -1603,7 +1104,7 @@ async function main(): Promise<void> {
     answers.template === "full"
       ? [
           `${pc.cyan("•")} Project:     ${pc.bold(projectName === "." ? resolve(target) : projectName)}`,
-          `${pc.cyan("•")} Template:    Full demo (blog, dashboard, API, Image/PDF/Video/Font)`,
+          `${pc.cyan("•")} Template:    Full demo (blog, dashboard, forms, API, images)`,
           `${pc.cyan("•")} Language:    TypeScript`,
           `${pc.cyan("•")} Styling:     Tailwind CSS`,
           `${pc.cyan("•")} Linter:      Biome`,
@@ -1691,7 +1192,13 @@ async function main(): Promise<void> {
       );
     }
 
-    const next = projectName === "." ? "bun run dev" : `cd ${projectName}\nbun run dev`;
+    const next = [
+      projectName === "." ? null : `cd ${projectName}`,
+      installSucceeded ? null : "bun install",
+      "bun run dev",
+    ]
+      .filter(Boolean)
+      .join("\n");
     console.log(`\n${pc.green("Done!")} Next steps:\n${pc.cyan(next)}`);
   } catch (err) {
     console.error("Scaffolding failed:", (err as Error).message);
