@@ -40,6 +40,27 @@ const RENAMED_ATTRS = {
   "xml:space": "xmlSpace",
 };
 
+for (const name of (
+  "acceptCharset accessKey allowFullScreen autoCapitalize autoComplete autoCorrect autoFocus autoPlay cellPadding cellSpacing " +
+  "colSpan contentEditable crossOrigin dateTime encType enterKeyHint fetchPriority formAction formEncType formMethod formNoValidate " +
+  "formTarget frameBorder hrefLang httpEquiv imageSizes imageSrcSet inputMode itemID itemProp itemRef itemScope itemType " +
+  "marginHeight marginWidth maxLength minLength noModule noValidate playsInline popoverTarget popoverTargetAction readOnly " +
+  "referrerPolicy rowSpan spellCheck srcDoc srcLang srcSet tabIndex useMap"
+).split(" ")) {
+  RENAMED_ATTRS[name === "acceptCharset" ? "accept-charset" : name === "httpEquiv" ? "http-equiv" : name.toLowerCase()] = name;
+}
+for (const name of (
+  "alignment-baseline baseline-shift clip-path clip-rule color-interpolation color-interpolation-filters dominant-baseline " +
+  "fill-opacity fill-rule flood-color flood-opacity font-family font-size font-size-adjust font-stretch font-style font-variant " +
+  "font-weight glyph-orientation-horizontal glyph-orientation-vertical image-rendering letter-spacing lighting-color marker-end " +
+  "marker-mid marker-start paint-order pointer-events shape-rendering stop-color stop-opacity stroke-dasharray stroke-dashoffset " +
+  "stroke-linecap stroke-linejoin stroke-miterlimit stroke-opacity stroke-width text-anchor text-decoration text-rendering " +
+  "transform-origin unicode-bidi vector-effect word-spacing writing-mode"
+).split(" ")) {
+  RENAMED_ATTRS[name] = name.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
+}
+const REACT_FLAGS = new Set(["allowFullScreen", "autoFocus", "autoPlay", "formNoValidate", "itemScope", "noModule", "noValidate", "playsInline", "readOnly"]);
+
 const EXECUTABLE_SCRIPT = /^(|module|text\/javascript|application\/javascript|text\/ecmascript|application\/ecmascript)$/i;
 
 export function unescapeAttribute(text) {
@@ -101,7 +122,8 @@ export function elementProps(el) {
     } else if (BOOLEAN_ATTRS.has(name)) {
       props[name] = value === "" || value.toLowerCase() === name ? true : value;
     } else {
-      props[RENAMED_ATTRS[name] || name] = value;
+      const known = tag.includes("-") && name !== "class" ? name : RENAMED_ATTRS[name] || name;
+      props[known] = REACT_FLAGS.has(known) ? true : value;
     }
   }
   return props;
@@ -188,11 +210,54 @@ export function islandIds(nodes, ids = new Set()) {
   return ids;
 }
 
+/** Ids of the error.tsx modules named by `<!--sr:e …-->` markers. */
+export function errorIds(nodes, ids = new Set()) {
+  for (const n of nodes) {
+    if (n.nodeType === COMMENT && n.data.startsWith("sr:e ")) {
+      const meta = islandMeta(n);
+      if (meta?.i) ids.add(meta.i);
+    } else if (n.nodeType === ELEMENT) errorIds(Array.from(n.childNodes), ids);
+  }
+  return ids;
+}
+
+/** Rebuilds the props the server marked with `$sr`. */
+export function reviveProps(props) {
+  const out = { ...props };
+  for (const [name, value] of Object.entries(out)) {
+    if (!value || typeof value !== "object") continue;
+    if (value.$sr === "error") {
+      const error = new Error(value.message);
+      error.name = value.name || "Error";
+      if (value.digest) error.digest = value.digest;
+      out[name] = error;
+    } else if (value.$sr === "reload") out[name] = () => window.location.reload();
+  }
+  return out;
+}
+
+/**
+ * Waits until every streamed Suspense boundary is in place. React batches the
+ * moves, so the last ones can still be queued when the document has loaded.
+ */
+export async function streamSettled(body, timeoutMs = 5000) {
+  const waiting = () => {
+    const walker = document.createTreeWalker(body, NodeFilter.SHOW_COMMENT);
+    while (walker.nextNode()) {
+      const { data } = walker.currentNode;
+      if (data === "$?" || data === "$~") return true;
+    }
+    return false;
+  };
+  const deadline = Date.now() + timeoutMs;
+  while (waiting() && Date.now() < deadline) await new Promise((done) => setTimeout(done, 16));
+}
+
 function markIslandAncestors(nodes, marked) {
   let found = false;
   for (const n of nodes) {
     if (n.nodeType === COMMENT) {
-      if (n.data.startsWith("sr:i ")) found = true;
+      if (n.data.startsWith("sr:i ") || n.data.startsWith("sr:e ")) found = true;
     } else if (n.nodeType === ELEMENT && n.localName !== "template") {
       if (markIslandAncestors(Array.from(n.childNodes), marked)) {
         marked.add(n);
@@ -288,6 +353,15 @@ export function createTreeBuilder(R, modules) {
         const key = `g:${unescapeAttribute(data.slice(5))}`;
         out.push(R.createElement(R.Fragment, { key }, ...build(nodes.slice(i + 1, end), ctx)));
         i = end;
+      } else if (data.startsWith("sr:e ")) {
+        const end = matchEnd(nodes, i, "sr:e ", "sr:/e");
+        if (end === -1) continue;
+        const meta = islandMeta(n);
+        const mod = meta ? modules.get(meta.i) : undefined;
+        const Comp = mod ? (mod[meta.x] ?? mod.default) : undefined;
+        const children = build(nodes.slice(i + 1, end), ctx);
+        out.push(R.createElement(ErrorBoundary, { key: `x:${position++}`, comp: Comp, at: ctx.at }, ...children));
+        i = end;
       } else if (data.startsWith("$")) {
         const end = matchSuspenseEnd(nodes, i);
         if (end === -1) continue;
@@ -309,7 +383,7 @@ export function createTreeBuilder(R, modules) {
     if (!isComponent(Comp)) return R.createElement(R.Fragment, { key }, ...build(inner, ctx));
     const slots = {};
     findSlots(inner, slots);
-    const props = { ...(meta.p || {}) };
+    const props = reviveProps(meta.p || {});
     for (const name of Object.keys(slots)) {
       props[name] = restoreOriginal(asChildren(build(slots[name].nodes, ctx)), slots[name].original);
     }
@@ -380,8 +454,30 @@ export function createTreeBuilder(R, modules) {
     return R.createElement(tag, props);
   }
 
+  // error.tsx around everything below its layout. A new page clears the error.
+  class ErrorBoundary extends R.Component {
+    constructor(props) {
+      super(props);
+      this.state = { error: null, at: props.at };
+      this.reset = () => this.setState({ error: null });
+    }
+    static getDerivedStateFromError(error) {
+      return { error: error ?? new Error("Unknown error") };
+    }
+    static getDerivedStateFromProps(props, state) {
+      return props.at === state.at ? null : { error: null, at: props.at };
+    }
+    render() {
+      const { error } = this.state;
+      if (!error) return this.props.children;
+      if (!isComponent(this.props.comp)) throw error;
+      return R.createElement(this.props.comp, { error, reset: this.reset });
+    }
+  }
+
+  let builds = 0;
   return function buildTree(nodes) {
-    const ctx = { marked: new Set(), hoisted: [] };
+    const ctx = { marked: new Set(), hoisted: [], at: ++builds };
     markIslandAncestors(nodes, ctx.marked);
     const children = build(nodes, ctx);
     return { element: R.createElement(R.Fragment, null, ...children), hoisted: ctx.hoisted };
@@ -410,6 +506,7 @@ export function startRuntime(config) {
   const modules = new Map();
   const nav = (window.__SR_NAV__ = window.__SR_NAV__ || {});
   const buildTree = createTreeBuilder(R, modules);
+  if (dev) window.__SR_OWNER_STACK__ = () => R.captureOwnerStack?.() || "";
   let root = null;
   let serverBodyAttributes = new Map();
   let tail = [];
@@ -423,6 +520,14 @@ export function startRuntime(config) {
         modules.set(id, await import(url));
       }),
     );
+  }
+
+  // An error.tsx that can't load must not stop the page.
+  function loadBoundaries(nodes) {
+    const ids = [...errorIds(nodes)].filter((id) => id in manifest);
+    return load(ids).catch((err) => {
+      if (dev) console.error(err);
+    });
   }
 
   function setRoute(info) {
@@ -484,7 +589,7 @@ export function startRuntime(config) {
     if (!dev && info.b && info.b !== buildId) return Promise.resolve(null);
     const ids = islandIds(nodes);
     for (const id of ids) if (!(id in manifest)) return Promise.resolve(null);
-    return load(ids).then(
+    return Promise.all([load(ids), loadBoundaries(nodes)]).then(
       () => {
         const { element, hoisted } = buildTree(nodes);
         return () => {
@@ -510,23 +615,25 @@ export function startRuntime(config) {
   const runtime = { build: buildId, manifest, modules, prepare, get root() { return root; } };
   window.__SR_RUNTIME__ = runtime;
 
-  const { nodes, tail: initialTail, info } = contentNodes(document.body);
-  tail = initialTail;
-  setRoute(info);
-  serverBodyAttributes = attributeMap(document.body);
-  load(islandIds(nodes)).then(
-    () => {
-      const { element, hoisted } = buildTree(nodes);
-      for (const node of hoisted) document.head.appendChild(node);
-      root = ReactDOMClient.hydrateRoot(document.body, element, {
-        onRecoverableError(error) {
-          if (dev) console.warn("[swift-rust] hydration recovered:", error);
-        },
-      });
-      nav.runtime = runtime;
-      window.dispatchEvent(new CustomEvent("sr:hydrated"));
-    },
-    (err) => console.error("[swift-rust] could not load client islands", err),
-  );
+  const boot = async () => {
+    await streamSettled(document.body);
+    const { nodes, tail: initialTail, info } = contentNodes(document.body);
+    tail = initialTail;
+    setRoute(info);
+    serverBodyAttributes = attributeMap(document.body);
+    await Promise.all([load(islandIds(nodes)), loadBoundaries(nodes)]);
+    const { element, hoisted } = buildTree(nodes);
+    for (const node of hoisted) document.head.appendChild(node);
+    root = ReactDOMClient.hydrateRoot(document.body, element, {
+      onRecoverableError(error) {
+        if (!dev) return;
+        console.warn("[swift-rust] hydration recovered:", error);
+        window.__SR_REPORT_ERROR__?.(error);
+      },
+    });
+    nav.runtime = runtime;
+    window.dispatchEvent(new CustomEvent("sr:hydrated"));
+  };
+  boot().catch((err) => console.error("[swift-rust] could not load client islands", err));
   return runtime;
 }

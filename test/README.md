@@ -19,7 +19,7 @@ test/
 
 `integration/build.test.ts` (build/output path):
 - static rendering, `<Image>` → Vercel optimizer (bounded widths), metadata + OpenGraph, image config
-- Google font `<link>` + bundled local fonts emitted, client navigator emitted/injected
+- Google font `<link>` + self-hosted font files emitted, client navigator emitted/injected
 - function emission: `'use node'` → Node `.func`, `[param]` → one function + config route, `@slot` not a route
 - function request pipeline (invoking the bundles): guard opt-in redirect, loader + state + seo,
   `[param]` extraction, `'use client'` island wrapping, parallel `@slot` composition

@@ -81,8 +81,15 @@ async function runBunScript(script, args, command, extraEnv = {}) {
     stdio: "inherit",
     env,
   });
+  // Stopping this command stops the server it runs.
+  const signals = ["SIGTERM", "SIGINT", "SIGHUP"];
+  const forward = (signal) => child.kill(signal);
+  for (const signal of signals) process.on(signal, forward);
   return await new Promise((resolveExit) => {
-    child.on("exit", (code) => resolveExit(code ?? 1));
+    child.on("exit", (code) => {
+      for (const signal of signals) process.off(signal, forward);
+      resolveExit(code ?? 1);
+    });
     child.on("error", (error) => {
       cliError("SR0005", `could not start Bun at ${runtime}`, error.message);
       resolveExit(1);
@@ -112,7 +119,7 @@ function findBinary() {
 
 const nativeBin = findBinary();
 
-if (nativeBin && (useNative || cmd === "start")) {
+if (nativeBin && useNative) {
   const child = spawn(nativeBin, cleanArgs, { stdio: "inherit", env: process.env });
   const code = await new Promise((r) => {
     child.on("exit", (c) => r(c ?? 1));
@@ -136,6 +143,32 @@ if (cmd === "dev") {
 
 if (cmd === "build") {
   const code = await runBunScript(join(here, "build.mjs"), process.argv.slice(3), "build");
+  process.exit(code);
+}
+
+if (cmd === "start") {
+  const args = process.argv.slice(3);
+  const flag = args.findIndex((a) => a === "--port" || a === "-p");
+  const port = flag !== -1 ? args[flag + 1] : args.find((a) => a.startsWith("--port="))?.slice("--port=".length);
+  const server = resolve(process.cwd(), "dist", "server.mjs");
+  if (!existsSync(server)) {
+    const forVercel = existsSync(resolve(process.cwd(), ".vercel", "output"));
+    cliError(
+      "SR0001",
+      "there is no finished build in dist",
+      forVercel ? "the last build was made for Vercel; build it for a server of your own" : "build the site first",
+      forVercel ? "swift-rust build --target multivrs" : "swift-rust build",
+    );
+    process.exit(1);
+  }
+  if (port !== undefined && !/^\d+$/.test(port)) {
+    cliError("SR0001", `${JSON.stringify(port)} is not a port number`, "give a number", "swift-rust start --port 8080");
+    process.exit(1);
+  }
+  const code = await runBunScript(server, [], "start", {
+    NODE_ENV: process.env.NODE_ENV || "production",
+    ...(port ? { PORT: port } : {}),
+  });
   process.exit(code);
 }
 

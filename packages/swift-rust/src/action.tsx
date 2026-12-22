@@ -14,6 +14,34 @@ interface BrowserEnv {
 
 const env = globalThis as unknown as BrowserEnv;
 
+interface FormFields {
+  append(name: string, value: string): void;
+  forEach(visit: (value: unknown, name: string) => void): void;
+}
+
+const ACTION_URL = "/_swift-rust/action";
+
+/**
+ * Gives a server function its id, so React renders `<form action={fn}>` as a
+ * form that posts to it. Arguments added with `bind` travel in the form.
+ */
+export function tagServerAction<T>(fn: T, actionId: string, bound: unknown[] = []): T {
+  if (typeof fn !== "function") return fn;
+  const define = (name: string, value: unknown) =>
+    Object.defineProperty(fn, name, { value, configurable: true, writable: true });
+  define("$$actionId", actionId);
+  define("$$FORM_ACTION", () => {
+    const data = env.FormData ? (new env.FormData() as FormFields) : null;
+    data?.append("__sr_action_id", actionId);
+    if (bound.length) data?.append("__sr_action_args", JSON.stringify(bound));
+    return { action: ACTION_URL, method: "POST", encType: "multipart/form-data", data };
+  });
+  define("bind", (self: unknown, ...args: unknown[]) =>
+    tagServerAction(Function.prototype.bind.call(fn, self, ...args), actionId, [...bound, ...args]),
+  );
+  return fn;
+}
+
 export function createServerAction<T extends (...args: unknown[]) => unknown>(
   actionId: string,
   serverFn?: T,
@@ -24,19 +52,27 @@ export function createServerAction<T extends (...args: unknown[]) => unknown>(
       return (serverFn as (...a: unknown[]) => unknown)(...args);
     }
     const FormDataCtor = env.FormData;
+    const last = args[args.length - 1];
     const isFormData =
-      args.length === 1 &&
       typeof FormDataCtor === "function" &&
-      args[0] instanceof (FormDataCtor as unknown as { new (): object });
+      last instanceof (FormDataCtor as unknown as { new (): object });
     const headers: Record<string, string> = { "x-action-id": actionId };
     let body: string | unknown;
     if (isFormData) {
-      body = args[0];
+      // useActionState and bind() put arguments in front of the form.
+      if (args.length > 1 && FormDataCtor) {
+        const form = new FormDataCtor() as FormFields;
+        (last as FormFields).forEach((value, name) => {
+          form.append(name, value as string);
+        });
+        form.append("__sr_action_args", JSON.stringify(args.slice(0, -1)));
+        body = form;
+      } else body = last;
     } else {
       headers["Content-Type"] = "application/json";
       body = JSON.stringify(args);
     }
-    const res = await fetch("/_swift-rust/action", {
+    const res = await fetch(ACTION_URL, {
       method: "POST",
       headers,
       body: body as string | FormData,
@@ -60,8 +96,7 @@ export function createServerAction<T extends (...args: unknown[]) => unknown>(
     return await res.text();
   }) as unknown as T & { $$actionId: string };
 
-  action.$$actionId = actionId;
-  return action;
+  return tagServerAction(action, actionId);
 }
 
 export interface FormProps extends Omit<React.FormHTMLAttributes<HTMLFormElement>, "action"> {
@@ -90,9 +125,7 @@ export function Form({ action, children, onSubmit, ...props }: FormProps): React
   return (
     <form
       {...props}
-      action={
-        isServerAction ? "/_swift-rust/action" : typeof action === "string" ? action : undefined
-      }
+      action={isServerAction ? ACTION_URL : typeof action === "string" ? action : undefined}
       method={isServerAction ? "POST" : props.method || "POST"}
       onSubmit={handleSubmit}
     >

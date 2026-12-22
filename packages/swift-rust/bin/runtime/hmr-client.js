@@ -13,6 +13,8 @@
   var view = "menu";
   var host = null;
   var shadow = null;
+  var shownHtml = "";
+  var shownView = "";
   var clientIssues = [];
   var serverIssues = [];
   var vitals = { ttfb: null, fcp: null, lcp: null, cls: 0, inp: null };
@@ -20,7 +22,7 @@
   var highlightEl = null;
 
   function prefs() {
-    var base = { theme: "dark", position: "bottom-left", size: 48, glass: "solid" };
+    var base = { theme: "page", position: "bottom-left", size: 48, glass: "solid" };
     try {
       return Object.assign(base, JSON.parse(localStorage.getItem(PREFS_KEY) || "{}"));
     } catch (e) {
@@ -91,6 +93,9 @@
     if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () { toast("Copy failed"); });
     else toast("Copy failed");
   }
+  function asText(d) {
+    return d && d.markdown ? d.markdown : JSON.stringify(d, null, 2);
+  }
   function issueKey(d) {
     var loc = d && d.location;
     return [d && d.code, d && d.title, loc && loc.file, loc && loc.line].join("|");
@@ -126,8 +131,8 @@
   }
   function css() {
     return (
-      ":host{position:fixed;z-index:2147483646;font-family:ui-sans-serif,system-ui,-apple-system,sans-serif;color:var(--fg);--fg:#f4f4f5;--muted:#a1a1aa;--line:rgba(255,255,255,.12);--panel:rgba(12,12,14,.78);--code:#18181b;--add:#bbf7d0;--del:#fecaca;--accent:#fb923c}" +
-      ":host([data-theme=light]){--fg:#18181b;--muted:#52525b;--line:rgba(0,0,0,.1);--panel:rgba(255,255,255,.86);--code:#f4f4f5;--add:#166534;--del:#991b1b}" +
+      ":host{position:fixed;z-index:2147483646;font-family:ui-sans-serif,system-ui,-apple-system,sans-serif;color:var(--fg);--fg:#f4f4f5;--muted:#a1a1aa;--line:rgba(255,255,255,.12);--panel:rgba(12,12,14,.78);--code:#18181b;--add:#bbf7d0;--del:#fecaca;--accent:#fb923c;--solid:#111;--solid-line:#2a2a2a}" +
+      ":host([data-theme=light]){--fg:#18181b;--muted:#52525b;--line:rgba(0,0,0,.1);--panel:rgba(255,255,255,.86);--code:#f4f4f5;--add:#166534;--del:#991b1b;--solid:#fff;--solid-line:#d4d4d8}" +
       ":host(.pos-bl){left:16px;bottom:16px}:host(.pos-br){right:16px;bottom:16px}:host(.pos-tl){left:16px;top:16px}:host(.pos-tr){right:16px;top:16px}" +
       "#anchor{position:relative;display:inline-block}" +
       ".trigger{appearance:none;-webkit-appearance:none;position:relative;display:grid;place-items:center;padding:0;border-radius:999px;cursor:pointer;color:var(--mark,#fff);" +
@@ -136,14 +141,14 @@
       ".trigger:hover{transform:translateY(-1px)}" +
       ":host([data-glass=clear]) .trigger{background:rgba(255,255,255,.12);-webkit-backdrop-filter:blur(3px) saturate(1.15);backdrop-filter:blur(3px) saturate(1.15)}" +
       ":host([data-glass=frosted]) .trigger{background:rgba(10,10,12,.42);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}" +
-      ":host([data-glass=solid]) .trigger{background:#111;border-color:#2a2a2a;-webkit-backdrop-filter:none;backdrop-filter:none}" +
+      ":host([data-glass=solid]) .trigger{background:var(--solid);border-color:var(--solid-line);color:var(--fg);-webkit-backdrop-filter:none;backdrop-filter:none}" +
       ".trigger.off{opacity:.5}.logo .rays{transform-origin:16px 16px}.trigger.busy .rays{animation:spin .9s linear infinite}" +
       "@keyframes spin{to{transform:rotate(360deg)}}" +
       ".badge{display:none;position:absolute;top:-1px;right:-1px;min-width:12px;height:12px;padding:0 3px;border-radius:999px;background:#ef4444;color:#fff;font-size:8px;font-weight:700;line-height:12px;text-align:center;box-shadow:0 0 0 1.5px #111}" +
       ".badge.on{display:block}.badge.warn{background:#eab308;color:#111}" +
       ".panel{position:absolute;width:360px;max-height:min(72vh,580px);display:none;flex-direction:column;border-radius:16px;overflow:hidden;border:1px solid var(--line);" +
       "background:var(--panel);-webkit-backdrop-filter:blur(10px) saturate(1.2);backdrop-filter:blur(10px) saturate(1.2);box-shadow:0 18px 50px rgba(0,0,0,.35);color:var(--fg)}" +
-      ":host([data-glass=solid]) .panel{background:#111;-webkit-backdrop-filter:none;backdrop-filter:none}" +
+      ":host([data-glass=solid]) .panel{background:var(--solid);-webkit-backdrop-filter:none;backdrop-filter:none}" +
       ".panel.show{display:flex}.above{bottom:calc(100% + 10px)}.below{top:calc(100% + 10px)}.align-l{left:0}.align-r{right:0}" +
       ".hd{display:flex;align-items:center;gap:8px;padding:12px 12px 10px;border-bottom:1px solid var(--line)}" +
       ".hd b{font-size:13px}.hd .sub{margin-left:auto;color:var(--muted);font-size:11px}" +
@@ -159,8 +164,9 @@
       ".card h3{margin:4px 0 6px;font-size:13px;font-weight:650}.meta{color:var(--muted);font-size:11px}" +
       ".chip{display:inline-block;border-radius:999px;padding:1px 7px;font-size:10px;font-weight:700;letter-spacing:.04em;background:rgba(239,68,68,.15);color:#f87171;margin-right:6px}" +
       ".chip.warn{background:rgba(251,146,60,.15);color:var(--accent)}.loc{font-family:ui-monospace,monospace;font-size:11px;color:var(--muted)}" +
-      ".diff{margin:8px 0;border-radius:8px;overflow:hidden;background:var(--code);font-family:ui-monospace,monospace;font-size:11px}" +
-      ".diff div{padding:2px 8px;white-space:pre-wrap}.diff .add{color:var(--add)}.diff .del{color:var(--del)}" +
+      ".diff{margin:8px 0;border-radius:8px;overflow:auto;padding:4px 0;background:var(--code);font-family:ui-monospace,monospace;font-size:11px}" +
+      ".diff div{padding:2px 8px;white-space:pre-wrap}.diff .add{color:var(--add)}.diff .del{color:var(--del)}.note{margin:6px 0;color:var(--muted);overflow-wrap:anywhere}" +
+      ".all{padding:8px 12px 2px}.all button{width:100%;border:1px solid var(--line);background:transparent;color:inherit;border-radius:8px;padding:6px 8px;font-size:12px;cursor:pointer}" +
       ".actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.actions button,.actions a{border:1px solid var(--line);background:transparent;color:inherit;border-radius:8px;padding:4px 8px;font-size:11px;cursor:pointer;text-decoration:none}" +
       "code{font-family:ui-monospace,monospace;font-size:.92em}.empty{padding:22px 12px;text-align:center;color:var(--muted);font-size:12px}" +
       ".tree{font-family:ui-monospace,monospace;font-size:12px}.tree button{display:block;width:100%;text-align:left;border:0;background:transparent;color:inherit;padding:4px 8px;cursor:pointer;border-radius:6px}.tree button:hover{background:rgba(127,127,127,.12)}" +
@@ -206,7 +212,7 @@
     var p = prefs();
     var theme = p.theme;
     if (theme === "system") theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-    host.dataset.theme = theme;
+    if (theme !== "page") host.dataset.theme = theme;
     host.dataset.glass = p.glass || "clear";
     host.className = "pos-" + ({ "bottom-left": "bl", "bottom-right": "br", "top-left": "tl", "top-right": "tr" }[p.position] || "bl");
     var btn = shadow.getElementById("trigger");
@@ -241,6 +247,7 @@
       break;
     }
     host.style.setProperty("--mark", mark);
+    if (prefs().theme === "page") host.dataset.theme = mark === "#111" ? "light" : "dark";
   }
   function setOpen(next) {
     open = next;
@@ -271,7 +278,15 @@
     if (!shadow) return;
     var panel = shadow.getElementById("panel");
     var info = readInfo() || {};
-    panel.innerHTML = view === "menu" ? menuHtml(info) : viewHtml(info);
+    var html = view === "menu" ? menuHtml(info) : viewHtml(info);
+    if (html === shownHtml) return;
+    // Drawing it again would lose the place in the list, so put that back.
+    var body = shownView === view ? panel.querySelector(".body") : null;
+    var top = body ? body.scrollTop : 0;
+    shownHtml = html;
+    shownView = view;
+    panel.innerHTML = html;
+    if (top) panel.querySelector(".body").scrollTop = top;
   }
   function menuHtml(info) {
     var n = allIssues().length;
@@ -345,6 +360,11 @@
             '<div class="meta"><span class="chip' + (d.severity === "warning" ? " warn" : "") + '">' + esc(d.code || d.kind || "error") + "</span>" + esc(d.kind || "") + "</div>" +
             "<h3>" + tick(d.title || d.message || "Error") + "</h3>" +
             (where ? '<div class="loc">' + esc(where) + "</div>" : "") +
+            (d.frame ? '<pre class="diff">' + d.frame.lines.map(function (line, n) {
+              var number = d.frame.start + n;
+              return '<div class="' + (loc && number === loc.line ? "del" : "") + '">' + esc(number + "  " + line) + "</div>";
+            }).join("") + "</pre>" : "") +
+            (d.notes || []).map(function (text) { return '<div class="note">' + tick(text) + "</div>"; }).join("") +
             helps +
             '<div class="actions">' +
             (where ? '<button data-open="' + esc(loc.file) + '" data-line="' + (loc.line || 1) + '" data-col="' + (loc.column || 1) + '">Open</button>' : "") +
@@ -354,7 +374,8 @@
           );
         }).join("")
       : '<div class="empty">No issues on this page.</div>';
-    return headHtml("Issues", String(list.length), true) + '<div class="body">' + cards + "</div>" + footerHtml();
+    var copyAll = list.length > 1 ? '<div class="all"><button data-copy-all>Copy all ' + list.length + " for AI</button></div>" : "";
+    return headHtml("Issues", String(list.length), true) + copyAll + '<div class="body">' + cards + "</div>" + footerHtml();
   }
   function routeHtml(info) {
     var files = info.files || [];
@@ -450,7 +471,7 @@
       }).join("") + "</div>";
     }
     return headHtml("Preferences", "", true) + '<div class="body">' +
-      '<div class="meta" style="padding:8px 10px 2px">Theme</div>' + seg("theme", [["dark", "Dark"], ["light", "Light"], ["system", "System"]]) +
+      '<div class="meta" style="padding:8px 10px 2px">Theme</div>' + seg("theme", [["page", "Page"], ["dark", "Dark"], ["light", "Light"], ["system", "System"]]) +
       '<div class="meta" style="padding:8px 10px 2px">Position</div>' + seg("position", [["bottom-left", "BL"], ["bottom-right", "BR"], ["top-left", "TL"], ["top-right", "TR"]]) +
       '<div class="meta" style="padding:8px 10px 2px">Size</div>' + seg("size", SIZES.map(function (n) { return [n, n === 36 ? "S" : n === 48 ? "M" : "L"]; })) +
       '<div class="meta" style="padding:8px 10px 2px">Glass</div>' + seg("glass", [["clear", "Clear"], ["frosted", "Frosted"], ["solid", "Solid"]]) +
@@ -459,7 +480,7 @@
       "</div>" + footerHtml();
   }
   function onPanelClick(e) {
-    var t = e.target.closest("[data-go],[data-act],[data-open],[data-copy-issue],[data-set],[data-island]");
+    var t = e.target.closest("[data-go],[data-act],[data-open],[data-copy-all],[data-copy-issue],[data-set],[data-island]");
     if (!t) return;
     e.stopPropagation();
     if (t.hasAttribute("data-go")) {
@@ -483,9 +504,14 @@
       }, function () { toast("Could not open editor"); });
       return;
     }
+    if (t.hasAttribute("data-copy-all")) {
+      var all = allIssues();
+      copyText(all.map(asText).join("\n\n---\n\n"), "Copied " + all.length + " errors as Markdown");
+      return;
+    }
     if (t.hasAttribute("data-copy-issue")) {
       var d = allIssues()[Number(t.getAttribute("data-copy-issue"))];
-      copyText(d && d.markdown ? d.markdown : JSON.stringify(d, null, 2), "Copied error as Markdown");
+      copyText(asText(d), "Copied error as Markdown");
       return;
     }
     if (t.hasAttribute("data-island")) {
@@ -588,32 +614,61 @@
     applyChrome();
   });
 
+  // The server finds the project file behind a bundled error and explains it.
+  // It answers null for messages the app logged for itself.
+  function report(kind, message, error, owner) {
+    var fallback = { title: String(message).split("\n")[0].slice(0, 280), kind: "runtime", severity: "error", stack: error && error.stack };
+    fetch("/_swift-rust/client-error", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        kind: kind,
+        name: error && error.name,
+        message: message,
+        stack: (error && error.stack) || "",
+        owner: owner || "",
+        page: location.pathname,
+      }),
+    }).then(function (r) { return r.ok ? r.json() : fallback; }).then(function (d) {
+      if (d) addClientIssue(d);
+    }, function () {
+      if (kind !== "console") addClientIssue(fallback);
+    });
+  }
+  function ownerStack() {
+    try {
+      return window.__SR_OWNER_STACK__ ? window.__SR_OWNER_STACK__() : "";
+    } catch (e) {
+      return "";
+    }
+  }
+  function formatLog(args) {
+    var rest = Array.prototype.slice.call(args, 1);
+    var text = String(args[0]).replace(/%[sdifoOc]/g, function (mark) {
+      return rest.length ? String(rest.shift()) : mark;
+    });
+    return [text].concat(rest.map(String)).join(" ");
+  }
+  window.__SR_REPORT_ERROR__ = function (error) {
+    report("error", (error && error.message) || String(error), error, "");
+  };
   window.addEventListener("error", function (e) {
     if (!e.message || /Script error/.test(e.message)) return;
-    addClientIssue({
-      title: e.message,
-      kind: "runtime",
-      severity: "error",
-      location: e.filename ? { file: e.filename, line: e.lineno, column: e.colno } : null,
-      stack: e.error && e.error.stack,
-    });
+    var error = e.error || { name: "Error", stack: e.filename ? "at " + e.filename + ":" + e.lineno + ":" + e.colno : "" };
+    report("error", (e.error && e.error.message) || e.message, error, "");
   });
   window.addEventListener("unhandledrejection", function (e) {
     var reason = e.reason;
-    addClientIssue({
-      title: (reason && reason.message) || String(reason),
-      kind: "runtime",
-      severity: "error",
-      stack: reason && reason.stack,
-    });
+    report("rejection", (reason && reason.message) || String(reason), reason, "");
   });
   var originalError = console.error;
   console.error = function () {
     originalError.apply(console, arguments);
-    var text = Array.prototype.map.call(arguments, function (x) { return String(x && x.message ? x.message : x); }).join(" ");
-    if (/hydrat|did not match|text content does not match|server html/i.test(text)) {
-      addClientIssue({ code: "SR0133", title: text.slice(0, 280), kind: "hydration", severity: "error" });
-    }
+    var args = arguments;
+    var error = Array.prototype.find.call(args, function (x) { return x instanceof Error; });
+    // React logs an error a boundary caught, with a sentence about where.
+    if (error && /The above error|error occurred in/.test(formatLog(args))) report("error", error.message, error, ownerStack());
+    else if (!error && typeof args[0] === "string") report("console", formatLog(args), new Error(), ownerStack());
   };
 
   try {
@@ -691,6 +746,19 @@
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount);
     else mount();
   }
+  // Follow the page's theme at once, and again when its colours finish fading.
+  var themeChanged = new MutationObserver(sampleContrast);
+  var themeAttributes = { attributes: true, attributeFilter: ["class", "style", "data-theme", "data-mode"] };
+  function watchTheme() {
+    themeChanged.observe(document.documentElement, themeAttributes);
+    if (document.body) themeChanged.observe(document.body, themeAttributes);
+  }
+  watchTheme();
+  document.addEventListener("DOMContentLoaded", watchTheme);
+  document.addEventListener("transitionend", function (e) {
+    if (e.propertyName === "background-color") sampleContrast();
+  });
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyChrome);
   setInterval(function () {
     if (host) {
       pullIssues();

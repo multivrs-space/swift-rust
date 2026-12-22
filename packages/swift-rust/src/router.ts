@@ -153,7 +153,8 @@ export interface LoaderContext<
   P extends Record<string, string> = Record<string, string>,
   Q extends Record<string, unknown> = Record<string, unknown>,
 > extends RouteRequest<P, Q> {
-  parent: <T = unknown>() => T | undefined;
+  /** The data of the loader one level up, once it has finished. */
+  parent: <T = unknown>() => Promise<T | undefined>;
 }
 
 export interface ActionContext<

@@ -1,3 +1,5 @@
+import { errorDigest, errorDocument } from "./render-core.mjs";
+
 const OPT_CATCH_PARAM = /^\[\[\.{3}([^\]]+)\]\]$/;
 const CATCH_PARAM = /^\[\.{3}([^\]]+)\]$/;
 const NAMED_PARAM = /^\[([^\]]+)\]$/;
@@ -112,6 +114,46 @@ export function resolveLeafTree(appTree, segments) {
   return appTree ? walkLeaf(appTree, segments, 0, {}) : null;
 }
 
+const decodeBody = (bytes) => new TextDecoder().decode(bytes);
+
+/**
+ * Reads the body for the handler's `body` argument and returns a request that
+ * can still be read. Uploads (multipart and other binary types) are left alone:
+ * their handler reads the request itself, and `body` is null.
+ */
+async function readBody(request) {
+  if (request.method === "GET" || request.method === "HEAD" || !request.body) return { request, body: null };
+  const type = (request.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+  const isText = !type || type.startsWith("text/") || type === "application/x-www-form-urlencoded" || /[/+](?:json|xml|javascript)$/.test(type);
+  if (!isText) return { request, body: null };
+  const bytes = await request.arrayBuffer();
+  const text = decodeBody(bytes);
+  let body = null;
+  if (text) {
+    try {
+      body = JSON.parse(text);
+    } catch {
+      body = text;
+    }
+  }
+  const copy = new Request(request.url, { method: request.method, headers: request.headers, body: bytes, signal: request.signal });
+  return { request: copy, body };
+}
+
+// redirect(), notFound(), forbidden() and unauthorized() thrown in a route.ts.
+function apiControlResponse(err, url) {
+  if (err?.__response instanceof Response) return err.__response;
+  const digest = String(err?.digest || "");
+  if (digest.startsWith("REDIRECT;")) {
+    const [, status, ...to] = digest.split(";");
+    return new Response(null, { status: Number(status) || 307, headers: { Location: new URL(to.join(";"), url).toString() } });
+  }
+  if (digest === "NOT_FOUND") return json({ error: "Not found" }, 404);
+  if (digest === "FORBIDDEN") return json({ error: "Forbidden" }, 403);
+  if (digest === "UNAUTHORIZED") return json({ error: "Unauthorized" }, 401);
+  return null;
+}
+
 /**
  * Calls an `app/api/**\/route.ts` module the way the dev server does: the
  * handler gets `{ request, params, query, body, searchParams }`, a returned
@@ -128,22 +170,21 @@ export async function invokeApiRoute(mod, request, params) {
     });
   }
   const url = new URL(request.url);
-  const body = method === "GET" || method === "HEAD" ? null : await request.text().catch(() => null);
-  let parsedBody = null;
-  if (body) {
-    try {
-      parsedBody = JSON.parse(body);
-    } catch {
-      parsedBody = body;
-    }
+  const { request: passed, body } = await readBody(request);
+  let result;
+  try {
+    result = await handler({
+      request: passed,
+      params,
+      query: Object.fromEntries(url.searchParams),
+      body,
+      searchParams: Object.fromEntries(url.searchParams),
+    });
+  } catch (err) {
+    const response = apiControlResponse(err, url);
+    if (response) return response;
+    throw err;
   }
-  const result = await handler({
-    request,
-    params,
-    query: Object.fromEntries(url.searchParams),
-    body: parsedBody,
-    searchParams: Object.fromEntries(url.searchParams),
-  });
   if (result instanceof Response) return result;
   if (result && typeof result === "object") {
     return json(result, result.status || 200, result.headers || {});
@@ -167,6 +208,12 @@ export async function parseActionRequest(request) {
     try {
       formData = await request.formData();
       if (!actionId && formData.has("__sr_action_id")) actionId = String(formData.get("__sr_action_id"));
+      // Arguments given with action.bind(null, …) or by useActionState.
+      const bound = formData.get("__sr_action_args");
+      if (typeof bound === "string") args = JSON.parse(bound);
+      if (!Array.isArray(args)) throw new Error("Invalid action arguments");
+      formData.delete("__sr_action_id");
+      formData.delete("__sr_action_args");
     } catch {
       return { error: Response.json({ ok: false, error: "Failed to parse form data" }, { status: 400 }) };
     }
@@ -212,11 +259,11 @@ export const actionExport = (mod, exportName) =>
 
 /** Runs a resolved server action and shapes its response like the dev server. */
 export async function runServerAction(fn, parsed, request, { exposeErrors = true } = {}) {
+  const fromPlainForm = !parsed.isJson && (request.headers.get("accept") || "").includes("text/html");
   try {
-    const result = parsed.formData ? await fn(parsed.formData) : await fn(...parsed.args);
+    const result = parsed.formData ? await fn(...parsed.args, parsed.formData) : await fn(...parsed.args);
     if (result instanceof Response) return result;
-    const acceptsHtml = (request.headers.get("accept") || "").includes("text/html");
-    if (acceptsHtml && !parsed.isJson) {
+    if (fromPlainForm) {
       return new Response(null, { status: 303, headers: { Location: request.headers.get("referer") || "/" } });
     }
     return Response.json({ ok: true, data: result });
@@ -224,11 +271,16 @@ export async function runServerAction(fn, parsed, request, { exposeErrors = true
     if (err?.digest && String(err.digest).startsWith("REDIRECT;")) {
       const [, statusStr, ...rest] = String(err.digest).split(";");
       const loc = rest.join(";");
-      if (parsed.isJson) return Response.json({ ok: true, redirect: loc });
-      return new Response(null, { status: Number.parseInt(statusStr, 10) || 303, headers: { Location: loc } });
+      if (!fromPlainForm) return Response.json({ ok: true, redirect: loc });
+      // A 307 or 308 would make the browser send the form to the new address.
+      const status = Number.parseInt(statusStr, 10) || 303;
+      return new Response(null, { status: status === 307 || status === 308 ? 303 : status, headers: { Location: loc } });
     }
     if (!exposeErrors) {
-      console.error(`[swift-rust] server action ${parsed.actionId} failed:`, err);
+      console.error(`[swift-rust] server action ${parsed.actionId} failed:`, err?.stack ?? err);
+      if (fromPlainForm) {
+        return new Response(errorDocument(errorDigest(err)), { status: 500, headers: { "Content-Type": "text/html; charset=utf-8" } });
+      }
       return Response.json({ ok: false, error: "Server action failed" }, { status: 500 });
     }
     return Response.json({ ok: false, error: err?.message || String(err) }, { status: 500 });
@@ -241,7 +293,13 @@ function parseCookieHeader(header) {
     const i = part.indexOf("=");
     if (i < 0) continue;
     const k = part.slice(0, i).trim();
-    if (k) map.set(k, decodeURIComponent(part.slice(i + 1).trim()));
+    if (!k) continue;
+    const raw = part.slice(i + 1).trim();
+    try {
+      map.set(k, decodeURIComponent(raw));
+    } catch {
+      map.set(k, raw);
+    }
   }
   return map;
 }
@@ -249,6 +307,7 @@ function parseCookieHeader(header) {
 function serializeCookie(name, value, opts = {}) {
   let s = `${name}=${encodeURIComponent(value)}`;
   if (opts.maxAge != null) s += `; Max-Age=${opts.maxAge}`;
+  if (opts.expires) s += `; Expires=${new Date(opts.expires).toUTCString()}`;
   s += `; Path=${opts.path || "/"}`;
   if (opts.domain) s += `; Domain=${opts.domain}`;
   if (opts.httpOnly) s += "; HttpOnly";
@@ -257,7 +316,7 @@ function serializeCookie(name, value, opts = {}) {
   return s;
 }
 
-/** The request context passed to rpc.ts / stream.ts handlers. */
+/** The request context passed to pages' route files and to rpc.ts / stream.ts handlers. */
 export function buildRouteCtx(request, url, params, searchParams) {
   const cookieMap = parseCookieHeader(request?.headers?.get?.("cookie") || "");
   const setCookies = [];
@@ -282,7 +341,7 @@ export function buildRouteCtx(request, url, params, searchParams) {
     params,
     searchParams,
     runtime: "bun",
-    locals: { get: (k) => localsMap.get(k), set: (k, v) => localsMap.set(k, v) },
+    locals: { get: (k) => localsMap.get(k), set: (k, v) => localsMap.set(k, v), entries: () => localsMap.entries() },
     request,
     __setCookies: setCookies,
   };
@@ -357,7 +416,7 @@ export function createActionRegistry(entries, defaultKeys = []) {
  */
 export function createEndpointDispatcher({ apiTree = null, leafTree = null, findAction = null, onRequestError } = {}) {
   const reportError = async (err, request, routePath) => {
-    console.error(`[swift-rust] ${request.method} ${routePath} failed:`, err);
+    console.error(`[swift-rust] ${request.method} ${routePath} failed:`, err?.stack ?? err);
     if (typeof onRequestError === "function") {
       try {
         await onRequestError(err, request, { routerKind: "App Router", routePath });
@@ -421,4 +480,88 @@ export async function restoreRewrittenRequest(request) {
     headers: request.headers,
     body: hasBody ? await request.arrayBuffer() : undefined,
   });
+}
+
+export async function nodeToWebRequest(req) {
+  const proto =
+    String(req.headers?.["x-forwarded-proto"] || (req.socket?.encrypted ? "https" : "http"))
+      .split(",")[0]
+      .trim() || "https";
+  const host =
+    String(req.headers?.["x-forwarded-host"] || req.headers?.host || "localhost")
+      .split(",")[0]
+      .trim() || "localhost";
+  const rawUrl = req.url || "/";
+  const fullUrl = /^https?:\/\//i.test(rawUrl)
+    ? rawUrl
+    : `${proto}://${host}${rawUrl.startsWith("/") ? "" : "/"}${rawUrl}`;
+
+  const headers = new Headers();
+  for (const [k, v] of Object.entries(req.headers || {})) {
+    if (Array.isArray(v)) {
+      for (const item of v) if (item != null) headers.append(k, String(item));
+    } else if (v != null) {
+      headers.set(k, String(v));
+    }
+  }
+
+  const method = req.method || "GET";
+  let body;
+  if (method !== "GET" && method !== "HEAD") {
+    const chunks = [];
+    let total = 0;
+    if (req[Symbol.asyncIterator]) {
+      for await (const chunk of req) {
+        const bytes =
+          typeof chunk === "string"
+            ? new TextEncoder().encode(chunk)
+            : chunk instanceof Uint8Array
+              ? chunk
+              : new Uint8Array(chunk);
+        chunks.push(bytes);
+        total += bytes.byteLength;
+      }
+    }
+    if (total > 0) {
+      const merged = new Uint8Array(total);
+      let offset = 0;
+      for (const c of chunks) {
+        merged.set(c, offset);
+        offset += c.byteLength;
+      }
+      body = merged;
+    } else if (req.body != null) {
+      if (typeof req.body === "string" || req.body instanceof Uint8Array) body = req.body;
+      else if (typeof req.body === "object") body = JSON.stringify(req.body);
+    }
+  }
+
+  return new Request(fullUrl, { method, headers, body });
+}
+
+export async function sendWebResponseToNode(webRes, res) {
+  res.statusCode = webRes.status;
+  const setCookies =
+    typeof webRes.headers.getSetCookie === "function" ? webRes.headers.getSetCookie() : [];
+  if (setCookies.length && typeof res.setHeader === "function") {
+    res.setHeader("set-cookie", setCookies);
+  }
+  if (typeof res.setHeader === "function") {
+    webRes.headers.forEach((v, k) => {
+      if (k.toLowerCase() === "set-cookie" && setCookies.length) return;
+      res.setHeader(k, v);
+    });
+  }
+  if (!webRes.body || typeof res.write !== "function") {
+    res.end(new Uint8Array(await webRes.arrayBuffer()));
+    return;
+  }
+  const reader = webRes.body.getReader();
+  res.on?.("close", () => reader.cancel().catch(() => {}));
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    res.write(value);
+  }
+  res.end();
 }

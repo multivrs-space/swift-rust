@@ -43,24 +43,7 @@ export type {
   LocalFontOptions,
   LocalFontSource,
 } from "@swift-rust/font";
-export {
-  ALL_LOCAL_FONT_PATHS,
-  ALL_LOCAL_FONTS,
-  DX_SLIGHT_PATHS,
-  DxSlight,
-  DxSlightExtBdUltraSlant,
-  DxSlightMediumUltra,
-  LAUSANNE_PATHS,
-  Lausanne,
-  localFont,
-  localFontCss,
-  VARENT_PATHS,
-  VarentGrotesk,
-  VarentGroteskBold,
-  VarentGroteskExtLtIta,
-  ZIMULA_PATHS,
-  Zimula,
-} from "@swift-rust/font";
+export { localFont } from "@swift-rust/font";
 export type { ImageFormat, ImageProps } from "@swift-rust/image";
 export { Image } from "@swift-rust/image";
 export type {

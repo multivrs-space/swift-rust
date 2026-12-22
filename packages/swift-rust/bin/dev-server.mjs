@@ -24,15 +24,39 @@ import {
   toError,
   useStaticConflictDiagnostic,
 } from "./diagnostics.mjs";
+import { diagnoseClientError } from "./client-errors.mjs";
 import {
   isSupportedBunVersion,
   unsupportedBunMessage,
 } from "./runtime/bun-version.mjs";
 import { FRAMEWORK_VERSION } from "./runtime/framework-version.mjs";
+import { serverActionClientPlugin, serverActionTagPlugin, useCachePlugin } from "./module-plugins.mjs";
+import {
+  applyControl,
+  closeDocument,
+  composeTree,
+  isControlFlowError,
+  isNavigation,
+  lateRedirect,
+  lateReplacement,
+  loadingTree,
+  MAX_REWRITES,
+  notFoundTree,
+  pageRenderExports,
+  pickVariant,
+  renderErrorBoundary,
+  renderPage,
+  respondWithLoading,
+  rewriteTarget,
+  rewrittenRequest,
+  runLoaders,
+  streamDocument,
+  wantsLoading,
+} from "./render-core.mjs";
 import { runWithRouteContext } from "./runtime/route-context.mjs";
 import { collectRouteMetadata, hasViewportTag, metadataHead } from "./runtime/metadata.mjs";
 import {
-  finalizeIslandHtml,
+  bootScriptTag,
   injectClientRuntime,
   segmentKey,
   serverIsland,
@@ -45,10 +69,18 @@ import {
   islandId,
   isClientModule,
   publicEnvDefines,
-  resolveLocalSpecifier,
   scanClientModules,
 } from "./client-graph.mjs";
-import { actionExport, invokeApiRoute, parseActionRequest, runServerAction } from "./server-core.mjs";
+import { createGoogleFonts, GOOGLE_FONT_FILES_PREFIX } from "./google-fonts.mjs";
+import {
+  actionExport,
+  buildRouteCtx,
+  invokeApiRoute,
+  nodeToWebRequest,
+  parseActionRequest,
+  runServerAction,
+  sendWebResponseToNode,
+} from "./server-core.mjs";
 import {
   isAbsoluteBuildPath,
   isLocalBuildSpecifier,
@@ -60,31 +92,6 @@ const toPosix = (p) => p.split(sep).join("/");
 if (!isSupportedBunVersion(process.versions?.bun)) {
   process.stderr.write(`${unsupportedBunMessage(process.versions?.bun)}\n`);
   process.exit(1);
-}
-
-// Locate the bundled local fonts. Prefers the installed @swift-rust/font
-// package (so it works when swift-rust is installed from npm), falling back to
-// the monorepo source dir during local development.
-let _localFontDir;
-export function resolveLocalFontDir() {
-  if (_localFontDir) return _localFontDir;
-  const candidates = [];
-  try {
-    const req = createRequire(import.meta.url);
-    const pkg = req.resolve("@swift-rust/font/package.json");
-    candidates.push(join(dirname(pkg), "src", "local"), join(dirname(pkg), "dist", "local"));
-  } catch {}
-  candidates.push(join(import.meta.dirname, "..", "..", "..", "packages", "font", "src", "local"));
-  _localFontDir = candidates.find((d) => existsSync(d)) ?? candidates[candidates.length - 1];
-  return _localFontDir;
-}
-
-function resolveLocalFontPath(pathname) {
-  const fontName = decodeURIComponent(pathname.replace("/_swift-rust/fonts/", ""));
-  const fontDir = resolve(resolveLocalFontDir());
-  const fontPath = resolve(fontDir, fontName);
-  if (!fontName || !fontPath.startsWith(`${fontDir}${sep}`)) return null;
-  return fontPath;
 }
 
 const cwd = process.cwd();
@@ -649,58 +656,12 @@ function resolveApi(dir, segments, idx, params) {
   return null;
 }
 
-function findLayoutsFor(segments, dirChain) {
-  const layouts = [];
-  if (dirChain && dirChain.length > 0) {
-    for (const dir of dirChain) {
-      const file = findFile(dir, "layout");
-      if (file && !layouts.some((l) => l.file === file)) layouts.push({ file, dir });
-    }
-    return layouts;
-  }
-  for (let i = 0; i <= segments.length; i++) {
-    const dir = i === 0 ? APP_DIR : join(APP_DIR, ...segments.slice(0, i));
-    const file = findFile(dir, "layout");
-    if (file) layouts.push({ file, dir });
-  }
-  return layouts;
-}
+const findLayoutsFor = (dirChain) => collectRouteFiles(dirChain?.length ? dirChain : [APP_DIR], "layout");
 
-function findNotFound(segments) {
-  for (let i = segments?.length ?? 0; i >= 0; i--) {
-    const dir = i === 0 ? APP_DIR : join(APP_DIR, ...segments.slice(0, i));
-    const file = findFile(dir, "not-found");
-    if (file) return file;
-  }
-  return findFile(APP_DIR, "not-found");
-}
-
-function findErrorBoundary(segments) {
-  for (let i = segments?.length ?? 0; i >= 0; i--) {
-    const dir = i === 0 ? APP_DIR : join(APP_DIR, ...segments.slice(0, i));
-    const file = findFile(dir, "error");
-    if (file) return file;
-  }
-  return findFile(APP_DIR, "error");
-}
-
-function findLoading(segments) {
-  for (let i = segments?.length ?? 0; i >= 0; i--) {
-    const dir = i === 0 ? APP_DIR : join(APP_DIR, ...segments.slice(0, i));
-    const file = findFile(dir, "loading");
-    if (file) return file;
-  }
-  return findFile(APP_DIR, "loading");
-}
-
-/** Generic: find the nearest `<basename>` file walking the URL segments up. */
-function findRouteFileUp(segments, basename) {
-  for (let i = segments?.length ?? 0; i >= 0; i--) {
-    const dir = i === 0 ? APP_DIR : join(APP_DIR, ...segments.slice(0, i));
-    const file = findFile(dir, basename);
-    if (file) return file;
-  }
-  return findFile(APP_DIR, basename);
+/** The nearest `<basename>` file of a route, from its own folder up. */
+function nearestRouteFile(dirChain, basename) {
+  const files = collectRouteFiles(dirChain?.length ? dirChain : [APP_DIR], basename);
+  return files[files.length - 1]?.file ?? null;
 }
 
 function findRouteSegmentsForDir(dir) {
@@ -731,6 +692,7 @@ let buildGeneration = 1;
 // stay servable to pages that booted from them.
 const discoveredClientModules = new Set();
 const clientFiles = new Map();
+const clientMaps = new Map();
 let clientGraph = null;
 let clientGraphInflight = null;
 let scannedClientModules = null;
@@ -760,7 +722,7 @@ async function ensureClientGraph() {
     build: clientBuildId(),
     dev: true,
     define: publicEnvDefines(),
-    plugins: [makeServerActionClientPlugin()],
+    plugins: [serverActionClientPlugin({ cwd, isActionFile: isUserActionFile })],
   };
   const promise = (async () => {
     let result;
@@ -774,6 +736,8 @@ async function ensureClientGraph() {
       result = await buildClientGraph({ ...options, modules: used });
     }
     for (const [rel, file] of result.files) clientFiles.set(rel, file);
+    for (const [rel, map] of result.maps) clientMaps.set(rel, map);
+    clearIssuesWithPrefix("browser:");
     clientGraph = { key, result };
     clearIssue("island:client-graph");
     return result;
@@ -832,7 +796,7 @@ async function ensureSsrClientGraph() {
         splitting: true,
         sourcemap: "inline",
         naming: { entry: "[dir]/[name].[ext]", chunk: "_chunks/[name]-[hash].[ext]", asset: "_assets/[name]-[hash].[ext]" },
-        plugins: [makeServerActionServerPlugin(), externalizeDepsPlugin],
+        plugins: [serverActionTagPlugin({ cwd, isActionFile: isUserActionFile }), externalizeDepsPlugin],
       });
       if (!result.success) throw normalizeBuildError(null, result.logs, cwd);
       for (const file of modules) {
@@ -893,155 +857,12 @@ const externalizeDepsPlugin = {
   },
 };
 
-// Which exported names of a 'use cache' module are *async functions* (the only
-// ones safe to wrap with cache(), since cache() always returns a Promise). We
-// pass everything else through untouched.
-function detectAsyncExports(src) {
-  const code = src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/[^\n]*/g, "$1");
-  const asyncNamed = new Set();
-  const allNamed = new Set();
-  let defaultAsync = false;
-  let hasDefault = false;
-  if (/\bexport\s+default\b/.test(code)) {
-    hasDefault = true;
-    if (/\bexport\s+default\s+async\b/.test(code)) defaultAsync = true;
-  }
-  for (const m of code.matchAll(/\bexport\s+(async\s+)?function\s+([A-Za-z_$][\w$]*)/g)) {
-    allNamed.add(m[2]);
-    if (m[1]) asyncNamed.add(m[2]);
-  }
-  for (const m of code.matchAll(/\bexport\s+const\s+([A-Za-z_$][\w$]*)\s*=\s*(async\b)?/g)) {
-    allNamed.add(m[1]);
-    if (m[2]) asyncNamed.add(m[1]);
-  }
-  for (const m of code.matchAll(/\bexport\s*\{([^}]*)\}/g)) {
-    for (const part of m[1].split(",")) {
-      const name = part.trim().split(/\s+as\s+/).pop()?.trim();
-      if (name && name !== "default") allNamed.add(name);
-    }
-  }
-  return { asyncNamed: [...asyncNamed], allNamed: [...allNamed], defaultAsync, hasDefault };
-}
-
-// Source of a wrapper module that memoizes a 'use cache' module's async exports.
-function cacheWrapperSource(abs, temps) {
-  const src = readFileSync(abs, "utf8");
-  const { asyncNamed, allNamed, defaultAsync, hasDefault } = detectAsyncExports(src);
-  const rawName = `.__sr_raw_${process.pid}_${Math.random().toString(36).slice(2)}__${basename(abs)}`;
-  const rawPath = join(dirname(abs), rawName);
-  writeFileSync(rawPath, src);
-  temps.push(rawPath);
-  const tag = toPosix(relative(cwd, abs));
-  let out = `import { cache as __cache } from "swift-rust/cache";
-import * as __real from ${JSON.stringify(rawPath)};
-const __opts = { tags: ${JSON.stringify([tag])} };
-`;
-  if (hasDefault) {
-    out += defaultAsync
-      ? `export default __cache(__real.default, __opts);\n`
-      : `export default __real.default;\n`;
-  }
-  for (const n of allNamed) {
-    out += asyncNamed.includes(n)
-      ? `export const ${n} = __cache(__real[${JSON.stringify(n)}], __opts);\n`
-      : `export const ${n} = __real[${JSON.stringify(n)}];\n`;
-  }
-  return out;
-}
-
-// Bun plugin: auto-memoize modules that declare a leading 'use cache' directive.
-// Built per-build so each build owns its temp-file list.
-function makeUseCachePlugin(temps) {
-  return {
-    name: "sr-use-cache",
-    setup(build) {
-      build.onResolve({ filter: /.*/ }, (args) => {
-        const p = args.path;
-        if (!isLocalBuildSpecifier(p)) return undefined;
-        // Our own raw temp copy: resolve it explicitly into the file namespace.
-        // (Deferring to Bun's default resolver fails from a virtual namespace.)
-        if (/\.__sr_raw_/.test(p)) return { path: p, namespace: "file" };
-        if (args.importer && hasUseDirective(args.importer, "cache")) return undefined;
-        const abs = resolveLocalSpecifier(p, args.importer, cwd);
-        if (!abs || !hasUseDirective(abs, "cache")) return undefined;
-        return { path: abs, namespace: "sr-cache" };
-      });
-      build.onLoad({ filter: /.*/, namespace: "sr-cache" }, (args) => ({
-        contents: cacheWrapperSource(args.path, temps),
-        loader: "js",
-        resolveDir: dirname(args.path),
-      }));
-    },
-  };
-}
-
 function isUserActionFile(filePath) {
   const rel = relative(cwd, filePath);
   if (!rel || rel.startsWith("..") || rel.includes("node_modules") || rel.startsWith(`packages${sep}`)) {
     return false;
   }
   return hasServerDirective(filePath) || /(?:^|[\\/])actions?\.(ts|js|mjs|tsx)$/.test(filePath);
-}
-
-function makeServerActionClientPlugin() {
-  return {
-    name: "sr-server-action-client",
-    setup(build) {
-      build.onLoad({ filter: /\.(ts|js|mjs|tsx|jsx)$/ }, (args) => {
-        try {
-          if (!isUserActionFile(args.path)) return undefined;
-          const src = readFileSync(args.path, "utf8");
-          if (/<[a-zA-Z_][\w.-]*(\s|>|\/)|React\.createElement\s*\(|_jsx(?:s|DEV)?\s*\(/.test(src)) return undefined;
-          const rel = toPosix(relative(cwd, args.path));
-          const exports = [];
-          for (const m of src.matchAll(/export\s+(?:async\s+)?function\s+([a-zA-Z0-9_$]+)/g)) {
-            exports.push(m[1]);
-          }
-          for (const m of src.matchAll(/export\s+(?:const|let|var)\s+([a-zA-Z0-9_$]+)/g)) {
-            exports.push(m[1]);
-          }
-          let code = `import { createServerAction } from "swift-rust/action";\n`;
-          for (const exp of exports) {
-            code += `export const ${exp} = createServerAction(${JSON.stringify(`${rel}#${exp}`)});\n`;
-          }
-          return { contents: code, loader: "js" };
-        } catch {
-          return undefined;
-        }
-      });
-    },
-  };
-}
-
-function makeServerActionServerPlugin() {
-  return {
-    name: "sr-server-action-server",
-    setup(build) {
-      build.onLoad({ filter: /\.(ts|js|mjs|tsx|jsx)$/ }, (args) => {
-        try {
-          if (!isUserActionFile(args.path)) return undefined;
-          const src = readFileSync(args.path, "utf8");
-          if (/<[a-zA-Z_][\w.-]*(\s|>|\/)|React\.createElement\s*\(|_jsx(?:s|DEV)?\s*\(/.test(src)) return undefined;
-          const rel = toPosix(relative(cwd, args.path));
-          const exports = [];
-          for (const m of src.matchAll(/export\s+(?:async\s+)?function\s+([a-zA-Z0-9_$]+)/g)) {
-            exports.push(m[1]);
-          }
-          for (const m of src.matchAll(/export\s+(?:const|let|var)\s+([a-zA-Z0-9_$]+)/g)) {
-            exports.push(m[1]);
-          }
-          let code = src + "\n";
-          for (const exp of exports) {
-            code += `try { if (typeof ${exp} === "function") { ${exp}.$$actionId = ${JSON.stringify(`${rel}#${exp}`)}; } } catch (e) {}\n`;
-          }
-          const ext = extname(args.path).slice(1);
-          return { contents: code, loader: ext === "ts" || ext === "tsx" ? ext : "js" };
-        } catch {
-          return undefined;
-        }
-      });
-    },
-  };
 }
 
 // In-flight build dedup: concurrent requests for the same entry (every open tab
@@ -1098,9 +919,9 @@ async function buildSsrModule(filePath, gen) {
         target: "bun",
         sourcemap: "inline",
         plugins: [
-          makeUseCachePlugin(temps),
+          useCachePlugin({ cwd, temps }),
           islandBoundaryPlugin({ cwd, onIsland: noteClientModule, skip: new Set([filePath]), externalizeBare: true, sharedModule }),
-          makeServerActionServerPlugin(),
+          serverActionTagPlugin({ cwd, isActionFile: isUserActionFile }),
           externalizeDepsPlugin,
         ],
       });
@@ -1194,10 +1015,10 @@ async function compileRoute(urlPath, req) {
     compileTimings.set(urlPath, performance.now() - start);
     return { ok: false, reason: "not_found", pageFile: null, layoutFile: null, params: {}, segments };
   }
-  const layouts = findLayoutsFor(segments, route.dirChain);
-  const notFoundFile = findNotFound(segments);
-  const errorFile = findErrorBoundary(segments);
-  const loadingFile = findLoading(segments);
+  const layouts = findLayoutsFor(route.dirChain);
+  const notFoundFile = nearestRouteFile(route.dirChain, "not-found");
+  const errorFile = nearestRouteFile(route.dirChain, "error");
+  const loadingFile = nearestRouteFile(route.dirChain, "loading");
 
   if (lastCompiledAt.has(urlPath) && Date.now() - (lastCompiledAt.get(urlPath) || 0) < 100) {
     return { ok: true, pageFile: route.file, layoutFiles: layouts.map((l) => l.file), notFoundFile, errorFile, loadingFile, params: route.params, segments, cached: true };
@@ -1357,17 +1178,29 @@ async function processCss(css) {
   }
 }
 
-let globalsCssCache = { file: null, mtime: 0, css: "" };
+// `@import "./x.css"` is relative to the stylesheet. A path that only exists from the app root is left alone.
+function resolveLocalCssImports(css, file) {
+  const imports = [];
+  const resolved = css.replace(/(@import\s+)(["'])(\.{1,2}\/[^"']+)\2/g, (rule, start, quote, path) => {
+    const target = resolve(dirname(file), path);
+    if (!existsSync(target)) return rule;
+    imports.push(target);
+    return `${start}${quote}${target.replaceAll("\\", "/")}${quote}`;
+  });
+  return { css: resolved, imports };
+}
+
+let globalsCssCache = { file: null, version: "", css: "" };
 async function getProcessedGlobalsCss() {
   const file = findAppGlobalsCss();
   if (!file) return "";
-  const stat = statSync(file);
-  if (globalsCssCache.file === file && globalsCssCache.mtime === stat.mtimeMs) {
+  const { css, imports } = resolveLocalCssImports(readFileSync(file, "utf8"), file);
+  const version = [file, ...imports].map((path) => statSync(path).mtimeMs).join();
+  if (globalsCssCache.file === file && globalsCssCache.version === version) {
     return globalsCssCache.css;
   }
-  const raw = readFileSync(file, "utf8");
-  const processed = await processCss(raw);
-  globalsCssCache = { file, mtime: stat.mtimeMs, css: processed };
+  const processed = await processCss(css);
+  globalsCssCache = { file, version, css: processed };
   return processed;
 }
 
@@ -1421,21 +1254,53 @@ async function scanFontsFromLayouts() {
   }
 }
 
-function buildGoogleFontsLinkTag() {
-  const registered = globalThis.__SR_GOOGLE_FONTS__ instanceof Set ? globalThis.__SR_GOOGLE_FONTS__ : null;
-  const all = registered ? new Set([...GOOGLE_FONT_FAMILIES, ...registered]) : GOOGLE_FONT_FAMILIES;
-  if (all.size === 0) return "";
-  const stylesheets = Array.from(all)
-    .map((family) => {
-      const encodedFamily = encodeGoogleFontFamily(family);
+const googleFonts = createGoogleFonts({
+  cacheDir: existsSync(join(cwd, "node_modules"))
+    ? join(cwd, "node_modules", ".cache", "swift-rust", "fonts")
+    : join(cwd, ".swift-rust", "cache", "fonts"),
+});
+const googleFontWarnings = new Set();
+
+async function buildGoogleFontsTags() {
+  const registered = globalThis.__SR_GOOGLE_FONTS__ instanceof Set ? globalThis.__SR_GOOGLE_FONTS__ : [];
+  const options = globalThis.__SR_GOOGLE_FONT_OPTIONS__;
+  const families = [...new Set([...GOOGLE_FONT_FAMILIES, ...registered])];
+  const tags = await Promise.all(
+    families.map(async (family) => {
       const key = normalizeGoogleFontClass(family);
-      return `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${encodedFamily}&display=swap" data-swift-rust-google-font="${key}" />`;
-    })
-    .join("\n");
-  return `<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-${stylesheets}
-<style data-swift-rust-google-fonts>${escapeForStyleTag(googleFontClassRules(all))}</style>`;
+      const rules = googleFontClassRules([family]);
+      try {
+        const { css, preload } = await googleFonts.loadFamily(family, options?.get(family));
+        const links = preload.map(
+          (href) => `<link rel="preload" href="${href}" as="font" type="font/woff2" crossorigin data-swift-rust-google-font="${key}" />`,
+        );
+        return [...links, `<style data-swift-rust-google-font="${key}">${escapeForStyleTag(`${css}\n${rules}`)}</style>`].join("\n");
+      } catch (err) {
+        if (!googleFontWarnings.has(family)) {
+          googleFontWarnings.add(family);
+          logLine([` ${paint("yellow", "!")} Could not download ${paint("cyan", family)}: ${err.message}. Linking it from Google Fonts instead.`], 1);
+        }
+        return `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${encodeGoogleFontFamily(family)}&display=swap" data-swift-rust-google-font="${key}" />
+<style data-swift-rust-google-font="${key}">${escapeForStyleTag(rules)}</style>`;
+      }
+    }),
+  );
+  return tags.join("\n");
+}
+
+// Font files for the pages rendered so far, and the list `swift-rust build` copies.
+async function googleFontResponse(pathname) {
+  const name = decodeURIComponent(pathname.slice(GOOGLE_FONT_FILES_PREFIX.length));
+  if (name === "manifest.json") return { type: "application/json", body: JSON.stringify(googleFonts.fileNames()) };
+  try {
+    const body = await googleFonts.readFont(name);
+    if (!body) return null;
+    const type = { woff2: "font/woff2", woff: "font/woff", ttf: "font/ttf", otf: "font/otf" }[name.split(".").pop()];
+    return { type: type ?? "application/octet-stream", body, immutable: true };
+  } catch (err) {
+    logLine([` ${paint("yellow", "!")} ${err.message}`], 1);
+    return null;
+  }
 }
 
 function buildLocalFontsStyleTag() {
@@ -1489,7 +1354,6 @@ async function resolveMetadata(layoutFiles, pageFile, props, override) {
 
 let _appReactPromise = null;
 let _appReactDomEdgePromise = null;
-let _appReactDomServerPromise = null;
 
 function getAppRequire() {
   try {
@@ -1555,93 +1419,15 @@ async function loadAppReactDomEdge() {
   return _appReactDomEdgePromise;
 }
 
-async function loadAppReactDomServer() {
-  if (!_appReactDomServerPromise) {
-    _appReactDomServerPromise = (async () => {
-      const req = getAppRequire();
-      try {
-        return req("react-dom/server");
-      } catch (err) {
-        if (String(err?.message || "").includes("Expected CommonJS module")) {
-          const pkgJson = req.resolve("react-dom/package.json");
-          const reactDomDir = dirname(pkgJson);
-          const legacyProd = join(
-            reactDomDir,
-            "cjs",
-            "react-dom-server-legacy.browser.production.js",
-          );
-          return evalCjsWithFunctionWrapper(legacyProd);
-        }
-        return import("react-dom/server");
-      }
-    })();
-  }
-  return _appReactDomServerPromise;
+const RENDER_TIMEOUT_MS = 60_000;
+
+async function renderRouteTree(tree, options = {}) {
+  const [React, edge] = await Promise.all([loadAppReact(), loadAppReactDomEdge()]);
+  return renderPage({ React, edge, tree, timeoutMs: RENDER_TIMEOUT_MS, ...options });
 }
 
 async function renderToStringCompat(tree) {
-  return finalizeIslandHtml(await renderToStringRaw(tree));
-}
-
-function isControlFlowError(err) {
-  const digest = err?.digest ? String(err.digest) : "";
-  return (
-    digest === "NOT_FOUND" ||
-    digest.startsWith("REDIRECT") ||
-    digest === "FORBIDDEN" ||
-    digest === "UNAUTHORIZED" ||
-    err?.name === "NotFoundError" ||
-    err?.name === "RedirectError" ||
-    err?.name === "ForbiddenError" ||
-    err?.name === "UnauthorizedError"
-  );
-}
-
-async function renderToStringRaw(tree) {
-  try {
-    const edge = await loadAppReactDomEdge();
-    if (typeof edge.renderToReadableStream === "function") {
-      // notFound() / redirect() thrown inside a Suspense boundary (every
-      // island is one) would otherwise become client rendering with a 200.
-      let control = null;
-      const stream = await edge.renderToReadableStream(tree, {
-        signal: AbortSignal.timeout(10000),
-        onError(error) {
-          if (isControlFlowError(error)) control ??= error;
-          else console.error(error);
-        },
-        // The whole document is sent at once, so keep finished Suspense
-        // content in place: React otherwise moves large boundaries to hidden
-        // nodes and scripts that rearrange the DOM after the client runtime
-        // has read it.
-        progressiveChunkSize: Number.MAX_SAFE_INTEGER,
-      });
-      if (stream.allReady) await stream.allReady;
-      if (control) {
-        stream.cancel().catch(() => {});
-        throw control;
-      }
-      const reader = stream.getReader();
-      let html = "";
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        html += new TextDecoder().decode(value);
-      }
-      return html;
-    }
-  } catch (err) {
-    if (isControlFlowError(err)) throw err;
-    try {
-      const { renderToString } = await loadAppReactDomServer();
-      return renderToString(tree);
-    } catch (innerErr) {
-      if (isControlFlowError(innerErr)) throw innerErr;
-      throw err;
-    }
-  }
-  const { renderToString } = await loadAppReactDomServer();
-  return renderToString(tree);
+  return (await renderRouteTree(tree)).html;
 }
 
 // ── Client islands: page-level "use client" hydration ──────────────────────
@@ -1816,65 +1602,6 @@ function routerRuntime() {
   return routerRuntimePromise;
 }
 
-function parseCookieHeader(header) {
-  const map = new Map();
-  for (const part of (header || "").split(";")) {
-    const i = part.indexOf("=");
-    if (i < 0) continue;
-    const k = part.slice(0, i).trim();
-    if (k) map.set(k, decodeURIComponent(part.slice(i + 1).trim()));
-  }
-  return map;
-}
-function serializeCookie(name, value, opts = {}) {
-  let s = `${name}=${encodeURIComponent(value)}`;
-  if (opts.maxAge != null) s += `; Max-Age=${opts.maxAge}`;
-  if (opts.path) s += `; Path=${opts.path}`;
-  else s += "; Path=/";
-  if (opts.domain) s += `; Domain=${opts.domain}`;
-  if (opts.httpOnly) s += "; HttpOnly";
-  if (opts.secure) s += "; Secure";
-  if (opts.sameSite) s += `; SameSite=${opts.sameSite[0].toUpperCase()}${opts.sameSite.slice(1)}`;
-  return s;
-}
-
-function buildRouteCtx(req, url, params, searchParams) {
-  const cookieMap = parseCookieHeader(req?.headers?.get?.("cookie") || "");
-  const setCookies = [];
-  const cookies = {
-    get: (n) => cookieMap.get(n),
-    set: (n, v, o) => { cookieMap.set(n, v); setCookies.push(serializeCookie(n, v, o)); },
-    delete: (n, o) => { cookieMap.delete(n); setCookies.push(serializeCookie(n, "", { ...o, maxAge: 0 })); },
-    all: () => cookieMap,
-  };
-  const localsMap = new Map();
-  return {
-    url,
-    method: req?.method || "GET",
-    headers: req?.headers || new Headers(),
-    cookies,
-    params,
-    searchParams,
-    runtime: "bun",
-    locals: { get: (k) => localsMap.get(k), set: (k, v) => localsMap.set(k, v) },
-    request: req,
-    __setCookies: setCookies,
-  };
-}
-
-// Turn a returned RouteControl object into a thrown control the catch handles.
-function applyControl(c) {
-  if (!c || typeof c !== "object" || !c.kind) return;
-  if (c.kind === "next") return;
-  const e = new Error(`route control: ${c.kind}`);
-  if (c.kind === "redirect") e.digest = `REDIRECT;${c.status || 307};${c.to}`;
-  else if (c.kind === "rewrite") e.digest = `REWRITE;${c.to}`;
-  else if (c.kind === "notFound") e.digest = "NOT_FOUND";
-  else if (c.kind === "response") e.__response = c.response;
-  else if (c.kind === "error") { throw c.error ?? new Error("route error"); }
-  throw e;
-}
-
 // swift-rust.config.json (read once) — provides the project default runtime.
 let _globalConfig;
 function loadGlobalConfig() {
@@ -1925,6 +1652,13 @@ async function readMergedConfig(chain, route) {
     const mod = await loadModuleFresh(file);
     const c = mod.config ?? mod.default;
     if (c && typeof c === "object") config = { ...config, ...c, headers: { ...config.headers, ...c.headers } };
+  }
+  config.pageHeaders = config.headers || {};
+  const pageExports = route?.file ? pageRenderExports(await loadModuleFresh(route.file)) : {};
+  config.revalidate ??= pageExports.revalidate;
+  if (!route?.file || !hasUseDirective(route.file, "static")) {
+    // A page to be made again after a while can't be a file from the build.
+    config.dynamic ??= pageExports.dynamic ?? (config.revalidate > 0 ? true : undefined);
   }
   // edge.ts / worker.ts force a runtime (file-based, like a directive).
   const edge = await collectFirst(chain, "edge");
@@ -1981,7 +1715,7 @@ async function readMergedConfig(chain, route) {
   return config;
 }
 
-async function runRoutePipeline(route, ctx) {
+async function runRoutePipeline(route, ctx, { ran = new Set(), onGuarded } = {}) {
   const chain = route.dirChain || [];
 
   // proxy.ts — phase 1, outer → inner. Cheap, data-free interception
@@ -1996,12 +1730,15 @@ async function runRoutePipeline(route, ctx) {
   }
   proxyFiles.push(...collectRouteFiles(chain, "proxy"));
   for (const { file } of proxyFiles) {
+    // After a rewrite, proxies that already ran for this request are skipped.
+    if (ran.has(file)) continue;
     const mod = await loadModuleFresh(file);
     const fn = mod.default ?? mod.proxy;
     if (typeof fn === "function") {
       const matcher = mod.matcher;
       const matched = !matcher || matchesMatcher(ctx.url.pathname, matcher);
       if (matched) {
+        ran.add(file);
         try {
           applyControl(await fn(ctx));
         } catch (e) {
@@ -2018,7 +1755,10 @@ async function runRoutePipeline(route, ctx) {
     const fn = mod.default ?? mod.middleware;
     if (typeof fn === "function") {
       const matcher = mod.matcher;
-      if (!matcher || matchesMatcher(ctx.url.pathname, matcher)) applyControl(await fn(ctx));
+      if (!ran.has(file) && (!matcher || matchesMatcher(ctx.url.pathname, matcher))) {
+        ran.add(file);
+        applyControl(await fn(ctx));
+      }
     }
   }
 
@@ -2077,6 +1817,8 @@ async function runRoutePipeline(route, ctx) {
     }
   }
 
+  onGuarded?.();
+
   let actionData;
   // action.ts on mutating requests (leaf only)
   if (ctx.method !== "GET" && ctx.method !== "HEAD") {
@@ -2104,23 +1846,23 @@ async function runRoutePipeline(route, ctx) {
 
   // loader.ts — run in parallel along the chain
   const loaders = collectRouteFiles(chain, "loader");
-  const loaded = await Promise.all(
-    loaders.map(async ({ file, dir }) => {
+  const loaded = await runLoaders(
+    loaders.map(({ file }) => async (loaderCtx) => {
       const mod = await loadModuleFresh(file);
       const fn = mod.default ?? mod.loader;
-      if (typeof fn !== "function") return [dir, undefined];
-      const lctx = Object.assign({}, ctx, { parent: () => undefined });
+      if (typeof fn !== "function") return undefined;
       try {
-        return [dir, await fn(lctx)];
+        return await fn(loaderCtx);
       } catch (e) {
         if (e?.digest || e?.__response) throw e;
         throw new RoutingFileError("loader", file, e);
       }
     }),
+    ctx,
   );
   const loadersMap = {};
-  for (const [dir, data] of loaded) loadersMap[relative(cwd, dir)] = data;
-  const loaderData = loaded.length ? loaded[loaded.length - 1][1] : undefined;
+  for (const [i, data] of loaded.entries()) loadersMap[relative(cwd, loaders[i].dir)] = data;
+  const loaderData = loaded.length ? loaded[loaded.length - 1] : undefined;
 
   // state.ts — server-side state to hydrate a client store.
   let serverState;
@@ -2322,7 +2064,73 @@ function routeFileElement(React, file, mod, Comp, props) {
   return serverIsland(React, Comp, islandId(file, cwd), exportName, props);
 }
 
-async function renderRoute(urlPath, req) {
+// The folders of a route as render-core segments (outer to inner), with their
+// modules loaded and parallel routes resolved.
+async function buildRouteSegments(React, { dirChain, params, url, req, segments = [], activeIntercept = null }) {
+  const chain = dirChain?.length ? dirChain : [APP_DIR];
+  const part = async (dir, basename, ...names) => {
+    const file = findFile(dir, basename);
+    if (!file) return null;
+    const mod = await loadModuleFresh(file);
+    const Comp = [mod.default, ...names.map((name) => mod[name])].find((value) => value != null);
+    return Comp ? { file, mod, Comp, element: (props) => routeFileElement(React, file, mod, Comp, props) } : null;
+  };
+  return Promise.all(
+    chain.map(async (dir, i) => {
+      const rel = segmentDirOf(dir);
+      const [layout, template, loading, error, recovery, notFound] = await Promise.all([
+        part(dir, "layout", "Layout", "layout"),
+        part(dir, "template", "Template", "template"),
+        part(dir, "loading", "Loading"),
+        part(dir, "error", "ErrorBoundary", "error"),
+        part(dir, "error-recovery", "ErrorRecovery"),
+        part(dir, "not-found", "NotFound", "notFound"),
+      ]);
+      const out = { dir: rel, params };
+      if (layout) {
+        const slots = await resolveParallelSlots(dir, segments.slice(i), req, activeIntercept);
+        out.layout = (child) => serverSegment(React, segmentKey(rel, params), layout.element({ ...slots, children: child }));
+      }
+      if (template) {
+        out.template = (child) => serverSegment(React, segmentKey(rel, params, `template:${url.pathname}`), template.element({ children: child }));
+      }
+      if (loading) out.loading = () => loading.element({});
+      if (error) {
+        out.error = ({ error: shown, reset }) => error.element({ error: shown, reset });
+        if (isClientModule(error.file)) {
+          noteClientModule(error.file);
+          out.errorIsland = {
+            i: islandId(error.file, cwd),
+            x: Object.keys(error.mod).find((k) => error.mod[k] === error.Comp) || "default",
+          };
+        }
+      }
+      if (recovery) out.recovery = (props) => recovery.element(props);
+      if (notFound) out.notFound = () => notFound.element({});
+      return out;
+    }),
+  );
+}
+
+// shell.tsx — root-only. Lets the app own the outer document (<html>, <body>,
+// providers); head assets and scripts are added to what it renders.
+async function loadShell() {
+  const file = findFile(APP_DIR, "shell");
+  if (!file) return null;
+  const mod = await loadModuleFresh(file);
+  return mod.default ?? mod.Shell ?? mod.shell ?? null;
+}
+
+const IS_BUILD = process.env.SWIFT_RUST_BUILD === "1";
+
+async function reportRequestError(err, req, routePath) {
+  if (typeof instrumentationMod?.onRequestError !== "function") return;
+  try {
+    await instrumentationMod.onRequestError(err, req, { routerKind: "App Router", routePath });
+  } catch {}
+}
+
+async function renderRoute(urlPath, req, { state = null, started = null, streaming = false } = {}) {
   const segments = urlToRouteSegments(urlPath);
   const isSoftNav = Boolean(req && (req.headers?.get?.("x-swift-rust-nav") === "1" || req.headers?.get?.("x-swift-rust-from")));
   let activeIntercept = null;
@@ -2355,10 +2163,9 @@ async function renderRoute(urlPath, req) {
   if (!route) {
     return await renderNotFound(segments);
   }
-  const layouts = findLayoutsFor(segments, route.dirChain);
-  const notFoundFile = findNotFound(segments);
-  const errorFile = findErrorBoundary(segments);
-  const loadingFile = findLoading(segments);
+  const dirChain = route.dirChain?.length ? route.dirChain : [APP_DIR];
+  const layoutFiles = findLayoutsFor(dirChain).map((l) => l.file);
+  const errorFile = nearestRouteFile(dirChain, "error");
 
   // Reset per-render Google font registry so each page only requests the
   // families it actually uses (factories re-register during render).
@@ -2367,19 +2174,63 @@ async function renderRoute(urlPath, req) {
     globalThis.__SR_LOCAL_FONT_CSS__ = new Set();
   }
 
+  const url = req ? new URL(req.url) : new URL(urlPath, "http://localhost");
+  const searchParams = Object.fromEntries(url.searchParams.entries());
+  const ctx = buildRouteCtx(req, url, { ...route.params }, searchParams);
+  if (state?.locals) ctx.locals = state.locals;
+  if (state?.cookies) {
+    ctx.cookies = state.cookies;
+    ctx.__setCookies = state.setCookies;
+  }
+  const ran = state?.ran ?? new Set();
+  const params = ctx.params;
+  const base = { params, segments, dirChain, layoutFiles, errorFile, pageFile: route.file, setCookies: ctx.__setCookies };
+  const rt = await routerRuntime();
+  let React;
+  let Shell = null;
+  let routeSegments = [];
+  const inShell = (tree) => (Shell ? React.createElement(Shell, null, tree) : tree);
+
+  const notFoundResult = async () => {
+    const found = notFoundTree(React, routeSegments);
+    if (!found) return { ...base, status: 404, html: null, error: null };
+    const html = await renderToStringCompat(inShell(found.tree));
+    const metadata = await resolveMetadata(layoutFiles, null, { params, searchParams }, { robots: "noindex" });
+    return { ...base, status: 404, html, metadata, error: null, fullDocument: Boolean(Shell) };
+  };
+  const errorResult = async (error) => {
+    await reportRequestError(error, req, urlPath);
+    const failed = { ...base, status: 500, html: null, error };
+    // While building, the error itself matters more than how it looks.
+    if (IS_BUILD || !React) return failed;
+    const rendered = await renderErrorBoundary(React, routeSegments, error, { expose: true, render: (tree) => renderToStringCompat(inShell(tree)) });
+    if (rendered) return { ...failed, html: rendered.html, metadata: await resolveMetadata(layoutFiles, null, { params, searchParams }), fullDocument: Boolean(Shell) };
+    // global-error.tsx is for visitors: here the error overlay says more.
+    return failed;
+  };
+
   try {
-    const React = await loadAppReact();
-    const url = req ? new URL(req.url) : new URL(urlPath, "http://localhost");
-    const searchParams = Object.fromEntries(url.searchParams.entries());
-    const ctx = buildRouteCtx(req, url, { ...route.params }, searchParams);
+    React = await loadAppReact();
+    Shell = await loadShell();
+    routeSegments = await buildRouteSegments(React, { dirChain, params, url, req, segments, activeIntercept });
 
     // Run the RFC 0001 pipeline (config/schema/guard/loader/action).
-    const pipeline = await runRoutePipeline(route, ctx);
-    route.params = ctx.params; // validated/branded params flow to the page
+    const pipeline = await runRoutePipeline(route, ctx, {
+      ran,
+      onGuarded: () =>
+        started?.({
+          loading: async () => {
+            const tree = loadingTree(React, routeSegments);
+            if (!tree) return null;
+            const html = await renderToStringCompat(inShell(tree));
+            return { ...base, html, metadata: await resolveMetadata(layoutFiles, null, { params, searchParams }), fullDocument: Boolean(Shell) };
+          },
+        }),
+    });
+    route.params = params;
 
-    const runtime = await routerRuntime();
-    if (runtime?.__setRouteContext) {
-      runtime.__setRouteContext({
+    if (rt?.__setRouteContext) {
+      rt.__setRouteContext({
         request: ctx,
         loaderData: pipeline.loaderData,
         actionData: pipeline.actionData,
@@ -2387,38 +2238,16 @@ async function renderRoute(urlPath, req) {
       });
     }
 
-    // variant.tsx — pick an A/B variant component (bucket from middleware/
-    // cookie/assign), else fall back to page.tsx.
-    let Page;
-    const leafDir = (route.dirChain || [])[(route.dirChain || []).length - 1];
-    const variantFile = leafDir && findFile(leafDir, "variant");
-    if (variantFile) {
-      const vmod = await loadModuleFresh(variantFile);
-      if (vmod.variants && typeof vmod.variants === "object") {
-        const bucket =
-          (typeof vmod.assign === "function" ? vmod.assign(ctx) : null) ||
-          ctx.locals.get("bucket") ||
-          ctx.cookies.get("bucket") ||
-          Object.keys(vmod.variants)[0];
-        const loader = vmod.variants[bucket];
-        if (typeof loader === "function") {
-          const m = await loader();
-          Page = m.default ?? m;
-        }
-      }
-    }
-    let pageMod = null;
-    if (!Page) {
-      pageMod = await loadModuleFresh(route.file);
-      Page = pageMod.default ?? pageMod.Page ?? pageMod.page;
-    } else {
-      try { pageMod = await loadModuleFresh(route.file); } catch {}
-    }
+    // variant.tsx picks the component for this visitor in place of page.tsx.
+    const variantFile = findFile(dirChain[dirChain.length - 1], "variant");
+    const Variant = variantFile ? await pickVariant(await loadModuleFresh(variantFile), ctx) : null;
+    const pageMod = await loadModuleFresh(route.file);
+    const Page = Variant ?? pageMod.default ?? pageMod.Page ?? pageMod.page;
     if (!Page) {
       return { status: 500, html: null, error: toError(missingDefaultExportDiagnostic(route.file, cwd)), pageFile: route.file, segments };
     }
 
-    const paramsProxy = new Proxy(route.params || {}, {
+    const paramsProxy = new Proxy(params, {
       get: (t, k) => (k in t ? t[k] : dynamicParams.get(String(k))),
     });
 
@@ -2428,157 +2257,101 @@ async function renderRoute(urlPath, req) {
       // a 'use client' page can't run on the server in this SSR+islands model.
       assertNoServerComponentInClientPage(route.file);
     }
-    const routeParams = route.params || {};
-    const dirChain = route.dirChain && route.dirChain.length ? route.dirChain : [APP_DIR];
-    const routeElement = (file, mod, Comp, props) => routeFileElement(React, file, mod, Comp, props);
     // A variant.tsx component isn't the page module's export; it renders on the server.
-    const pageFromModule = Boolean(pageMod) && Object.values(pageMod).includes(Page);
-    let tree = clientPage && pageFromModule
-      ? routeElement(route.file, pageMod, Page, { params: routeParams, searchParams })
+    const page = clientPage && !Variant
+      ? routeFileElement(React, route.file, pageMod, Page, { params, searchParams })
       : React.createElement(Page, { params: paramsProxy, searchParams });
     // Segment markers let the browser keep layouts mounted across navigation:
     // the page remounts when its params change, a layout when its own do.
-    tree = serverSegment(React, segmentKey(segmentDirOf(dirChain[dirChain.length - 1]), routeParams, "page"), tree);
-    // Wrap the page with each segment's template then layout, innermost dir
-    // first, so the nesting is layout > template > children (Next.js order).
-    // template.tsx re-mounts on navigation; on the server it just wraps.
-    for (let i = dirChain.length - 1; i >= 0; i--) {
-      const dir = dirChain[i];
-      const templateFile = findFile(dir, "template");
-      if (templateFile) {
-        const tmod = await loadModuleFresh(templateFile);
-        const Template = tmod.default ?? tmod.Template ?? tmod.template;
-        if (Template) {
-          tree = serverSegment(
-            React,
-            segmentKey(segmentDirOf(dir), routeParams, `template:${url.pathname}`),
-            routeElement(templateFile, tmod, Template, { children: tree }),
-          );
+    const tree = composeTree(
+      React,
+      routeSegments,
+      serverSegment(React, segmentKey(segmentDirOf(dirChain[dirChain.length - 1]), params, "page"), page),
+    );
+    const { html, rest } = await renderRouteTree(inShell(tree), {
+      streaming: streaming && !cacheControlFromPlan(pipeline.revalidatePlan),
+      onLate: async (err) => {
+        const digest = String(err?.digest || "");
+        if (digest.startsWith("REDIRECT;")) return lateRedirect(new URL(digest.split(";").slice(2).join(";"), url).toString());
+        if (digest === "NOT_FOUND" || err?.name === "NotFoundError") {
+          const missing = await notFoundResult();
+          return lateReplacement(missing.html ? await resultDocument(missing) : overlayFrame(notFoundOverlay(urlPath)));
         }
-      }
-      const layoutFile = findFile(dir, "layout");
-      if (layoutFile) {
-        const layoutMod = await loadModuleFresh(layoutFile);
-        const Layout = layoutMod.default ?? layoutMod.Layout ?? layoutMod.layout;
-        if (Layout) {
-          // Parallel routes: @slot subdirs of this layout become named props.
-          const slotProps = await resolveParallelSlots(dir, segments.slice(i), req, activeIntercept);
-          tree = serverSegment(
-            React,
-            segmentKey(segmentDirOf(dir), routeParams),
-            routeElement(layoutFile, layoutMod, Layout, { ...slotProps, children: tree }),
-          );
-        }
-      }
-    }
-    // shell.tsx — root-only. Lets the app own the outer document
-    // (<html>/<body>/providers); the framework injects head assets + body
-    // scripts into what it renders (see the fullDocument branch in handleFetch).
-    let fullDocument = false;
-    const shellFile = findFile(APP_DIR, "shell");
-    if (shellFile) {
-      try {
-        const sm = await loadModuleFresh(shellFile);
-        const Shell = sm.default ?? sm.Shell ?? sm.shell;
-        if (Shell) {
-          tree = React.createElement(Shell, null, tree);
-          fullDocument = true;
-        }
-      } catch {}
-    }
-    const html = await renderToStringCompat(tree);
-    if (runtime?.__setRouteContext) runtime.__setRouteContext(null);
-    const metadata = await resolveMetadata(layouts.map((l) => l.file), route.file, { params: route.params, searchParams });
-    const isPpr = Boolean(
+        const error = isControlFlowError(err) ? new Error(`${err.message} was called after the page started`) : err;
+        const failed = await errorResult(error);
+        const overlay = renderDevError({ err: error, context: `while rendering ${urlPath}`, pathname: urlPath, ...base });
+        return lateReplacement(failed.html ? await resultDocument(failed) : overlayFrame(overlay));
+      },
+    });
+    if (!rest && rt?.__setRouteContext) rt.__setRouteContext(null);
+    const metadata = await resolveMetadata(layoutFiles, route.file, { params, searchParams });
+    const ppr = Boolean(
       pageMod?.experimental_ppr ||
       pageMod?.config?.ppr ||
       pipeline.config?.ppr ||
       pipeline.config?.experimental_ppr
     );
-    return { status: 200, html, metadata, error: null, clientPage, params: route.params, pageFile: route.file, layoutFiles: layouts.map((l) => l.file), notFoundFile, errorFile, loadingFile, segments, setCookies: pipeline.setCookies, actionData: pipeline.actionData, config: pipeline.config, revalidatePlan: pipeline.revalidatePlan, seoHead: pipeline.seoHead, serverState: pipeline.serverState, fullDocument, ppr: isPpr };
+    return { ...base, status: 200, html, rest, metadata, error: null, clientPage, actionData: pipeline.actionData, config: pipeline.config, revalidatePlan: pipeline.revalidatePlan, seoHead: pipeline.seoHead, serverState: pipeline.serverState, fullDocument: Boolean(Shell), ppr };
   } catch (err) {
-    const rt = await routerRuntime();
-    if (rt?.__setRouteContext) rt.__setRouteContext(null);
     if (err?.__response instanceof Response) {
-      return { status: err.__response.status, rawResponse: err.__response, html: null, error: null, segments };
+      return { ...base, status: err.__response.status, rawResponse: new Response(err.__response.body, err.__response), html: null, error: null };
     }
-    if (err?.digest === "NOT_FOUND" || err?.name === "NotFoundError") {
-      return await renderNotFound(segments);
+    try {
+      const digest = String(err?.digest || "");
+      if (digest === "NOT_FOUND" || err?.name === "NotFoundError") return await notFoundResult();
+      if (digest === "FORBIDDEN" || err?.name === "ForbiddenError") {
+        return { ...base, status: 403, html: null, error: null, rawResponse: new Response("Forbidden", { status: 403, headers: { "Content-Type": "text/plain" } }) };
+      }
+      if (digest === "UNAUTHORIZED" || err?.name === "UnauthorizedError") {
+        return { ...base, status: 401, html: null, error: null, rawResponse: new Response("Unauthorized", { status: 401, headers: { "Content-Type": "text/plain" } }) };
+      }
+      if (digest.startsWith("REWRITE;")) {
+        const to = digest.slice("REWRITE;".length);
+        const count = (state?.count ?? 0) + 1;
+        if (count > MAX_REWRITES) throw new Error(`rewrite("${to}") was called ${MAX_REWRITES} times for one request`);
+        return { ...base, status: 200, rewrite: { target: rewriteTarget(to, url), state: { ran, count, locals: ctx.locals, cookies: ctx.cookies, setCookies: ctx.__setCookies } } };
+      }
+      if (digest.startsWith("REDIRECT;")) {
+        const [, status, ...to] = digest.split(";");
+        return { ...base, status: Number.parseInt(status, 10) || 307, redirect: to.join(";"), html: null, error: null };
+      }
+      return await errorResult(err);
+    } catch (failure) {
+      return await errorResult(failure);
     }
-    if (err?.digest === "FORBIDDEN" || err?.name === "ForbiddenError") {
-      return { status: 403, html: null, error: null, segments, rawResponse: new Response("Forbidden", { status: 403, headers: { "Content-Type": "text/plain" } }) };
-    }
-    if (err?.digest === "UNAUTHORIZED" || err?.name === "UnauthorizedError") {
-      return { status: 401, html: null, error: null, segments, rawResponse: new Response("Unauthorized", { status: 401, headers: { "Content-Type": "text/plain" } }) };
-    }
-    if (err?.digest && String(err.digest).startsWith("REWRITE")) {
-      const to = String(err.digest).slice("REWRITE;".length);
-      return await renderRoute(to, req);
-    }
-    if (err?.digest && String(err.digest).startsWith("REDIRECT")) {
-      const [, statusStr, ...rest] = String(err.digest).split(";");
-      return { status: parseInt(statusStr, 10) || 307, redirect: rest.join(";"), html: null, error: null, segments };
-    }
-    if (errorFile) {
-      try {
-        const React = await loadAppReact();
-        const errorMod = await loadModuleFresh(errorFile);
-        const ErrorBoundary = errorMod.default ?? errorMod.ErrorBoundary ?? errorMod.error;
-        if (ErrorBoundary) {
-          const html = await renderToStringCompat(React.createElement(ErrorBoundary, { error: err }));
-          return { status: 500, html, metadata: null, error: err, segments, pageFile: route.file, errorFile };
-        }
-      } catch {}
-    }
-    // error-recovery.tsx — richer boundary with retry/reset (SSR: stub callbacks).
-    const recoveryFile = findRouteFileUp(segments, "error-recovery");
-    if (recoveryFile) {
-      try {
-        const React = await loadAppReact();
-        const mod = await loadModuleFresh(recoveryFile);
-        const Recovery = mod.default ?? mod.ErrorRecovery;
-        if (Recovery) {
-          const html = await renderToStringCompat(
-            React.createElement(Recovery, { error: err, attempt: 1, retry: () => {}, reset: () => {} }),
-          );
-          return { status: 500, html, metadata: null, error: err, segments, pageFile: route.file };
-        }
-      } catch {}
-    }
-    // global-error.tsx — root-level boundary. It renders its own <html>/<body>,
-    // so it replaces the whole document. Only kicks in for uncaught errors when
-    // no closer error/error-recovery boundary handled them.
-    const globalErrorFile = findFile(APP_DIR, "global-error");
-    if (globalErrorFile) {
-      try {
-        const React = await loadAppReact();
-        const mod = await loadModuleFresh(globalErrorFile);
-        const GlobalError = mod.default ?? mod.GlobalError;
-        if (GlobalError) {
-          const inner = await renderToStringCompat(
-            React.createElement(GlobalError, { error: err, reset: () => {} }),
-          );
-          // status:200 here only gates past the dev error overlay; the
-          // rawResponse carries the real 500 to the client.
-          return {
-            status: 200,
-            html: null,
-            error: null,
-            segments,
-            rawResponse: new Response(`<!DOCTYPE html>${inner}`, {
-              status: 500,
-              headers: { "Content-Type": "text/html; charset=utf-8" },
-            }),
-          };
-        }
-      } catch {}
-    }
-    return { status: 500, html: null, error: err, segments, pageFile: route.file, layoutFiles: layouts.map((l) => l.file), errorFile };
   }
 }
 
-async function resolveTransitionConfig(segments) {
-  const file = findRouteFileUp(segments || [], "transition");
+// An overlay inside a page that was already partly sent.
+const overlayFrame = (html) =>
+  `<iframe title="Error" style="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483645" srcdoc="${escAttr(html)}"></iframe>`;
+
+// The whole document around what a route rendered.
+async function resultDocument(result) {
+  await scanFontsFromLayouts();
+  const head = [result.metadata ? metadataHead(result.metadata) : "", result.seoHead || ""].filter(Boolean).join("\n");
+  const doc = await documentFor(closeDocument(result.html || ""), head, result.fullDocument);
+  // Everything after this marker is framework tail the browser runtime
+  // replaces on navigation; the boot script loads only when islands render.
+  return injectClientRuntime(doc, { build: clientBuildId(), params: result.params || {} });
+}
+
+const settingScript = (name, value) =>
+  value ? `<script>window.${name}=${JSON.stringify(value).replace(/</g, "\\u003c")}</script>` : "";
+
+// What the navigator reads: the pending.tsx overlay it reveals while a page
+// loads, prefetch.ts and transition.tsx.
+async function navigationExtras(dirChain) {
+  const parts = await Promise.all([
+    renderPendingOverlay(dirChain),
+    resolvePrefetchConfig(dirChain).then((config) => settingScript("__SR_PREFETCH__", config)),
+    resolveTransitionConfig(dirChain).then((config) => settingScript("__SR_TRANSITION__", config)),
+  ]);
+  return parts.filter(Boolean).join("\n");
+}
+
+async function resolveTransitionConfig(dirChain) {
+  const file = nearestRouteFile(dirChain, "transition");
   if (!file) return null;
   try {
     const mod = await loadModuleFresh(file);
@@ -2593,8 +2366,8 @@ async function resolveTransitionConfig(segments) {
   }
 }
 
-async function resolvePrefetchConfig(segments) {
-  const file = findRouteFileUp(segments || [], "prefetch");
+async function resolvePrefetchConfig(dirChain) {
+  const file = nearestRouteFile(dirChain, "prefetch");
   if (!file) return null;
   try {
     const mod = await loadModuleFresh(file);
@@ -2610,8 +2383,8 @@ async function resolvePrefetchConfig(segments) {
 }
 
 const pendingOverlayCache = new Map();
-async function renderPendingOverlay(segments) {
-  const file = findRouteFileUp(segments || [], "pending");
+async function renderPendingOverlay(dirChain) {
+  const file = nearestRouteFile(dirChain, "pending");
   if (!file) return "";
   try {
     let inner;
@@ -2632,42 +2405,23 @@ async function renderPendingOverlay(segments) {
   }
 }
 
+// An address no route matches gets the not-found.tsx at the top of app.
 async function renderNotFound(segments) {
-  const notFoundFile = findNotFound(segments);
-  if (!notFoundFile) {
-    return { status: 404, html: null, error: null, segments };
-  }
+  const base = { status: 404, html: null, error: null, segments, params: {} };
   try {
     const React = await loadAppReact();
-    const layouts = findLayoutsFor(segments || []);
-    const mod = await loadModuleFresh(notFoundFile);
-    const NotFound = mod.default ?? mod.NotFound ?? mod.notFound;
-    if (!NotFound) {
-      return { status: 404, html: null, error: null, segments };
-    }
-    let tree = serverSegment(
-      React,
-      segmentKey(segmentDirOf(dirname(notFoundFile)), {}, "not-found"),
-      routeFileElement(React, notFoundFile, mod, NotFound, {}),
-    );
-    for (let i = layouts.length - 1; i >= 0; i--) {
-      const layoutFile = layouts[i].file;
-      const layoutMod = await loadModuleFresh(layoutFile);
-      const Layout = layoutMod.default ?? layoutMod.Layout ?? layoutMod.layout;
-      if (Layout) {
-        tree = serverSegment(
-          React,
-          segmentKey(segmentDirOf(dirname(layoutFile)), {}),
-          routeFileElement(React, layoutFile, layoutMod, Layout, { children: tree }),
-        );
-      }
-    }
-    const html = await renderToStringCompat(tree);
-    // The layouts' metadata, kept out of search results as Next.js does for 404s.
-    const metadata = await resolveMetadata(layouts.map((l) => l.file), null, {}, { robots: "noindex" });
-    return { status: 404, html, metadata, error: null, pageFile: notFoundFile, layoutFiles: layouts.map((l) => l.file), segments };
-  } catch (err) {
-    return { status: 404, html: null, error: err, segments };
+    const url = new URL("http://localhost/");
+    const found = notFoundTree(React, await buildRouteSegments(React, { dirChain: [APP_DIR], params: {}, url }));
+    if (!found) return base;
+    const Shell = await loadShell();
+    const layoutFiles = findLayoutsFor([APP_DIR]).map((l) => l.file);
+    // The layout's metadata, kept out of search results as Next.js does for 404s.
+    const metadata = await resolveMetadata(layoutFiles, null, {}, { robots: "noindex" });
+    const html = await renderToStringCompat(Shell ? React.createElement(Shell, null, found.tree) : found.tree);
+    return { ...base, html, metadata, layoutFiles, fullDocument: Boolean(Shell) };
+  } catch (error) {
+    logError(error, "while rendering not-found.tsx");
+    return { ...base, error };
   }
 }
 
@@ -2825,7 +2579,7 @@ function clearAllCaches() {
   scannedClientModules = null;
   pendingOverlayCache.clear();
   lastCompiledAt.clear();
-  globalsCssCache = { file: null, mtime: 0, css: "" };
+  globalsCssCache = { file: null, version: "", css: "" };
   fontsScannedFromLayout = false;
   GOOGLE_FONT_FAMILIES.clear();
   const store = globalThis.__SR_CACHE__;
@@ -2834,8 +2588,40 @@ function clearAllCaches() {
   return purged;
 }
 
-async function devApi(method, url) {
+function clientMapFor(address) {
+  const at = String(address).indexOf(CLIENT_URL_PREFIX);
+  if (at === -1) return null;
+  const rest = address.slice(at + CLIENT_URL_PREFIX.length).replace(/[?#].*$/, "");
+  return clientMaps.get(rest.slice(rest.indexOf("/") + 1)) ?? null;
+}
+
+async function reportClientError(req) {
+  const site = req.headers.get("sec-fetch-site");
+  if (site && site !== "same-origin") return new Response("Forbidden", { status: 403 });
+  let report;
+  try {
+    report = await req.json();
+  } catch {
+    return Response.json({ error: "send JSON" }, { status: 400 });
+  }
+  const files = [...new Set([...clientMaps.values()].flatMap((map) => map.sources))]
+    .map((source) => resolve(process.cwd(), source))
+    .filter((file) => !file.includes(`${sep}node_modules${sep}`) && existsSync(file));
+  const diagnostic = diagnoseClientError(report ?? {}, { cwd, files, mapFor: clientMapFor });
+  if (!diagnostic) return Response.json(null);
+  const { location, title } = diagnostic;
+  const key = `browser:${title}|${location?.file}|${location?.line}`;
+  if (!devIssues.has(key)) {
+    setIssue(key, { ...diagnostic, source: "client", page: report.page });
+    logDiagnostic(diagnostic);
+  }
+  return Response.json(diagnostic);
+}
+
+async function devApi(req, url) {
+  const { method } = req;
   const p = url.pathname;
+  if (p === "/_swift-rust/client-error" && method === "POST") return await reportClientError(req);
   if (p === "/_swift-rust/issues") return Response.json([...devIssues.values()]);
   if (p === "/_swift-rust/open-editor") {
     const result = openInEditor(
@@ -2895,11 +2681,12 @@ function buildAppIconsLinkTags() {
 
 async function buildHead(head) {
   const css = await getProcessedGlobalsCss();
-  const fontLink = buildGoogleFontsLinkTag();
+  const fontLink = await buildGoogleFontsTags();
   const localFontStyles = buildLocalFontsStyleTag();
   return [
     head || "",
     buildAppIconsLinkTags(),
+    findFile(APP_DIR, "manifest") ? '<link rel="manifest" href="/manifest.webmanifest" />' : "",
     fontLink,
     localFontStyles,
     css ? `<style data-swift-rust-globals>${escapeForStyleTag(css)}</style>` : "",
@@ -2917,10 +2704,6 @@ ${head || ""}
 </head>
 <body>${body}</body>
 </html>`;
-}
-
-async function notFoundDocument(body) {
-  return injectClientRuntime(await documentFor(body, "", false), { build: clientBuildId(), params: {} });
 }
 
 // A root layout that renders <html> (the Next.js convention) owns the document,
@@ -3108,7 +2891,7 @@ function setupWatcher() {
       // Any source edit can introduce new utility classes (Tailwind scans the
       // source tree), so re-run the CSS pipeline on every flush — not only when
       // globals.css itself changes. mtime caching keeps subsequent requests hot.
-      globalsCssCache = { file: null, mtime: 0, css: "" };
+      globalsCssCache = { file: null, version: "", css: "" };
       if (wildcard) {
         fontsScannedFromLayout = false;
         GOOGLE_FONT_FAMILIES.clear();
@@ -3303,278 +3086,6 @@ async function handleServerAction(req) {
 
 let serverHandle = null;
 
-async function handleRequest(req, res) {
-  const reqStart = performance.now();
-  const url = new URL(req.url, `http://${req.headers.host}`);
-  const pathname = url.pathname;
-  const method = req.method || "GET";
-
-  if (pathname === "/_swift-rust/hmr") {
-    res.writeHead(200, {
-      "Content-Type": "text/event-stream",
-      "Cache-Control": "no-cache",
-      Connection: "keep-alive",
-      "X-Accel-Buffering": "no",
-    });
-    res.write(": ping\n\n");
-    const send = (data) => res.write(`data: ${data}\n\n`);
-    hmrClients.add(send);
-    const ping = setInterval(() => {
-      try {
-        res.write(": ping\n\n");
-      } catch {
-        clearInterval(ping);
-      }
-    }, 15000);
-    req.on("close", () => {
-      hmrClients.delete(send);
-      clearInterval(ping);
-    });
-    return;
-  }
-
-  if (pathname === "/sw.js" || pathname === "/sw.js.map") {
-    res.writeHead(204);
-    res.end();
-    return;
-  }
-
-  if (
-    pathname === "/_vercel/insights/script.js" ||
-    pathname === "/_vercel/speed-insights/script.js" ||
-    pathname.startsWith("/_vercel/")
-  ) {
-    res.writeHead(200, {
-      "Content-Type": "application/javascript; charset=utf-8",
-      "Cache-Control": "no-store",
-    });
-    res.end("/* Vercel Analytics dev stub (active in production on Vercel) */\n");
-    return;
-  }
-
-  if (pathname === "/_swift-rust/info") {
-    res.writeHead(200, { "Content-Type": "application/json" });
-    res.end(JSON.stringify(devServerInfo()));
-    return;
-  }
-
-  if (pathname === "/_swift-rust/health") {
-    res.writeHead(200, { "Content-Type": "application/json" });
-    res.end(JSON.stringify({ status: "ok", version: VERSION }));
-    return;
-  }
-
-  {
-    const api = await devApi(method, url);
-    if (api) {
-      res.writeHead(api.status, Object.fromEntries(api.headers));
-      res.end(await api.text());
-      return;
-    }
-  }
-
-  if (pathname === "/_swift-rust/action" || (req.method === "POST" && (req.headers["x-action-id"] || req.headers["next-action"]))) {
-    const proto = req.socket?.encrypted ? "https" : "http";
-    const fullUrl = `${proto}://${req.headers.host || "localhost"}${req.url}`;
-    const chunks = [];
-    for await (const chunk of req) chunks.push(chunk);
-    const bodyBuf = Buffer.concat(chunks);
-    const webReq = new Request(fullUrl, {
-      method: req.method,
-      headers: req.headers,
-      body: req.method !== "GET" && req.method !== "HEAD" && bodyBuf.length ? bodyBuf : undefined,
-      duplex: "half",
-    });
-    const webRes = await handleServerAction(webReq);
-    res.statusCode = webRes.status;
-    webRes.headers.forEach((v, k) => res.setHeader(k, v));
-    res.end(await webRes.text());
-    return;
-  }
-
-  if (method !== "GET" && method !== "HEAD") {
-    res.writeHead(405);
-    res.end("Method not allowed");
-    return;
-  }
-
-  if (pathname === "/_swift-rust/hmr-client.js") {
-    const client = await tryHmrClient();
-    if (client) {
-      res.writeHead(200, { "Content-Type": "application/javascript", "Cache-Control": "no-store" });
-      res.end(client);
-      return;
-    }
-    res.writeHead(404);
-    res.end("Not found");
-    return;
-  }
-
-  if (pathname.startsWith("/_swift-rust/fonts/")) {
-    const fontPath = resolveLocalFontPath(pathname);
-    if (fontPath && existsSync(fontPath) && statSync(fontPath).isFile()) {
-      const ext = extname(fontPath).toLowerCase();
-      const mime = { ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf", ".otf": "font/otf" }[ext] ?? "application/octet-stream";
-      res.writeHead(200, { "Content-Type": mime, "Cache-Control": "public, max-age=31536000, immutable" });
-      res.end(readFileSync(fontPath));
-      return;
-    }
-    res.writeHead(404);
-    res.end("Font not found");
-    return;
-  }
-
-  if (pathname === "/_swift-rust/image") {
-    const target = url.searchParams.get("url");
-    const w = parseInt(url.searchParams.get("w") || "0", 10);
-    if (!target) {
-      res.writeHead(400);
-      res.end("Missing url");
-      return;
-    }
-    const decoded = decodeURIComponent(target);
-    if (existsSync(PUBLIC_DIR)) {
-      const safe = decoded.replace(/\.\.+/g, "").replace(/^\/+/, "");
-      const candidate = join(PUBLIC_DIR, safe);
-      if (existsSync(candidate) && statSync(candidate).isFile()) {
-        const ext = extname(candidate).toLowerCase();
-        const mime = MIME[ext] || "application/octet-stream";
-        const buf = readFileSync(candidate);
-        res.writeHead(200, {
-          "Content-Type": mime,
-          "Cache-Control": "public, max-age=3600",
-          "X-Swift-Rust-Image-Optimization": "passthrough",
-          ...(w > 0 ? { "X-Swift-Rust-Image-Width": String(w) } : {}),
-        });
-        res.end(buf);
-        return;
-      }
-    }
-    res.writeHead(404);
-    res.end("Image not found");
-    return;
-  }
-
-  if (pathname.startsWith("/_swift-rust/")) {
-    res.writeHead(404);
-    res.end("Not found");
-    return;
-  }
-
-  if (pathname.startsWith("/_static/") || pathname.startsWith("/__swift-rust/")) {
-    res.writeHead(404);
-    res.end("Not found");
-    return;
-  }
-
-  // App-directory metadata icons (app/favicon.ico, app/icon.svg, …) served
-  // from the site root, Next.js style.
-  {
-    const iconName = pathname.replace(/^\/+/, "");
-    if (APP_ICON_FILES.includes(iconName)) {
-      const candidate = join(APP_DIR, iconName);
-      if (existsSync(candidate) && statSync(candidate).isFile()) {
-        const ext = extname(candidate).toLowerCase();
-        const mime = { ".ico": "image/x-icon", ".svg": "image/svg+xml", ".png": "image/png" }[ext] || "application/octet-stream";
-        res.writeHead(200, { "Content-Type": mime });
-        res.end(readFileSync(candidate));
-        return;
-      }
-    }
-  }
-
-  if (existsSync(PUBLIC_DIR)) {
-    const safe = pathname.replace(/\.\.+/g, "").replace(/^\/+/, "");
-    const candidate = join(PUBLIC_DIR, safe);
-    if (existsSync(candidate) && statSync(candidate).isFile()) {
-      const ext = extname(candidate).toLowerCase();
-      const mime = {
-        ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
-        ".gif": "image/gif", ".webp": "image/webp", ".avif": "image/avif",
-        ".svg": "image/svg+xml", ".ico": "image/x-icon",
-        ".css": "text/css", ".js": "application/javascript", ".mjs": "application/javascript",
-        ".json": "application/json", ".txt": "text/plain", ".woff": "font/woff",
-        ".woff2": "font/woff2", ".ttf": "font/ttf", ".otf": "font/otf",
-        ".mp4": "video/mp4", ".webm": "video/webm", ".mp3": "audio/mpeg",
-      }[ext] || "application/octet-stream";
-      res.writeHead(200, { "Content-Type": mime });
-      res.end(readFileSync(candidate));
-      return;
-    }
-  }
-
-  const compileStart = performance.now();
-  const compileResult = await compileRoute(pathname, req);
-  const compileMs = performance.now() - compileStart;
-
-  if (compileResult.ok && !compileResult.cached) {
-    logCompile(pathname, compileMs);
-  }
-
-  if (!compileResult.ok) {
-    if (compileResult.reason === "not_found") {
-      const total = performance.now() - reqStart;
-      logRequest({ method, url: pathname, status: 404, duration: total, compileMs: 0 });
-      res.writeHead(404, { "Content-Type": "text/plain" });
-      res.end(`404 not found: ${pathname}`);
-      return;
-    }
-    if (compileResult.reason === "compile_error") {
-      const overlay = renderDevError({
-        err: compileResult.error,
-        context: `while compiling ${pathname}`,
-        pathname,
-        pageFile: compileResult.pageFile,
-        layoutFiles: compileResult.layoutFile ? [compileResult.layoutFile] : [],
-      });
-      const total = performance.now() - reqStart;
-      logRequest({ method, url: pathname, status: 500, duration: total, compileMs });
-      res.writeHead(500, { "Content-Type": "text/html; charset=utf-8" });
-      res.end(overlay);
-      return;
-    }
-  }
-
-  const renderStart = performance.now();
-  const renderResult = await renderRoute(pathname, req);
-  const renderMs = performance.now() - renderStart;
-  const total = performance.now() - reqStart;
-
-  if (renderResult.status === 500) {
-    const overlay = renderDevError({
-      err: renderResult.error,
-      context: `while rendering ${pathname}`,
-      pathname,
-      pageFile: renderResult.pageFile,
-      layoutFiles: renderResult.layoutFiles,
-      errorFile: renderResult.errorFile,
-    });
-    logRequest({ method, url: pathname, status: 500, duration: total, compileMs });
-    res.writeHead(500, { "Content-Type": "text/html; charset=utf-8" });
-    res.end(overlay);
-    return;
-  }
-
-  if (renderResult.status === 404) {
-    logRequest({ method, url: pathname, status: 404, duration: total, compileMs: 0 });
-    res.writeHead(404, { "Content-Type": "text/html; charset=utf-8" });
-    res.end(notFoundOverlay(pathname));
-    return;
-  }
-
-  clearIssue(`render:${pathname}`);
-  logRequest({ method, url: pathname, status: 200, duration: total, compileMs });
-  res.writeHead(200, {
-    "Content-Type": "text/html; charset=utf-8",
-    "Server-Timing": serverTiming({ compile: compileMs, render: renderMs, total }),
-  });
-  const doc = injectClientRuntime(await wrapInDocumentAsync({ head: "", body: renderResult.html || "" }), {
-    build: clientBuildId(),
-    params: renderResult.params,
-  });
-  res.end(doc.replace("</body>", `${devInfoTag(pathname, renderResult, { compile: compileMs, render: renderMs, total })}</body>`));
-}
-
 function islandErrorResponse(err, file, context) {
   const diagnostic = logError(err, context, { pageFile: file });
   setIssue(`island:${file}`, diagnostic);
@@ -3667,7 +3178,25 @@ function serializeSitemap(items) {
 
 let instrumentationMod = null;
 
-async function handleFetch(req) {
+// A navigation is told what loading.tsx shows while its page is being made.
+async function answerRequest(req) {
+  if (!wantsLoading(req)) return runWithRouteContext(() => handleFetch(req));
+  let started;
+  const ready = new Promise((resolve) => (started = resolve));
+  const page = runWithRouteContext(() => handleFetch(req, { started }));
+  return respondWithLoading({
+    page,
+    loadingDocument: () =>
+      runWithRouteContext(async () => {
+        const route = await Promise.race([ready, page.then(() => null)]);
+        const result = await route?.loading();
+        return result && resultDocument(result);
+      }),
+    headers: () => ({ "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }),
+  });
+}
+
+async function handleFetch(req, { state = null, started = null } = {}) {
   const reqStart = performance.now();
   const url = new URL(req.url);
   const pathname = url.pathname;
@@ -3734,7 +3263,7 @@ async function handleFetch(req) {
   }
 
   {
-    const api = await devApi(req.method, url);
+    const api = await devApi(req, url);
     if (api) return api;
   }
 
@@ -3757,6 +3286,20 @@ async function handleFetch(req) {
         return new Response(serializeRobots(data), {
           headers: { "Content-Type": "text/plain; charset=utf-8" },
         });
+      } catch (err) {
+        return new Response(String(err?.stack || err), { status: 500 });
+      }
+    }
+  }
+
+  if (pathname === "/manifest.webmanifest") {
+    const manifestFile = findFile(APP_DIR, "manifest");
+    if (manifestFile) {
+      try {
+        const mod = await loadModuleFresh(manifestFile);
+        const value = mod.default ?? mod.manifest;
+        const data = typeof value === "function" ? await value() : value;
+        return new Response(JSON.stringify(data, null, 2), { headers: { "Content-Type": "application/manifest+json" } });
       } catch (err) {
         return new Response(String(err?.stack || err), { status: 500 });
       }
@@ -3792,20 +3335,12 @@ async function handleFetch(req) {
     return new Response("Not found", { status: 404 });
   }
 
-  if (pathname.startsWith("/_swift-rust/fonts/")) {
-    const fontPath = resolveLocalFontPath(pathname);
-    if (fontPath && existsSync(fontPath) && statSync(fontPath).isFile()) {
-      const ext = extname(fontPath).toLowerCase();
-      const mime = { ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf", ".otf": "font/otf" }[ext] ?? "application/octet-stream";
-      const file = Bun?.file ? Bun.file(fontPath) : readFileSync(fontPath);
-      return new Response(file, {
-        headers: {
-          "Content-Type": mime,
-          "Cache-Control": "public, max-age=31536000, immutable",
-        },
-      });
-    }
-    return new Response("Font not found", { status: 404 });
+  if (pathname.startsWith(GOOGLE_FONT_FILES_PREFIX)) {
+    const font = await googleFontResponse(pathname);
+    if (!font) return new Response("Font not found", { status: 404 });
+    return new Response(font.body, {
+      headers: { "Content-Type": font.type, "Cache-Control": font.immutable ? "public, max-age=31536000, immutable" : "no-store" },
+    });
   }
 
   if (pathname === "/_swift-rust/navigator.js") {
@@ -3874,6 +3409,13 @@ async function handleFetch(req) {
       if (path) store.purged?.add(`path:${path}`);
     }
     return Response.json({ revalidated: true, tag: tag ?? null, path: path ?? null, purged });
+  }
+
+  // The build asks for what it adds to pages rendered per request.
+  if (IS_BUILD && pathname === "/_swift-rust/navigation-extras") {
+    const parts = (url.searchParams.get("dir") || "").split("/").filter(Boolean);
+    const dirChain = [APP_DIR, ...parts.map((_, i) => join(APP_DIR, ...parts.slice(0, i + 1)))];
+    return new Response(await navigationExtras(dirChain));
   }
 
   if (pathname.startsWith("/_swift-rust/")) {
@@ -3988,7 +3530,7 @@ async function handleFetch(req) {
       const status = notFoundResult.html ? 404 : 404;
       logRequest({ method, url: pathname, status, duration: total, compileMs: 0 });
       if (notFoundResult.html) {
-        return new Response(await notFoundDocument(notFoundResult.html), {
+        return new Response(await resultDocument(notFoundResult), {
           status: 404,
           headers: { "Content-Type": "text/html; charset=utf-8" },
         });
@@ -4013,11 +3555,29 @@ async function handleFetch(req) {
   }
 
   const renderStart = performance.now();
-  const renderResult = await renderRoute(pathname, req);
+  const renderResult = await renderRoute(pathname, req, {
+    state,
+    started,
+    streaming: method === "GET" && !IS_BUILD && !isNavigation(req),
+  });
   const renderMs = performance.now() - renderStart;
   const total = performance.now() - reqStart;
+  const respond = (body, status, init = {}) => {
+    const headers = new Headers(init);
+    for (const c of renderResult.setCookies || []) headers.append("Set-Cookie", c);
+    return new Response(body, { status, headers });
+  };
+  const html = { "Content-Type": "text/html; charset=utf-8" };
 
-  if (renderResult.status === 500) {
+  if (renderResult.rewrite) {
+    const { target, state: next } = renderResult.rewrite;
+    const answer = await handleFetch(rewrittenRequest(req, target), { state: next, started });
+    const out = new Response(answer.body, answer);
+    for (const c of next.setCookies) if (!out.headers.getSetCookie().includes(c)) out.headers.append("Set-Cookie", c);
+    return out;
+  }
+
+  if (renderResult.status === 500 && renderResult.error) {
     const overlay = renderDevError({
       err: renderResult.error,
       context: `while rendering ${pathname}`,
@@ -4027,29 +3587,10 @@ async function handleFetch(req) {
       errorFile: renderResult.errorFile,
     });
     logRequest({ method, url: pathname, status: 500, duration: total, compileMs });
-    return new Response(overlay, { status: 500, headers: { "Content-Type": "text/html; charset=utf-8" } });
-  }
-
-  if (renderResult.status === 404) {
-    logRequest({ method, url: pathname, status: 404, duration: total, compileMs: 0 });
-    if (renderResult.html) {
-      return new Response(await notFoundDocument(renderResult.html), {
-        status: 404,
-        headers: { "Content-Type": "text/html; charset=utf-8" },
-      });
-    }
-    return new Response(notFoundOverlay(pathname), {
-      status: 404,
-      headers: { "Content-Type": "text/html; charset=utf-8" },
-    });
-  }
-  clearIssue(`render:${pathname}`);
-
-  if (renderResult.redirect) {
-    logRequest({ method, url: pathname, status: renderResult.status, duration: total, compileMs });
-    const rh = new Headers({ Location: renderResult.redirect });
-    for (const c of renderResult.setCookies || []) rh.append("Set-Cookie", c);
-    return new Response(null, { status: renderResult.status, headers: rh });
+    if (!renderResult.html) return respond(overlay, 500, html);
+    const doc = await resultDocument(renderResult);
+    const timings = { compile: compileMs, render: renderMs, total };
+    return respond(doc.replace("</body>", () => `${devInfoTag(pathname, renderResult, timings)}</body>`), 500, html);
   }
 
   // Raw Response from a guard/action (RouteControl response, 401, 403, …).
@@ -4060,37 +3601,27 @@ async function handleFetch(req) {
     return r;
   }
 
+  if (renderResult.status === 404) {
+    logRequest({ method, url: pathname, status: 404, duration: total, compileMs: 0 });
+    return respond(renderResult.html ? await resultDocument(renderResult) : notFoundOverlay(pathname), 404, html);
+  }
+  clearIssue(`render:${pathname}`);
+
+  if (renderResult.redirect) {
+    logRequest({ method, url: pathname, status: renderResult.status, duration: total, compileMs });
+    return respond(null, renderResult.status, { Location: new URL(renderResult.redirect, url).toString() });
+  }
+
   logRequest({ method, url: pathname, status: 200, duration: total, compileMs });
-  await scanFontsFromLayouts();
-  // seo.tsx head + metadata head
-  const headExtra = [renderResult.metadata ? metadataHead(renderResult.metadata) : "", renderResult.seoHead || ""]
-    .filter(Boolean)
-    .join("\n");
-  let doc = await documentFor(renderResult.html || "", headExtra, renderResult.fullDocument);
-  // Everything after this marker is framework tail the browser runtime
-  // replaces on navigation; the boot script loads only when islands render.
-  doc = injectClientRuntime(doc, { build: clientBuildId(), params: renderResult.params });
+  let doc = await resultDocument(renderResult);
   // state.ts → window.__SR_STATE__ for client stores
-  if (renderResult.serverState !== undefined) {
-    const json = JSON.stringify(renderResult.serverState).replace(/</g, "\\u003c");
-    doc = doc.replace("</body>", `<script>window.__SR_STATE__=${json}</script>\n</body>`);
-  }
-  // pending.tsx → hidden overlay the client navigator reveals while a
-  // navigation is in flight (see runtime/navigator.js).
-  const pendingOverlay = await renderPendingOverlay(renderResult.segments);
-  if (pendingOverlay) doc = doc.replace("</body>", `${pendingOverlay}\n</body>`);
-  // prefetch.ts → client prefetch strategy for the navigator.
-  const prefetchCfg = await resolvePrefetchConfig(renderResult.segments);
-  if (prefetchCfg) {
-    const json = JSON.stringify(prefetchCfg).replace(/</g, "\\u003c");
-    doc = doc.replace("</body>", `<script>window.__SR_PREFETCH__=${json}</script>\n</body>`);
-  }
-  // transition.tsx → View Transitions config for the navigator's swap.
-  const transitionCfg = await resolveTransitionConfig(renderResult.segments);
-  if (transitionCfg) {
-    const json = JSON.stringify(transitionCfg).replace(/</g, "\\u003c");
-    doc = doc.replace("</body>", `<script>window.__SR_TRANSITION__=${json}</script>\n</body>`);
-  }
+  const extras = [
+    renderResult.serverState !== undefined
+      ? `<script>window.__SR_STATE__=${JSON.stringify(renderResult.serverState).replace(/</g, "\\u003c")}</script>`
+      : "",
+    await navigationExtras(renderResult.dirChain),
+  ].filter(Boolean);
+  if (extras.length) doc = doc.replace("</body>", () => `${extras.join("\n")}\n</body>`);
   // `use static` guarantee: a static route must not perform request-time work.
   // Setting cookies during render is the one dynamic signal we can catch at
   // runtime — fail loudly rather than silently shipping a wrong cache header.
@@ -4117,21 +3648,17 @@ async function handleFetch(req) {
   let cc = cacheControlFromPlan(renderResult.revalidatePlan);
   if (!cc && renderResult.config?.static) cc = "public, max-age=0, s-maxage=31536000, stale-while-revalidate";
   if (cc) headers.set("Cache-Control", cc);
-  const tags = renderResult.revalidatePlan?.tags || renderResult.revalidatePlan?.invalidate;
+  if (IS_BUILD) {
+    const pageHeaders = { ...renderResult.config?.pageHeaders, ...(cc ? { "Cache-Control": cc } : {}) };
+    if (Object.keys(pageHeaders).length) headers.set("x-swift-rust-page-headers", JSON.stringify(pageHeaders));
+  }
   if (renderResult.ppr) {
     headers.set("x-swift-rust-render", "ppr");
     headers.set("x-swift-rust-ppr", "1");
     if (!headers.has("Cache-Control")) headers.set("Cache-Control", "no-cache, no-transform");
-    const encoder = new TextEncoder();
-    const stream = new ReadableStream({
-      start(controller) {
-        controller.enqueue(encoder.encode(doc));
-        controller.close();
-      },
-    });
-    return new Response(stream, { status: 200, headers });
   }
-  return new Response(doc, { status: 200, headers });
+  const body = renderResult.rest ? streamDocument({ doc, rest: renderResult.rest, bootTag: bootScriptTag(clientBuildId()) }) : doc;
+  return new Response(body, { status: 200, headers });
 }
 
 async function handleApiRoute(req, segments, method, reqStart, resolved) {
@@ -4151,11 +3678,7 @@ async function handleApiRoute(req, segments, method, reqStart, resolved) {
     logRequest({ method, url: "/" + segments.join("/"), status: response.status, duration: total, compileMs: 0 });
     return response;
   } catch (err) {
-    if (instrumentationMod && typeof instrumentationMod.onRequestError === "function") {
-      try {
-        await instrumentationMod.onRequestError(err, req, { routerKind: "App Router", routePath: "/" + segments.join("/") });
-      } catch {}
-    }
+    await reportRequestError(err, req, "/" + segments.join("/"));
     logError(err, `Failed to handle ${method} /${segments.join("/")}`);
     const total = performance.now() - reqStart;
     logRequest({ method, url: "/" + segments.join("/"), status: 500, duration: total, compileMs: 0 });
@@ -4226,7 +3749,7 @@ try {
       // payloads (e.g. the first compile of a heavy page). 255s is Bun's max.
       idleTimeout: 255,
       async fetch(req) {
-        return await runWithRouteContext(() => handleFetch(req));
+        return await answerRequest(req);
       },
     });
     logReady();
@@ -4234,7 +3757,13 @@ try {
   } else {
     const http = await import("node:http");
     const srv = http.createServer(async (req, res) => {
-      await handleRequest(req, res);
+      try {
+        await sendWebResponseToNode(await answerRequest(await nodeToWebRequest(req)), res);
+      } catch (err) {
+        logError(err, `while answering ${req.method} ${req.url}`);
+        if (!res.headersSent) res.statusCode = 500;
+        res.end();
+      }
     });
     srv.on("error", (err) => logError(err, "server error"));
     srv.listen(port, hostname, () => {

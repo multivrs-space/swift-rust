@@ -15,7 +15,7 @@ import https from "node:https";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const packageRoot = resolve(here, "..");
-const RELEASES_URL = process.env.SWIFT_RUST_RELEASES_URL ?? "https://github.com/colesites/swift-rust/releases";
+const RELEASES_URL = process.env.SWIFT_RUST_RELEASES_URL ?? "https://github.com/multivrs-space/swift-rust/releases";
 const pkg = JSON.parse(readFileSync(join(packageRoot, "package.json"), "utf8"));
 const VERSION = process.env.SWIFT_RUST_VERSION ?? pkg.version;
 

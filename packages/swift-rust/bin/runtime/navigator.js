@@ -41,16 +41,48 @@
     nav.cache.set(key, page);
   }
 
+  // Reads a page. One that takes a while arrives as two documents with
+  // comments between them: the route with its loading.tsx, then the page.
+  const PAGE_FOLLOWS = "<!--sr:page-->";
+  async function readPage(res, url, onLoading) {
+    if (!onLoading) return { html: await res.text(), url, ok: res.ok };
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let text = "";
+    let shown = false;
+    for (;;) {
+      const { done, value } = await reader.read();
+      text += done ? decoder.decode() : decoder.decode(value, { stream: true });
+      const at = shown ? -1 : text.indexOf(PAGE_FOLLOWS);
+      if (at !== -1) {
+        onLoading(text.slice(0, at));
+        text = text.slice(at + PAGE_FOLLOWS.length);
+        shown = true;
+      }
+      if (done) break;
+    }
+    const head = text.match(/^<!--sr:next (.*?)-->/);
+    const info = head ? JSON.parse(head[1]) : { reload: true };
+    if (info.reload) throw new Error("nav needs a full load");
+    if (info.redirect) return { redirect: new URL(info.redirect, url).href };
+    return { html: text.slice(head[0].length), url, ok: info.status < 500 };
+  }
+
   // Fetch (and cache) a route's HTML as { html, url } (url after redirects).
-  // Deduped per URL so prefetch + click share.
-  function fetchDoc(url, fresh) {
+  // Deduped per URL so prefetch + click share. `onLoading(html)` is called when
+  // there is a loading.tsx to show in the meantime.
+  function fetchDoc(url, fresh, onLoading) {
     const fromPath = location.pathname;
     const key = fromPath + "->" + withoutHash(url);
     if (fresh) nav.cache.delete(key);
     else if (nav.cache.has(key)) return Promise.resolve(nav.cache.get(key));
     if (nav.inflight.has(key)) return nav.inflight.get(key);
     const p = fetch(withoutHash(url), {
-      headers: { "x-swift-rust-nav": "1", "x-swift-rust-from": fromPath },
+      headers: {
+        "x-swift-rust-nav": "1",
+        "x-swift-rust-from": fromPath,
+        ...(onLoading ? { "x-swift-rust-loading": "1" } : {}),
+      },
       credentials: "same-origin",
       cache: fresh ? "no-store" : "default",
     })
@@ -58,11 +90,15 @@
         if (!res.ok && res.status !== 404) throw new Error("nav fetch " + res.status);
         const finalUrl = res.redirected && res.url ? res.url : url;
         if (new URL(finalUrl).origin !== ORIGIN) throw new Error("nav redirected off-site");
-        return res.text().then((html) => ({ html, url: finalUrl }));
+        return readPage(res, finalUrl, res.headers.has("x-swift-rust-loading") ? onLoading : null);
       })
       .then((page) => {
-        remember(key, page);
         nav.inflight.delete(key);
+        if (page.redirect) {
+          if (new URL(page.redirect).origin !== ORIGIN) throw new Error("nav redirected off-site");
+          return fetchDoc(page.redirect, fresh);
+        }
+        if (page.ok) remember(key, page);
         return page;
       })
       .catch((err) => {
@@ -231,6 +267,15 @@
 
   // Full page load, for when the runtime can't render the next page in place
   // (new deployment, unknown island, fetch failure).
+  // A link can be clicked while the page it is on is still being hydrated.
+  function hydrated() {
+    if (nav.runtime) return Promise.resolve(true);
+    return new Promise((resolve) => {
+      window.addEventListener("sr:hydrated", () => resolve(true), { once: true });
+      setTimeout(() => resolve(false), 2000);
+    });
+  }
+
   function hardNavigate(href, push, replace) {
     if (!push && withoutHash(href) === withoutHash(location.href)) location.reload();
     else if (replace || !push) location.replace(href);
@@ -258,15 +303,39 @@
     const delay = typeof window.__SR_NAV_PENDING_DELAY === "number" ? window.__SR_NAV_PENDING_DELAY : 120;
     pendingTimer = setTimeout(showPending, delay);
     window.dispatchEvent(new CustomEvent("sr:navigate-start", { detail: { url: href } }));
+    let entered = false; // the address bar already shows the new page
+    const enter = (target) => {
+      if (push && !entered) {
+        if (replace) history.replaceState({ srNav: true }, "", target);
+        else history.pushState({ srNav: true }, "", target);
+      } else if (withoutHash(target) !== withoutHash(location.href)) {
+        history.replaceState({ srNav: true }, "", target);
+      }
+      entered = true;
+      rendered = withoutHash(location.href);
+    };
     const fail = () => {
       clearPending();
-      hardNavigate(href, push, replace);
+      hardNavigate(href, push && !entered, replace);
+    };
+    let loading = Promise.resolve();
+    const showLoading = (html) => {
+      loading = (async () => {
+        if (!window.__SR_RUNTIME__ || !(await hydrated())) return;
+        const commit = await nav.runtime.prepare(new DOMParser().parseFromString(html, "text/html"));
+        if (!commit || nav.active !== href) return;
+        enter(href);
+        commit();
+        clearPending();
+        if (scroll) window.scrollTo(0, 0);
+      })().catch(() => {});
     };
     let page;
     try {
-      page = await fetchDoc(href, fresh);
+      page = await fetchDoc(href, fresh, showLoading);
+      await loading;
     } catch {
-      fail();
+      if (nav.active === href) fail();
       return;
     }
     if (nav.active !== href) return; // superseded by a newer navigation
@@ -279,8 +348,8 @@
     // can't (another deployment's build, an island it has no bundle for).
     let commit = null;
     if (window.__SR_RUNTIME__) {
-      if (!nav.runtime) {
-        fail(); // still hydrating the current page
+      if (!(await hydrated())) {
+        if (nav.active === href) fail();
         return;
       }
       commit = await nav.runtime.prepare(doc);
@@ -293,13 +362,7 @@
     // Keep the hash the link asked for when the server didn't redirect.
     const target = page.url === href || withoutHash(page.url) === withoutHash(href) ? href : page.url;
     // History moves first so hooks read the new location while rendering.
-    if (push) {
-      if (replace) history.replaceState({ srNav: true }, "", target);
-      else history.pushState({ srNav: true }, "", target);
-    } else if (withoutHash(target) !== withoutHash(location.href)) {
-      history.replaceState({ srNav: true }, "", target);
-    }
-    rendered = withoutHash(location.href);
+    enter(target);
     const preservedScroll = capturePreservedScroll();
     const apply = commit
       ? () => {

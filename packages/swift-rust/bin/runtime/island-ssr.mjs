@@ -24,6 +24,24 @@ export const END_COMMENT_PREFIX = "<!--sr:end";
 
 const helpers = new WeakMap();
 
+// How islands render in the current tree. Bundles can hold their own copy of
+// this module and their own namespace object for React, but share createElement.
+const modeContexts = (globalThis.__SR_ISLAND_MODE__ ??= new WeakMap());
+function modeContext(R) {
+  let context = modeContexts.get(R.createElement);
+  if (!context) modeContexts.set(R.createElement, (context = R.createContext(null)));
+  return context;
+}
+
+/**
+ * Renders `tree` with `mode.islands` counting its islands. With
+ * `mode.slotsOnly`, client components are left out and only the server-rendered
+ * content passed to them renders.
+ */
+export function withIslandMode(R, mode, tree) {
+  return R.createElement(modeContext(R).Provider, { value: mode }, tree);
+}
+
 function helpersFor(R) {
   let h = helpers.get(R);
   if (h) return h;
@@ -41,7 +59,19 @@ function helpersFor(R) {
       ...missing.map((name) => R.createElement("template", { key: name, "data-sr-fallback": name }, slots[name])),
     );
   }
-  h = { marker, SrSlot, SrSlotFallbacks };
+  const context = modeContext(R);
+  function SrIslandRoot({ comp, id, name, passed }) {
+    const mode = R.useContext(context);
+    if (mode) mode.islands = (mode.islands || 0) + 1;
+    if (!mode?.slotsOnly) return islandTree(R, comp, id, name, passed);
+    const { slots } = splitIslandProps(R, passed);
+    return R.createElement(
+      R.Fragment,
+      null,
+      ...Object.keys(slots).map((key) => R.createElement(R.Fragment, { key }, slots[key])),
+    );
+  }
+  h = { marker, SrSlot, SrSlotFallbacks, SrIslandRoot };
   helpers.set(R, h);
   return h;
 }
@@ -51,6 +81,13 @@ function holdsElement(R, value) {
   if (R.isValidElement(value)) return true;
   if (Array.isArray(value)) return value.some((v) => holdsElement(R, v));
   return typeof value.then === "function";
+}
+
+// Props the browser runtime rebuilds: the error of error.tsx and its reset().
+function clientValue(value) {
+  if (value instanceof Error) return { $sr: "error", name: value.name, message: value.message, digest: value.digest };
+  if (typeof value === "function" && value.$$srReload) return { $sr: "reload" };
+  return jsonValue(value);
 }
 
 function jsonValue(value) {
@@ -74,7 +111,7 @@ export function splitIslandProps(R, props) {
       slots[key] = value;
       continue;
     }
-    const json = jsonValue(value);
+    const json = clientValue(value);
     if (json !== undefined) data[key] = json;
   }
   return { data, slots };
@@ -112,8 +149,31 @@ function isSingleElement(R, value) {
   return R.isValidElement(value) && value.type !== R.Fragment;
 }
 
+// Island components the server has rendered, by island id and export name, so
+// it can build the tree the browser builds from the HTML (see island-ids.mjs).
+// Global: app bundles can load their own copy of this module.
+const islandExports = (globalThis.__SR_ISLAND_EXPORTS__ ??= new Map());
+
+/** Island modules as the browser runtime sees them: id → { exportName: component }. */
+export function renderedIslandModules() {
+  return {
+    get(id) {
+      const exports = islandExports.get(id);
+      return exports ? Object.fromEntries(exports) : undefined;
+    },
+  };
+}
+
 /** Renders `Comp` as a hydratable island. */
 export function serverIsland(R, Comp, id, exportName, props) {
+  let exports = islandExports.get(id);
+  if (!exports) islandExports.set(id, (exports = new Map()));
+  exports.set(exportName, Comp);
+  const { SrIslandRoot } = helpersFor(R);
+  return R.createElement(SrIslandRoot, { comp: Comp, id, name: exportName, passed: props });
+}
+
+function islandTree(R, Comp, id, exportName, props) {
   const { marker, SrSlot, SrSlotFallbacks } = helpersFor(R);
   const { data, slots } = splitIslandProps(R, props);
   const seen = new Set();
@@ -139,6 +199,12 @@ export function serverIsland(R, Comp, id, exportName, props) {
 export function serverSegment(R, key, child) {
   const { marker } = helpersFor(R);
   return R.createElement(R.Fragment, null, marker(`g ${key}`), child, marker("/g"));
+}
+
+/** Marks content the browser wraps in the error.tsx at `island` (`{ i, x }`). */
+export function serverErrorBoundary(R, island, child) {
+  const { marker } = helpersFor(R);
+  return R.createElement(R.Fragment, null, marker(`e ${JSON.stringify(island)}`), child, marker("/e"));
 }
 
 /** Rewrites marker templates into comments. */

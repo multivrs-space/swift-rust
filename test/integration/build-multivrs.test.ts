@@ -12,6 +12,7 @@ import {
   validateMultivrsManifest,
 } from "../../packages/swift-rust/bin/targets.mjs";
 import { ENDPOINT_CASES, expectIsolatedRouteContext, runEndpointCase } from "./endpoint-contract";
+import { PAGE_CHECKS } from "./page-contract";
 
 const ROOT = join(import.meta.dir, "..", "..");
 const FIX = join(import.meta.dir, "..", "fixtures", "app");
@@ -225,7 +226,6 @@ describe("multivrs build (default target)", () => {
       "robots.txt",
       "sitemap.xml",
       "_swift-rust/navigator.js",
-      "_swift-rust/fonts/Lausanne.otf",
     ]) {
       expect(existsSync(join(STATIC, f))).toBe(true);
     }
@@ -292,6 +292,10 @@ describe("dist/server.mjs at runtime", () => {
 
   for (const c of ENDPOINT_CASES) {
     test(`endpoint contract: ${c.name}`, () => runEndpointCase(base, c));
+  }
+
+  for (const [name, run] of PAGE_CHECKS) {
+    test(`page contract: ${name}`, () => run(base, false));
   }
 
   test("request-time pages render generateMetadata with the layout template", async () => {
@@ -441,4 +445,41 @@ describe("dist/server.mjs reads env at request time", () => {
       rmSync(dir, { recursive: true, force: true });
     }
   }, 30_000);
+});
+
+describe("swift-rust start", () => {
+  const CLI = join(ROOT, "packages", "swift-rust", "bin", "swift-rust.js");
+  const start = (cwd: string, ...args: string[]) =>
+    spawn(["node", CLI, "start", ...args], { cwd, stdout: "pipe", stderr: "pipe" });
+
+  test("runs the finished build and stops with it", async () => {
+    const port = 20000 + Math.floor(Math.random() * 20000);
+    const url = `http://127.0.0.1:${port}/`;
+    const answers = () =>
+      fetch(url).then(
+        (res) => res.status,
+        () => 0,
+      );
+    const proc = start(FIX, "--port", String(port));
+    const deadline = Date.now() + 10_000;
+    while ((await answers()) !== 200 && Date.now() < deadline) await Bun.sleep(50);
+    expect(await answers()).toBe(200);
+    const second = start(FIX, "--port", String(port));
+    expect(await second.exited).toBe(1);
+    expect(await new Response(second.stderr).text()).toContain("already in use");
+    proc.kill("SIGTERM");
+    expect(await proc.exited).toBe(0);
+    expect(await answers()).toBe(0);
+  }, 20_000);
+
+  test("says what to do when nothing was built", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "sr-start-"));
+    try {
+      const proc = start(dir);
+      expect(await proc.exited).toBe(1);
+      expect(await new Response(proc.stderr).text()).toContain("swift-rust build");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });
