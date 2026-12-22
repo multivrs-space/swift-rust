@@ -607,6 +607,13 @@ export const COMPONENT_USAGE: Record<string, ComponentUsage> = {
     code: `<Heading level={2}>The harbour</Heading>
 <Text variant="lead">Boats leave at six.</Text>`,
   },
+  "wave-player": {
+    when: "Use it for a sound people listen to with care: a voice note, a song, an interview. The browser reads the whole file to draw the bars, so for sounds longer than a few minutes, pass `peaks`.",
+    code: `<WavePlayer
+  src="/sounds/harbour-morning.mp3"
+  title="Harbour Morning"
+/>`,
+  },
   workflow: {
     when: "Use it when some steps run side by side or wait for each other: a build, an order, an import. For steps in a single line that someone fills in, use a Stepper.",
     code: `<Workflow

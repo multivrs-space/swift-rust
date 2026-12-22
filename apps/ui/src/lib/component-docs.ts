@@ -754,6 +754,15 @@ export const COMPONENT_DOCS: Record<string, ComponentDoc> = {
       "Don't skip levels when you nest headings.",
     ],
   },
+  "wave-player": {
+    description: "Plays a sound, shows its shape, and jumps to any moment in it.",
+    accessibility: [
+      "The bars sit on a real slider. The arrow keys move five seconds, and Home and End go to the start and the end.",
+      "Screen readers hear the position as time, such as 12 sec of 1 min 4 sec.",
+      "Starting one player pauses the others, so two sounds never mix.",
+      "If someone speaks in the sound, put a transcript near the player.",
+    ],
+  },
   workflow: {
     description: "Steps that depend on each other, with lines that show what comes next.",
     accessibility: [
