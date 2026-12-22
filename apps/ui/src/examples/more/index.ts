@@ -39,6 +39,7 @@ import * as dropdownMenu from "./dropdown-menu";
 import * as empty from "./empty";
 import * as field from "./field";
 import * as fileUpload from "./file-upload";
+import * as foggyWindow from "./foggy-window";
 import * as form from "./form";
 import * as hoverCard from "./hover-card";
 import * as input from "./input";
@@ -133,6 +134,7 @@ export const MORE_EXAMPLES: Record<string, Record<string, ComponentType>> = {
   empty: empty,
   field: field,
   "file-upload": fileUpload,
+  "foggy-window": foggyWindow,
   form: form,
   "hover-card": hoverCard,
   input: input,

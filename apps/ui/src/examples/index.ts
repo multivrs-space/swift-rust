@@ -39,6 +39,7 @@ import DropdownMenuExample from "./dropdown-menu";
 import EmptyExample from "./empty";
 import FieldExample from "./field";
 import FileUploadExample from "./file-upload";
+import FoggyWindowExample from "./foggy-window";
 import FormExample from "./form";
 import HoverCardExample from "./hover-card";
 import InputExample from "./input";
@@ -132,6 +133,7 @@ export const EXAMPLES: Record<string, ComponentType> = {
   empty: EmptyExample,
   field: FieldExample,
   "file-upload": FileUploadExample,
+  "foggy-window": FoggyWindowExample,
   form: FormExample,
   "hover-card": HoverCardExample,
   input: InputExample,

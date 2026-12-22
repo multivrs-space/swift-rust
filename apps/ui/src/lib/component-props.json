@@ -1841,6 +1841,54 @@
       ]
     }
   ],
+  "foggy-window": [
+    {
+      "name": "FoggyWindow",
+      "attributes": true,
+      "props": [
+        {
+          "name": "words",
+          "type": "string[]",
+          "required": true,
+          "description": "The words to write on the glass, one after another."
+        },
+        {
+          "name": "as",
+          "type": "\"p\" | \"h1\" | \"h2\" | \"h3\"",
+          "required": false,
+          "default": "\"p\"",
+          "description": "The tag around the words."
+        },
+        {
+          "name": "view",
+          "type": "string",
+          "required": false,
+          "description": "The address of a photo to show behind the window. Without it there are city lights at night."
+        },
+        {
+          "name": "every",
+          "type": "number",
+          "required": false,
+          "default": "5",
+          "description": "Seconds until the next words. With 0 they only change when someone presses the glass."
+        },
+        {
+          "name": "drops",
+          "type": "number",
+          "required": false,
+          "default": "0.6",
+          "description": "How many drops run down, from 0 to 1."
+        },
+        {
+          "name": "wipe",
+          "type": "number",
+          "required": false,
+          "default": "44",
+          "description": "How wide the pointer wipes, in pixels."
+        }
+      ]
+    }
+  ],
   "form": [
     {
       "name": "Form",
