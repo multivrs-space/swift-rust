@@ -804,6 +804,16 @@ export const COMPONENT_DOCS: Record<string, ComponentDoc> = {
       "In scripts with joined letters, such as Arabic, each word moves in one piece.",
     ],
   },
+  "tape-shelf": {
+    description:
+      "A box of cassettes and a player. A tape flies out of the box into the player, and its reels wind while it plays.",
+    accessibility: [
+      "Nothing plays until someone presses a tape or the play button.",
+      "Every tape is a button with its title. The position in the tape is a real slider that works with the arrow keys.",
+      "Screen readers hear the title of each new tape, and a message if a sound can't be played.",
+      "For people who prefer less motion, tapes change places at once and the reels don't turn.",
+    ],
+  },
   textarea: {
     description: "A text field with several lines.",
     accessibility: [

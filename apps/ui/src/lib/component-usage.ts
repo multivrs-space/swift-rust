@@ -638,6 +638,16 @@ export const COMPONENT_USAGE: Record<string, ComponentUsage> = {
   The tide comes in twice a day
 </TextWake>`,
   },
+  "tape-shelf": {
+    when: "Use it for a small collection of sounds, up to about ten: a mixtape, demos, short episodes. When one tape ends, the next one goes in. For a single sound, use a Wave Player.",
+    code: `<TapeShelf
+  label="Tapes for the drive"
+  tapes={[
+    { title: "Night Bus", by: "Keys and a slow beat", src: "/night-bus.mp3" },
+    { title: "Slow Tide", by: "For the end of the day", src: "/slow-tide.mp3" },
+  ]}
+/>`,
+  },
   textarea: {
     when: "Use it for more than one line of plain text. Set `rows` to about the length you expect. For headings and lists, use a Rich Text Editor.",
     code: `<Textarea name="note" rows={4} aria-label="Note" />`,

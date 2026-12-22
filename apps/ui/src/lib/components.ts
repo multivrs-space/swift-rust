@@ -281,6 +281,13 @@ export const COMPONENTS: ComponentEntry[] = [
   { name: "Switch", slug: "switch", category: "forms", status: "available" },
   { name: "Table", slug: "table", category: "content", status: "available" },
   { name: "Tabs", slug: "tabs", category: "navigation", status: "available" },
+  {
+    name: "Tape Shelf",
+    slug: "tape-shelf",
+    category: "content",
+    status: "available",
+    original: true,
+  },
   { name: "Text Wake", slug: "text-wake", category: "text", status: "available", original: true },
   { name: "Textarea", slug: "textarea", category: "forms", status: "available" },
   { name: "Toast", slug: "toast", category: "feedback", status: "available" },
