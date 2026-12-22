@@ -1,5 +1,5 @@
 import { afterAll, expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { add } from "./cli";
@@ -40,4 +40,27 @@ test("add targets top-level dirs when there is no src directory", async () => {
   await add({ cwd: dir, names: ["card"], yes: true, overwrite: true });
   expect(existsSync(join(dir, "components", "ui", "card.tsx"))).toBe(true);
   expect(existsSync(join(dir, "lib", "utils.ts"))).toBe(true);
+});
+
+test("add brings the designs and imports them once, after the other imports", async () => {
+  const dir = project(true);
+  const css = join(dir, "src", "app", "globals.css");
+  writeFileSync(css, '@import "tailwindcss";\n\nbody {}\n');
+  await add({ cwd: dir, names: ["badge"], yes: true });
+  await add({ cwd: dir, names: ["button"], yes: true });
+  expect(readFileSync(css, "utf8")).toBe(
+    '@import "tailwindcss";\n@import "../components/ui/designs.css";\n\nbody {}\n',
+  );
+  expect(existsSync(join(dir, "src", "components", "ui", "designs.css"))).toBe(true);
+  expect(existsSync(join(dir, "src", "components", "ui", "design.ts"))).toBe(true);
+});
+
+test("an app on swift-rust 1.13 gets an import it can read", async () => {
+  const dir = project(true);
+  const css = join(dir, "src", "app", "globals.css");
+  writeFileSync(css, '@import "tailwindcss";\n');
+  mkdirSync(join(dir, "node_modules", "swift-rust"), { recursive: true });
+  writeFileSync(join(dir, "node_modules/swift-rust/package.json"), '{"version":"1.13.0"}');
+  await add({ cwd: dir, names: ["badge"], yes: true });
+  expect(readFileSync(css, "utf8")).toContain('@import "./src/components/ui/designs.css";');
 });

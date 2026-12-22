@@ -1,0 +1,6 @@
+{
+  "root": false,
+  "extends": ["../../biome.json"],
+  "files": { "includes": ["src/**", "registry/**", "scripts/**"] },
+  "linter": { "domains": { "react": "recommended" } }
+}

@@ -5,42 +5,45 @@ your project, you own the code. Built for **Tailwind CSS v4** (it uses
 v4-native utilities like `outline-hidden`, `shadow-xs`, `bg-linear-to-br`,
 `size-*`, and `p-(--var)`; Tailwind v3 is not supported).
 
-## What's different from shadcn
+## Styles
 
-Every surfaced component has **three independent style dimensions** instead of two:
-
-| Dimension | Prop      | Values |
-| --------- | --------- | ------ |
-| Variant   | `variant` | `default`, `outline`, `secondary`, `ghost`, `destructive`, `link` |
-| Size      | `size`    | `default`, `xs`, `sm`, `md`, `lg`, `icon`, `icon-xs`, `icon-sm`, `icon-md`, `icon-lg` |
-| Design    | `design`  | `flat`, `soft`, `3d`, `glass`, `neo`, `brutal`, `gradient` |
-
-> The design dimension is exposed as the `design` prop (not `style`) because
-> React reserves `style` for inline styles.
+Every component comes in twelve styles. A style is a class, `design-` and its name.
+Put it on one component, on a section, or on `<html>` for the whole app: everything
+inside takes the style, including the dialogs and menus that open from it.
 
 ```tsx
-import { Button } from "@/components/ui/button";
-
-<Button>Default</Button>
-<Button design="3d">Raised</Button>
-<Button design="glass" variant="outline">Frosted</Button>
-<Button design="brutal" variant="destructive" size="lg">Delete</Button>
-<Button design="gradient" size="icon"><SparklesIcon /></Button>
+<main className="design-glass">
+  <Card>…</Card>
+  <Button>Save</Button>
+</main>
 ```
 
-### Design styles
+| Style | Class | Look |
+| --- | --- | --- |
+| Flat | `design-flat` | Plain color, thin borders. The default. |
+| Soft | `design-soft` | Pale fills, large corners, no borders. |
+| 3D | `design-3d` | Raised, with an edge that presses down. |
+| Glass | `design-glass` | See-through, with the background blurred behind it. |
+| Neumorphic | `design-neo` | Pushed out of the page, or pressed into it. |
+| Brutal | `design-brutal` | Thick borders, hard shadows, square corners. |
+| Gradient | `design-gradient` | Colors that run into each other. |
+| Clay | `design-clay` | Round and puffy. |
+| Glow | `design-glow` | Lit edges, made for dark pages. |
+| Retro | `design-retro` | Desktop software from the nineties. |
+| Terminal | `design-terminal` | Green text on black, in a fixed-width font. |
+| Sketch | `design-sketch` | Drawn by hand, with uneven lines. |
 
-- **flat** — the default; the clean shadcn look.
-- **soft** — pastel, larger radius, borderless.
-- **3d** — raised with a hard bottom edge; presses down on click.
-- **glass** — translucent, frosted backdrop blur.
-- **neo** — neumorphic soft-extruded surfaces; presses inset.
-- **brutal** — neo-brutalism: thick borders, hard offset shadows, square corners.
-- **gradient** — vivid violet→fuchsia→orange fills (buttons) or gradient borders (cards, inputs).
+`Button`, `LinkButton`, `Input`, `Textarea`, `Card`, `Alert`, `Accordion`, `Avatar` and
+`Navbar` also take it as a prop:
 
-Variants apply where they make sense per component (an `Alert` adds `success`,
-`warning`, `info`; an `Avatar` has only `size` + `design`; `Label` has only
-`variant` + `size`).
+```tsx
+<Button design="3d">Raised</Button>
+<Button design="brutal" variant="destructive" size="lg">Delete</Button>
+```
+
+The styles are in `designs.css`, which the CLI copies into your project and imports in
+your `globals.css`. Each one is a short list of variables, so you can change it or add
+your own.
 
 ## Usage
 
@@ -53,9 +56,15 @@ bunx @swift-rust/ui add button card input
 
 # list everything
 bunx @swift-rust/ui list
+
+# add all 75
+bunx @swift-rust/ui add --all
 ```
 
-Components land in `components/ui/` and import `cn` from `@/lib/utils`.
+Components land in `components/ui/` and import `cn` from `@/lib/utils`. Some share a
+helper file, such as `modal.tsx` or `menu.tsx`, and the CLI adds it for you. Every
+component has a live example, its props and accessibility notes at
+[ui.multivrs.space](https://ui.multivrs.space).
 
 ## Theming
 
