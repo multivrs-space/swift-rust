@@ -468,6 +468,16 @@ export const COMPONENT_DOCS: Record<string, ComponentDoc> = {
   kanban: {
     description: "Planned: a board with cards to drag between columns.",
   },
+  "jelly-letters": {
+    description:
+      "Letters made of jelly. They wobble and hop, dodge the pointer, and people can pull one and let it go.",
+    accessibility: [
+      "The words stay real text, so screen readers, search and copying work as usual.",
+      "Pulling and pressing are only for fun. Inside a link or button, a press still does what it should.",
+      "People who prefer less motion see the words in the normal text color, standing still.",
+      "Bright colors can be hard to read on a light page. Use big, bold letters, or pick darker `colors` there.",
+    ],
+  },
   kbd: {
     description: "Shows a key or shortcut.",
     accessibility: [

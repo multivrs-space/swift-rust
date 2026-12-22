@@ -197,6 +197,13 @@ export const COMPONENTS: ComponentEntry[] = [
   { name: "Input OTP", slug: "input-otp", category: "forms", status: "available" },
   { name: "Item", slug: "item", category: "content", status: "available" },
   { name: "Kanban", slug: "kanban", category: "content", status: "soon", original: true },
+  {
+    name: "Jelly Letters",
+    slug: "jelly-letters",
+    category: "text",
+    status: "available",
+    original: true,
+  },
   { name: "Kbd", slug: "kbd", category: "content", status: "available" },
   { name: "Label", slug: "label", category: "forms", status: "featured" },
   {

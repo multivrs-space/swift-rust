@@ -2093,6 +2093,48 @@
       "props": []
     }
   ],
+  "jelly-letters": [
+    {
+      "name": "JellyLetters",
+      "attributes": true,
+      "props": [
+        {
+          "name": "as",
+          "type": "\"span\" | \"p\" | \"h1\" | \"h2\" | \"h3\"",
+          "required": false,
+          "default": "\"span\"",
+          "description": "The tag around the words."
+        },
+        {
+          "name": "colors",
+          "type": "string[]",
+          "required": false,
+          "description": "The colors of the letters, used one after another."
+        },
+        {
+          "name": "idle",
+          "type": "number",
+          "required": false,
+          "default": "0.6",
+          "description": "How much the letters move by themselves, from 0 to 1."
+        },
+        {
+          "name": "softness",
+          "type": "number",
+          "required": false,
+          "default": "0.5",
+          "description": "How soft the jelly is, from 0 (firm) to 1 (very wobbly)."
+        },
+        {
+          "name": "reach",
+          "type": "number",
+          "required": false,
+          "default": "56",
+          "description": "How far around the pointer letters are pushed, in pixels."
+        }
+      ]
+    }
+  ],
   "kbd": [
     {
       "name": "Kbd",

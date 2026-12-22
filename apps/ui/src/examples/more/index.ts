@@ -46,6 +46,7 @@ import * as input from "./input";
 import * as inputGroup from "./input-group";
 import * as inputOtp from "./input-otp";
 import * as item from "./item";
+import * as jellyLetters from "./jelly-letters";
 import * as kbd from "./kbd";
 import * as label from "./label";
 import * as linkButton from "./link-button";
@@ -141,6 +142,7 @@ export const MORE_EXAMPLES: Record<string, Record<string, ComponentType>> = {
   "input-group": inputGroup,
   "input-otp": inputOtp,
   item: item,
+  "jelly-letters": jellyLetters,
   kbd: kbd,
   label: label,
   "link-button": linkButton,

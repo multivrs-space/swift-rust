@@ -46,6 +46,7 @@ import InputExample from "./input";
 import InputGroupExample from "./input-group";
 import InputOtpExample from "./input-otp";
 import ItemExample from "./item";
+import JellyLettersExample from "./jelly-letters";
 import KbdExample from "./kbd";
 import LabelExample from "./label";
 import LinkButtonExample from "./link-button";
@@ -140,6 +141,7 @@ export const EXAMPLES: Record<string, ComponentType> = {
   "input-group": InputGroupExample,
   "input-otp": InputOtpExample,
   item: ItemExample,
+  "jelly-letters": JellyLettersExample,
   kbd: KbdExample,
   label: LabelExample,
   "link-button": LinkButtonExample,
