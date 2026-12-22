@@ -73,6 +73,7 @@ import * as sheet from "./sheet";
 import * as shellSession from "./shell-session";
 import * as sidebar from "./sidebar";
 import * as skeleton from "./skeleton";
+import * as slideWheel from "./slide-wheel";
 import * as slider from "./slider";
 import * as sonner from "./sonner";
 import * as spinner from "./spinner";
@@ -170,6 +171,7 @@ export const MORE_EXAMPLES: Record<string, Record<string, ComponentType>> = {
   "shell-session": shellSession,
   sidebar: sidebar,
   skeleton: skeleton,
+  "slide-wheel": slideWheel,
   slider: slider,
   sonner: sonner,
   spinner: spinner,

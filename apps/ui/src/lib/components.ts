@@ -260,6 +260,13 @@ export const COMPONENTS: ComponentEntry[] = [
   },
   { name: "Sidebar", slug: "sidebar", category: "navigation", status: "available" },
   { name: "Skeleton", slug: "skeleton", category: "feedback", status: "available" },
+  {
+    name: "Slide Wheel",
+    slug: "slide-wheel",
+    category: "content",
+    status: "available",
+    original: true,
+  },
   { name: "Slider", slug: "slider", category: "forms", status: "available" },
   { name: "Sonner", slug: "sonner", category: "feedback", status: "available" },
   { name: "Spinner", slug: "spinner", category: "feedback", status: "available" },

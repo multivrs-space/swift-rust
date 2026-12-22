@@ -564,6 +564,16 @@ export const COMPONENT_USAGE: Record<string, ComponentUsage> = {
     when: "Use it while something loads whose shape you know, so that the page doesn't jump. For a short wait inside a button, use a Spinner.",
     code: `<Skeleton className="h-4 w-48" />`,
   },
+  "slide-wheel": {
+    when: "Use it for a handful of pictures that each have a name, such as projects, places or a year in photos. Wide pictures work best. For pictures people browse quickly, use a Carousel.",
+    code: `<SlideWheel
+  label="Pictures from this year"
+  slides={[
+    { title: "Round towers", note: "May", src: "/towers.jpg", alt: "Two round towers" },
+    { title: "Deep breath", note: "June", src: "/portrait.jpg", alt: "A person smiling" },
+  ]}
+/>`,
+  },
   slider: {
     when: "Use it when about right is good enough, such as volume. When the exact number matters, use an Input, or both.",
     code: `<Slider aria-label="Volume" min={0} max={100} defaultValue={40} />`,

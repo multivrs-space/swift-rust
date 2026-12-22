@@ -1,5 +1,11 @@
 # @swift-rust/ui
 
+## 0.28.0
+
+### Minor Changes
+
+- Add `SlideWheel`: a slide projector for pictures. A round tray of slides turns by itself, by dragging or with the arrow keys, and the next picture comes into focus in the light.
+
 ## 0.27.0
 
 ### Minor Changes
