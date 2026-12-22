@@ -18,6 +18,7 @@ export type CategoryId =
   | "content"
   | "chat"
   | "layout"
+  | "text"
   | "backgrounds";
 
 export interface Category {
@@ -76,6 +77,12 @@ export const CATEGORIES: Category[] = [
     name: "Layout",
     description: "Ratios, resizable panels, scroll areas and direction.",
     icon: "M4 4h16v16H4zM4 10h16M14 10v10",
+  },
+  {
+    id: "text",
+    name: "Text effects",
+    description: "Headings and words that move, change or react.",
+    icon: "M5 7V5h14v2M12 5v14M9 19h6",
   },
   {
     id: "backgrounds",
@@ -244,6 +251,7 @@ export const COMPONENTS: ComponentEntry[] = [
   { name: "Switch", slug: "switch", category: "forms", status: "available" },
   { name: "Table", slug: "table", category: "content", status: "available" },
   { name: "Tabs", slug: "tabs", category: "navigation", status: "available" },
+  { name: "Text Wake", slug: "text-wake", category: "text", status: "available", original: true },
   { name: "Textarea", slug: "textarea", category: "forms", status: "available" },
   { name: "Toast", slug: "toast", category: "feedback", status: "available" },
   { name: "Toggle", slug: "toggle", category: "actions", status: "available" },

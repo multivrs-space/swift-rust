@@ -733,6 +733,15 @@ export const COMPONENT_DOCS: Record<string, ComponentDoc> = {
 ├── TabsContent
 └── TabsContent`,
   },
+  "text-wake": {
+    description: "Words that move like water when someone passes through them.",
+    accessibility: [
+      "Screen readers get the whole sentence once, not letter by letter.",
+      "People can still select and copy the words.",
+      "For people who prefer less motion, the letters stay still.",
+      "In scripts with joined letters, such as Arabic, each word moves in one piece.",
+    ],
+  },
   textarea: {
     description: "A text field with several lines.",
     accessibility: [

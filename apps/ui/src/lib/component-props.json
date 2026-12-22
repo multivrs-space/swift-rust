@@ -3124,6 +3124,42 @@
       ]
     }
   ],
+  "text-wake": [
+    {
+      "name": "TextWake",
+      "attributes": true,
+      "props": [
+        {
+          "name": "as",
+          "type": "\"h1\" | \"h2\" | \"h3\" | \"p\" | \"span\"",
+          "required": false,
+          "default": "\"span\"",
+          "description": "The tag around the words."
+        },
+        {
+          "name": "reach",
+          "type": "number",
+          "required": false,
+          "default": "90",
+          "description": "How far from the pointer letters still move, in pixels."
+        },
+        {
+          "name": "strength",
+          "type": "number",
+          "required": false,
+          "default": "1",
+          "description": "How hard letters are pushed. 1 is normal."
+        },
+        {
+          "name": "intro",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "Sends one ring through the words when they first come into view."
+        }
+      ]
+    }
+  ],
   "textarea": [
     {
       "name": "Textarea",
