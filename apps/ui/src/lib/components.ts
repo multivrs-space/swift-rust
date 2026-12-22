@@ -155,6 +155,7 @@ export const COMPONENTS: ComponentEntry[] = [
   { name: "Date Picker", slug: "date-picker", category: "forms", status: "available" },
   { name: "Dialog", slug: "dialog", category: "overlays", status: "available" },
   { name: "Direction", slug: "direction", category: "layout", status: "available" },
+  { name: "Dock", slug: "dock", category: "navigation", status: "available", original: true },
   {
     name: "Dot Field",
     slug: "dot-field",

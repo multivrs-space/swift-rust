@@ -1,5 +1,11 @@
 # @swift-rust/ui
 
+## 0.20.0
+
+### Minor Changes
+
+- Add `Dock` and `DockItem`: a small bar of buttons that grows into a panel. The buttons stay in place, so people can go straight from one panel to the next.
+
 ## 0.19.0
 
 ### Minor Changes
