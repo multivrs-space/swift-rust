@@ -267,6 +267,7 @@ export const COMPONENTS: ComponentEntry[] = [
     status: "available",
     original: true,
   },
+  { name: "Word Flock", slug: "word-flock", category: "text", status: "available", original: true },
   {
     name: "Workflow",
     slug: "workflow",

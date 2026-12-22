@@ -86,6 +86,7 @@ import * as tooltip from "./tooltip";
 import * as trace from "./trace";
 import * as typography from "./typography";
 import * as wavePlayer from "./wave-player";
+import * as wordFlock from "./word-flock";
 import * as workflow from "./workflow";
 import * as worldMap from "./world-map";
 
@@ -178,6 +179,7 @@ export const MORE_EXAMPLES: Record<string, Record<string, ComponentType>> = {
   trace: trace,
   typography: typography,
   "wave-player": wavePlayer,
+  "word-flock": wordFlock,
   workflow: workflow,
   "world-map": worldMap,
 };

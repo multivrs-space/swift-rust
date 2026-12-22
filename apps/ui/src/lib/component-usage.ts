@@ -653,6 +653,12 @@ export const COMPONENT_USAGE: Record<string, ComponentUsage> = {
   title="Harbour Morning"
 />`,
   },
+  "word-flock": {
+    when: "Use it for one or two big words, such as a name or a greeting at the top of a page. Below about 48 pixels the birds have too little room to form clear letters. Keep it to one per page.",
+    code: `<WordFlock as="h1" className="text-8xl font-bold">
+  Starlings
+</WordFlock>`,
+  },
   workflow: {
     when: "Use it when some steps run side by side or wait for each other: a build, an order, an import. For steps in a single line that someone fills in, use a Stepper.",
     code: `<Workflow

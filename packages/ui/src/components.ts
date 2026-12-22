@@ -12,7 +12,7 @@ export const COMPONENTS: Record<string, ComponentInfo> = {
   "aspect-ratio": { name: "aspect-ratio", files: ["aspect-ratio.tsx"] },
   attachment: { name: "attachment", files: ["attachment.tsx"] },
   avatar: { name: "avatar", files: ["avatar.tsx", "avatar-image.tsx", "design.ts"] },
-  "bad-signal": { name: "bad-signal", files: ["bad-signal.tsx"] },
+  "bad-signal": { name: "bad-signal", files: ["bad-signal.tsx", "draw-words.ts"] },
   badge: { name: "badge", files: ["badge.tsx"] },
   "bank-card": { name: "bank-card", files: ["bank-card.tsx"] },
   breadcrumb: { name: "breadcrumb", files: ["breadcrumb.tsx"] },
@@ -105,6 +105,7 @@ export const COMPONENTS: Record<string, ComponentInfo> = {
   trace: { name: "trace", files: ["trace.tsx"] },
   typography: { name: "typography", files: ["typography.tsx"] },
   "wave-player": { name: "wave-player", files: ["wave-player.tsx"] },
+  "word-flock": { name: "word-flock", files: ["word-flock.tsx", "draw-words.ts"] },
   workflow: { name: "workflow", files: ["workflow.tsx"] },
   "world-map": { name: "world-map", files: ["world-map.tsx", "world-map-dots.ts"] },
 };
