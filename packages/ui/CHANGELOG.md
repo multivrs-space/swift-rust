@@ -1,5 +1,11 @@
 # @swift-rust/ui
 
+## 0.10.0
+
+### Minor Changes
+
+- Add `ShellSession`: a terminal that types out commands and shows what they print, with a button for every step. It takes up its full height from the start, so the page never moves.
+
 ## 0.9.0
 
 ### Minor Changes

@@ -569,6 +569,14 @@ export const COMPONENT_DOCS: Record<string, ComponentDoc> = {
     ├── SheetDescription
     └── SheetClose`,
   },
+  "shell-session": {
+    description: "A terminal that types out commands and shows what they print.",
+    accessibility: [
+      "Screen readers get the whole session as text at once, not letter by letter.",
+      "People who prefer less motion see the finished session straight away.",
+      "Play, pause and every step are buttons, so all of it works from the keyboard.",
+    ],
+  },
   sidebar: {
     description: "App navigation down the side that can be hidden.",
     accessibility: [

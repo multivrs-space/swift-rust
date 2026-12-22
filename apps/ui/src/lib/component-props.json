@@ -2499,6 +2499,55 @@
       ]
     }
   ],
+  "shell-session": [
+    {
+      "name": "ShellSession",
+      "attributes": true,
+      "props": [
+        {
+          "name": "steps",
+          "type": "ShellStep[]",
+          "required": true,
+          "description": "The commands to play, in order."
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": false,
+          "default": "\"Terminal\"",
+          "description": "Shown at the top. It also names the session for screen readers."
+        },
+        {
+          "name": "prompt",
+          "type": "string",
+          "required": false,
+          "default": "\"$\"",
+          "description": "Shown before each command. It is not copied."
+        },
+        {
+          "name": "typingSpeed",
+          "type": "number",
+          "required": false,
+          "default": "28",
+          "description": "Characters typed each second."
+        },
+        {
+          "name": "autoPlay",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "Starts by itself when it scrolls into view."
+        },
+        {
+          "name": "loop",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Starts over a few seconds after it ends."
+        }
+      ]
+    }
+  ],
   "sidebar": [
     {
       "name": "Sidebar",
