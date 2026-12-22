@@ -1,81 +1,41 @@
-import { formatDate } from "@/lib/format";
-import { posts } from "@/lib/posts";
-import type { Metadata } from "swift-rust";
-import { Link } from "swift-rust";
+"use bun";
 
-export const metadata: Metadata = { title: "Posts" };
+import { Link } from "swift-rust/link";
+import { formatDate, listPosts } from "@/lib/posts";
 
-export default function PostsPage() {
+export const metadata = { title: "Posts" };
+
+export default function DashboardPostsPage() {
   return (
-    <div className="px-6 py-10 sm:px-10">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-[0.75rem] font-semibold uppercase tracking-wider text-fg-subtle">
-            Dashboard
-          </p>
-          <h1 className="mt-1 text-3xl font-semibold tracking-tight">Posts</h1>
-          <p className="mt-1 text-fg-muted">{posts.length} total</p>
-        </div>
-        <Link href="/dashboard/posts/new" className="btn btn-primary btn-sm">
-          <svg
-            viewBox="0 0 24 24"
-            className="h-4 w-4"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-          >
-            <path d="M12 5v14M5 12h14" strokeLinecap="round" />
-          </svg>
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-3xl font-semibold tracking-tight">Posts</h1>
+        <Link href="/dashboard/posts/new" className="button">
           New post
         </Link>
       </div>
-
-      <div className="mt-8 card overflow-hidden">
-        <table className="w-full text-left text-[0.875rem]">
-          <thead>
-            <tr className="border-b border-border bg-surface-2 text-[0.7rem] font-semibold uppercase tracking-wider text-fg-subtle">
-              <th className="px-5 py-3 font-semibold">Title</th>
-              <th className="px-5 py-3 font-semibold">Author</th>
-              <th className="px-5 py-3 font-semibold">Status</th>
-              <th className="px-5 py-3 font-semibold">Tags</th>
-              <th className="px-5 py-3 text-right font-semibold">Date</th>
+      <table className="mt-8 w-full text-left text-sm">
+        <thead className="border-b text-muted-foreground">
+          <tr>
+            <th className="py-2 font-normal">Title</th>
+            <th className="hidden py-2 font-normal sm:table-cell">Tag</th>
+            <th className="py-2 text-right font-normal">Date</th>
+          </tr>
+        </thead>
+        <tbody>
+          {listPosts().map((post) => (
+            <tr key={post.slug} className="border-b">
+              <td className="py-3 pr-4 font-medium">
+                <Link href={`/blog/${post.slug}`} className="hover:text-accent">
+                  {post.title}
+                </Link>
+              </td>
+              <td className="hidden py-3 pr-4 sm:table-cell">{post.tag}</td>
+              <td className="py-3 text-right whitespace-nowrap">{formatDate(post.date)}</td>
             </tr>
-          </thead>
-          <tbody>
-            {posts.map((p) => (
-              <tr
-                key={p.slug}
-                className="border-b border-border last:border-0 hover:bg-surface-2"
-              >
-                <td className="px-5 py-3.5">
-                  <Link
-                    href={`/dashboard/posts/${p.slug}`}
-                    className="font-medium text-fg hover:text-accent"
-                  >
-                    {p.title}
-                  </Link>
-                </td>
-                <td className="px-5 py-3.5 text-fg-muted">{p.author.name}</td>
-                <td className="px-5 py-3.5">
-                  <span className="badge badge-success badge-dot">Published</span>
-                </td>
-                <td className="px-5 py-3.5">
-                  <div className="flex flex-wrap gap-1">
-                    {p.tags.map((t) => (
-                      <span key={t} className="badge">
-                        {t}
-                      </span>
-                    ))}
-                  </div>
-                </td>
-                <td className="px-5 py-3.5 text-right text-fg-subtle">
-                  <time dateTime={p.date}>{formatDate(p.date)}</time>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
+          ))}
+        </tbody>
+      </table>
+    </>
   );
 }

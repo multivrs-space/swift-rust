@@ -1,25 +1,15 @@
-import { Link } from "swift-rust";
+import { Link } from "swift-rust/link";
 
-export default function GlobalNotFound() {
+export const metadata = { title: "Page not found" };
+
+export default function NotFound() {
   return (
-    <div className="container-page py-24 sm:py-32">
-      <div className="mx-auto max-w-xl text-center">
-        <p className="font-mono text-[0.875rem] font-medium text-accent">404</p>
-        <h1 className="mt-3 text-balance text-5xl font-semibold tracking-tight sm:text-6xl">
-          Page not found.
-        </h1>
-        <p className="mt-5 text-pretty text-lg leading-relaxed text-fg-muted">
-          The page you were looking for has moved, was renamed, or never existed.
-        </p>
-        <div className="mt-8 flex justify-center gap-2">
-          <Link href="/" className="btn btn-primary">
-            Back to home
-          </Link>
-          <Link href="/blog" className="btn btn-outline">
-            Read the blog
-          </Link>
-        </div>
-      </div>
+    <div className="page">
+      <h1 className="text-3xl font-semibold tracking-tight">Page not found</h1>
+      <p className="mt-3 text-muted-foreground">Nothing lives at this address.</p>
+      <Link href="/" className="button mt-8">
+        Go to the home page
+      </Link>
     </div>
   );
 }

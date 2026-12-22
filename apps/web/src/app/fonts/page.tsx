@@ -1,15 +1,4 @@
-import { SafeHtml, createTrustedHtml, type Metadata } from "swift-rust";
-import { localFontCss } from "swift-rust/font";
-import {
-  DxSlight,
-  DxSlightExtBdUltraSlant,
-  DxSlightMediumUltra,
-  Lausanne,
-  VarentGrotesk,
-  VarentGroteskBold,
-  VarentGroteskExtLtIta,
-  Zimula,
-} from "swift-rust/font";
+import type { Metadata } from "swift-rust";
 import {
   BebasNeue,
   BricolageGrotesque,
@@ -83,71 +72,6 @@ const FEATURED: FeaturedFont[] = [
   { name: "Caveat", importName: "Caveat", factory: Caveat as Factory, category: "Script", blurb: "Casual handwriting" },
 ];
 
-type LocalFont = {
-  name: string;
-  factory: Factory;
-  importName: string;
-  weights: string;
-  blurb: string;
-};
-
-const LOCAL: LocalFont[] = [
-  { name: "Lausanne", factory: Lausanne as Factory, importName: "Lausanne", weights: "400", blurb: "A precise editorial display" },
-  { name: "DxSlight", factory: DxSlight as Factory, importName: "DxSlight", weights: "500, 800 italic", blurb: "Decorative medium + ultra" },
-  { name: "DxSlight Medium Ultra", factory: DxSlightMediumUltra as Factory, importName: "DxSlightMediumUltra", weights: "500", blurb: "Decorative medium" },
-  { name: "DxSlight ExtBd UltraSlant", factory: DxSlightExtBdUltraSlant as Factory, importName: "DxSlightExtBdUltraSlant", weights: "800 italic", blurb: "Heavy display slant" },
-  { name: "Varent Grotesk", factory: VarentGrotesk as Factory, importName: "VarentGrotesk", weights: "700, 200 italic", blurb: "Modern grotesk" },
-  { name: "Varent Grotesk Bold", factory: VarentGroteskBold as Factory, importName: "VarentGroteskBold", weights: "700", blurb: "Bold variant" },
-  { name: "Varent Grotesk ExtLtIta", factory: VarentGroteskExtLtIta as Factory, importName: "VarentGroteskExtLtIta", weights: "200 italic", blurb: "Extra-light italic" },
-  { name: "Zimula", factory: Zimula as Factory, importName: "Zimula", weights: "100-900 + ink trap + ink spot", blurb: "Full weight ladder" },
-];
-
-const ZIMULA_WEIGHTS: ReadonlyArray<{ weight: number; style: "normal" | "ink-trap" | "ink-spot"; label: string }> = [
-  { weight: 100, style: "normal", label: "Thin" },
-  { weight: 200, style: "normal", label: "ExtraLight" },
-  { weight: 300, style: "normal", label: "Light" },
-  { weight: 400, style: "normal", label: "Regular" },
-  { weight: 500, style: "normal", label: "Medium" },
-  { weight: 600, style: "normal", label: "SemiBold" },
-  { weight: 700, style: "normal", label: "Bold" },
-  { weight: 800, style: "normal", label: "ExtraBold" },
-  { weight: 900, style: "normal", label: "Black" },
-];
-
-function ZIMULA_FAMILY(style: "normal" | "ink-trap" | "ink-spot"): string {
-  if (style === "ink-trap") return "'ZimulaInkTrap'";
-  if (style === "ink-spot") return "'ZimulaInkSpot'";
-  return "'Zimula'";
-}
-
-function ZimulaLadder() {
-  return (
-    <div className="space-y-2.5">
-      {ZIMULA_WEIGHTS.map((w) => (
-        <div
-          key={`${w.weight}-${w.style}`}
-          className="flex items-baseline gap-4"
-        >
-          <span className="w-20 shrink-0 font-mono text-xs text-fg-subtle">
-            {w.weight} {w.label}
-          </span>
-          <span
-            className="truncate text-fg"
-            style={{
-              fontFamily: ZIMULA_FAMILY(w.style),
-              fontWeight: w.weight,
-              fontSize: "1.75rem",
-              lineHeight: 1.2,
-            }}
-          >
-            The quick brown fox jumps
-          </span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 const FEATURED_GROUPS: ReadonlyArray<{ name: string; fonts: FeaturedFont[] }> = [
   { name: "Sans-serif", fonts: FEATURED.filter((f) => f.category === "Sans") },
   { name: "Serif", fonts: FEATURED.filter((f) => f.category === "Serif") },
@@ -156,8 +80,6 @@ const FEATURED_GROUPS: ReadonlyArray<{ name: string; fonts: FeaturedFont[] }> = 
 ];
 
 export default function FontsPage() {
-  const localCss = localFontCss();
-
   return (
     <div className="container-page py-16 sm:py-20">
       <header className="mx-auto max-w-3xl text-center">
@@ -171,14 +93,14 @@ export default function FontsPage() {
           live in your browser.
         </h1>
         <p className="mx-auto mt-6 max-w-2xl text-pretty text-lg leading-relaxed text-fg-muted">
-          2,071 Google fonts and 8 local font families, all available as on-demand imports. Pick a
+          2,071 Google fonts, all available as on-demand imports, plus any font file of your own. Pick a
           font, see it in action, and copy the import statement into your project.
         </p>
         <dl className="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-4">
           {[
             { v: "2,071", l: "Google fonts" },
-            { v: "8", l: "Local families" },
-            { v: "27+", l: "Zimula weights" },
+            { v: "any", l: "Your own files" },
+            { v: "0", l: "Requests to Google" },
             { v: "auto", l: "Subsetting" },
           ].map((s) => (
             <div
@@ -250,71 +172,11 @@ export default function FontsPage() {
       </section>
 
       <section className="mt-24">
-        <div className="mb-2 flex items-baseline justify-between">
-          <h2 className="text-2xl font-semibold tracking-tight text-fg">
-            Local fonts
-          </h2>
-          <span className="text-sm text-fg-muted">
-            8 families bundled in the framework.
-          </span>
-        </div>
-        <p className="mb-8 max-w-2xl text-fg-muted">
-          Bundled in <code className="font-mono text-xs">packages/font/src/local/</code> and
-          served from <code className="font-mono text-xs">/_swift-rust/fonts/</code>. Use them
-          when you need exact control over weights or want to avoid a network round-trip.
-        </p>
-        <SafeHtml as="style" content={createTrustedHtml(localCss)} />
-
-        <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {LOCAL.filter((f) => f.name !== "Zimula").map((f) => {
-            const font = f.factory();
-            return (
-              <div
-                key={f.name}
-                className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-6"
-                style={font.style}
-              >
-                <div className="flex items-baseline justify-between gap-2">
-                  <h4 className="text-sm font-medium text-fg">{f.name}</h4>
-                  <span className="font-mono text-[11px] text-fg-subtle" style={{ fontFamily: "ui-monospace, monospace" }}>
-                    {f.weights}
-                  </span>
-                </div>
-                <div className="text-3xl text-fg">Aa Bb Cc 123</div>
-                <p className="text-xs text-fg-muted">{f.blurb}</p>
-                <code className="mt-auto truncate font-mono text-[11px] text-fg-muted" style={{ fontFamily: "ui-monospace, monospace" }}>
-                  import {"{ "}{f.importName}{" }"} from &quot;swift-rust/font&quot;
-                </code>
-              </div>
-            );
-          })}
-        </div>
-
-        <div className="rounded-lg border border-border bg-surface p-6">
-          <div className="mb-4 flex items-baseline justify-between gap-2">
-            <div>
-              <h4 className="text-sm font-medium text-fg">Zimula</h4>
-              <p className="mt-0.5 text-xs text-fg-muted">
-                Full weight ladder 100–900 in three styles (normal, ink-trap, ink-spot)
-              </p>
-            </div>
-            <span className="font-mono text-[11px] text-fg-subtle">
-              27 weights
-            </span>
-          </div>
-          <ZimulaLadder />
-          <code className="mt-6 block truncate font-mono text-[11px] text-fg-muted">
-            import {"{ "}Zimula{" }"} from &quot;swift-rust/font&quot;
-          </code>
-        </div>
-      </section>
-
-      <section className="mt-24">
         <h2 className="mb-2 text-2xl font-semibold tracking-tight text-fg">
           How to use
         </h2>
         <p className="mb-8 max-w-2xl text-fg-muted">
-          Three patterns cover almost every case. Drop them into your{" "}
+          Two patterns cover almost every case. Drop them into your{" "}
           <code className="font-mono text-xs">app/layout.tsx</code> and you&apos;re shipping.
         </p>
         <div className="space-y-6">
@@ -347,26 +209,6 @@ const heading = localFont({
 });
 
 export { heading };`}
-          />
-          <CodeBlock
-            filename="app/layout.tsx"
-            caption="Local font CSS · inject @font-face declarations from the framework"
-            code={`import { SafeHtml, createTrustedHtml } from "swift-rust";
-import { localFontCss, Lausanne } from "swift-rust/font";
-
-const css = createTrustedHtml(localFontCss());
-const lausanne = Lausanne({ variable: true });
-
-export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <html className={lausanne.variable}>
-      <head>
-        <SafeHtml as="style" content={css} />
-      </head>
-      <body>{children}</body>
-    </html>
-  );
-}`}
           />
         </div>
       </section>

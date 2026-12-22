@@ -1,17 +1,23 @@
-# examples
+# Examples
 
-Example applications that demonstrate swift-rust features and serve as living documentation.
+| Example | What it shows |
+| --- | --- |
+| [`full-demo`](full-demo) | A blog, a gallery, a dashboard with a form, and an API in one app. `create-swift-rust --full` makes a copy of it. |
 
-| Example         | What it shows                                            |
-| --------------- | -------------------------------------------------------- |
-| `hello-world`   | Smallest possible app, no special components.            |
-| `with-image`    | Remote-source `<Image>` with allowlisted domains.        |
-| `with-pdf`      | Server-side PDF generation via the Pdf component.        |
-
-## Running any example
+Run it from the root of this repository:
 
 ```bash
-cd examples/hello-world
 bun install
-bun swift-rust dev
+cd examples/full-demo
+bun run dev
+```
+
+Then open http://localhost:3210.
+
+## Smaller examples
+
+Each app in [multivrs/examples/swift-rust](https://github.com/multivrs-space/multivrs/tree/main/examples/swift-rust) shows one feature, such as forms, loaders, images, PDFs or sign-in. Copy one with:
+
+```bash
+bunx degit multivrs-space/multivrs/examples/swift-rust/forms my-app
 ```
