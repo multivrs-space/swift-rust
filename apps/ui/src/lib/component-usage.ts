@@ -58,6 +58,15 @@ export const COMPONENT_USAGE: Record<string, ComponentUsage> = {
     when: "Use it for a word or a number that describes the thing beside it. It isn't a button. For something people press, use a small Button or a Toggle.",
     code: `<Badge variant="success">Paid</Badge>`,
   },
+  "bank-card": {
+    when: "Use it to show someone a card they already have, in a wallet or an account. It isn't a form. It only ever shows the last four digits, so don't send the whole number to the page.",
+    code: `<BankCard
+  bank="Harbour Bank"
+  last4="4182"
+  holder="Ada Okafor"
+  expires="08/29"
+/>`,
+  },
   breadcrumb: {
     when: "Use it on pages that sit two or more levels deep. It shows where a page belongs, not the pages someone has visited. `BreadcrumbPage` goes beside the items, not inside one.",
     code: `<Breadcrumb>
