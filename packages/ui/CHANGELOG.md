@@ -1,5 +1,11 @@
 # @swift-rust/ui
 
+## 0.22.0
+
+### Minor Changes
+
+- Add `BadSignal`: words on an old TV with a bad signal. They never quite stand still, the pointer disturbs them, and a press or new words make the picture roll.
+
 ## 0.21.0
 
 ### Minor Changes

@@ -54,6 +54,12 @@ export const COMPONENT_USAGE: Record<string, ComponentUsage> = {
   <AvatarFallback>AO</AvatarFallback>
 </Avatar>`,
   },
+  "bad-signal": {
+    when: "Use it for one title with some attitude: an event, a game, a page that is lost. It moves all the time, so keep it to one per page and away from text people need to read.",
+    code: `<BadSignal as="h1" className="text-7xl font-semibold">
+  Channel 7 after dark
+</BadSignal>`,
+  },
   badge: {
     when: "Use it for a word or a number that describes the thing beside it. It isn't a button. For something people press, use a small Button or a Toggle.",
     code: `<Badge variant="success">Paid</Badge>`,

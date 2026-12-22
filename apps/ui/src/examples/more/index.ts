@@ -5,6 +5,7 @@ import * as alertDialog from "./alert-dialog";
 import * as aspectRatio from "./aspect-ratio";
 import * as attachment from "./attachment";
 import * as avatar from "./avatar";
+import * as badSignal from "./bad-signal";
 import * as badge from "./badge";
 import * as bankCard from "./bank-card";
 import * as breadcrumb from "./breadcrumb";
@@ -96,6 +97,7 @@ export const MORE_EXAMPLES: Record<string, Record<string, ComponentType>> = {
   "aspect-ratio": aspectRatio,
   attachment: attachment,
   avatar: avatar,
+  "bad-signal": badSignal,
   badge: badge,
   "bank-card": bankCard,
   breadcrumb: breadcrumb,
