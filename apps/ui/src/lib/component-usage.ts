@@ -208,6 +208,12 @@ export const COMPONENT_USAGE: Record<string, ComponentUsage> = {
   <p>مرحبا</p>
 </DirectionProvider>`,
   },
+  "dot-field": {
+    when: "Use it behind a short heading, at the top of a page or in an empty area. One on a page is enough. Give it a height, because it only grows as tall as what is inside.",
+    code: `<DotField className="h-96">
+  <h1>Tide times for every harbour</h1>
+</DotField>`,
+  },
   drawer: {
     when: "Use it on phones, for a few actions near the thumb. On a wide screen, a Dialog or a Sheet fits better.",
     code: `<Drawer>

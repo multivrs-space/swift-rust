@@ -26,6 +26,7 @@ import * as dataTable from "./data-table";
 import * as datePicker from "./date-picker";
 import * as dialog from "./dialog";
 import * as direction from "./direction";
+import * as dotField from "./dot-field";
 import * as drawer from "./drawer";
 import * as dropdownMenu from "./dropdown-menu";
 import * as empty from "./empty";
@@ -104,6 +105,7 @@ export const MORE_EXAMPLES: Record<string, Record<string, ComponentType>> = {
   "date-picker": datePicker,
   dialog: dialog,
   direction: direction,
+  "dot-field": dotField,
   drawer: drawer,
   "dropdown-menu": dropdownMenu,
   empty: empty,

@@ -260,6 +260,14 @@ export const COMPONENT_DOCS: Record<string, ComponentDoc> = {
     description: "Sets left-to-right or right-to-left for everything inside.",
     accessibility: ["It sets `dir` on the page, which screen readers and the browser both use."],
   },
+  "dot-field": {
+    description: "A field of dots that moves in waves behind your content.",
+    accessibility: [
+      "The dots are hidden from screen readers. What you put inside is read as usual.",
+      "People who prefer less motion see a still picture.",
+      "For movement that stays on screen, add a button that sets `paused`.",
+    ],
+  },
   drawer: {
     description: "A panel that rises from the bottom of the screen.",
     accessibility: [
