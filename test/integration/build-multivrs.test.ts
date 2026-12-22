@@ -12,7 +12,7 @@ import {
   validateMultivrsManifest,
 } from "../../packages/swift-rust/bin/targets.mjs";
 import { ENDPOINT_CASES, expectIsolatedRouteContext, runEndpointCase } from "./endpoint-contract";
-import { PAGE_CHECKS } from "./page-contract";
+import { expectSoundTypes, PAGE_CHECKS } from "./page-contract";
 
 const ROOT = join(import.meta.dir, "..", "..");
 const FIX = join(import.meta.dir, "..", "fixtures", "app");
@@ -297,6 +297,8 @@ describe("dist/server.mjs at runtime", () => {
   for (const [name, run] of PAGE_CHECKS) {
     test(`page contract: ${name}`, () => run(base, false));
   }
+
+  test("sound files in public have their own content type", () => expectSoundTypes(base));
 
   test("request-time pages render generateMetadata with the layout template", async () => {
     const html = await (await fetch(`${base}/meta/hello`)).text();

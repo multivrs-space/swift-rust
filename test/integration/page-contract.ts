@@ -233,3 +233,22 @@ export const PAGE_CHECKS: PageCheck[] = [
     },
   ],
 ];
+
+export const SOUND_TYPES = {
+  mp3: "audio/mpeg",
+  m4a: "audio/mp4",
+  aac: "audio/aac",
+  wav: "audio/wav",
+  flac: "audio/flac",
+  ogg: "audio/ogg",
+  oga: "audio/ogg",
+  opus: "audio/ogg",
+  weba: "audio/webm",
+};
+
+export async function expectSoundTypes(base: string) {
+  for (const [extension, type] of Object.entries(SOUND_TYPES)) {
+    const { status, headers } = await open(base, `/sounds/tone.${extension}`);
+    expect([extension, status, headers.get("content-type")]).toEqual([extension, 200, type]);
+  }
+}
