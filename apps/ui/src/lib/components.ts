@@ -119,6 +119,13 @@ export const COMPONENTS: ComponentEntry[] = [
     status: "available",
     original: true,
   },
+  {
+    name: "Code Steps",
+    slug: "code-steps",
+    category: "content",
+    status: "available",
+    original: true,
+  },
   { name: "Collapsible", slug: "collapsible", category: "content", status: "available" },
   { name: "Combobox", slug: "combobox", category: "forms", status: "available" },
   { name: "Command", slug: "command", category: "navigation", status: "available" },

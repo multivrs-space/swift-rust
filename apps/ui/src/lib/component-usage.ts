@@ -137,6 +137,16 @@ export const COMPONENT_USAGE: Record<string, ComponentUsage> = {
     when: "Use it for code people read or copy. `language` decides the colours, and the copy button is built in.",
     code: `<CodeBlock language="ts" filename="add.ts" code="export const add = (a, b) => a + b;" />`,
   },
+  "code-steps": {
+    when: "Use it to teach a change: a tutorial, a new feature, or before and after. Change one thing in each step. For code that stays the same, use a Code Block.",
+    code: `<CodeSteps
+  filename="add.ts"
+  steps={[
+    { title: "Add two numbers", code: "const add = (a, b) => a + b;" },
+    { title: "Say what they are", code: "const add = (a: number, b: number) => a + b;" },
+  ]}
+/>`,
+  },
   collapsible: {
     when: "Use it to hide one thing that few people need, such as advanced settings. For several in a row, use an Accordion.",
     code: `<Collapsible>
