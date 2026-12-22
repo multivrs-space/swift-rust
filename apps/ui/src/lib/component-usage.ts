@@ -367,6 +367,12 @@ export const COMPONENT_USAGE: Record<string, ComponentUsage> = {
   </ItemContent>
 </Item>`,
   },
+  "jelly-letters": {
+    when: "Use it for one short, playful word, such as the name of a game, a sweet shop or a page for children. It needs big, very bold letters. Scripts with joined letters, such as Arabic, wobble as whole words.",
+    code: `<JellyLetters as="h1" className="text-8xl font-black">
+  Wobble
+</JellyLetters>`,
+  },
   kbd: {
     when: "Use it for the keys someone presses. Use one for each key.",
     code: `<Kbd>Esc</Kbd>`,

@@ -62,6 +62,7 @@ export const COMPONENTS: Record<string, ComponentInfo> = {
   "input-group": { name: "input-group", files: ["input-group.tsx"] },
   "input-otp": { name: "input-otp", files: ["input-otp.tsx"] },
   item: { name: "item", files: ["item.tsx"] },
+  "jelly-letters": { name: "jelly-letters", files: ["jelly-letters.tsx"] },
   kbd: { name: "kbd", files: ["kbd.tsx"] },
   label: { name: "label", files: ["label.tsx"] },
   "link-button": {

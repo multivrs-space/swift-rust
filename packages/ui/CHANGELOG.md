@@ -1,5 +1,11 @@
 # @swift-rust/ui
 
+## 0.26.0
+
+### Minor Changes
+
+- Add `JellyLetters`: letters made of jelly. They wobble and hop by themselves and dodge the pointer, people can pull one and let it go, and a press sends a wave of jumps through the word.
+
 ## 0.25.0
 
 ### Minor Changes
