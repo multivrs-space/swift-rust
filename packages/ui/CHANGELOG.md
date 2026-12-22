@@ -1,5 +1,11 @@
 # @swift-rust/ui
 
+## 0.24.0
+
+### Minor Changes
+
+- Add `Billboard`: a 3D board of three-sided slats that turn to show the next poster. The slats sway by themselves, turn towards the next poster near the pointer, and a press sends a wave across.
+
 ## 0.23.0
 
 ### Minor Changes

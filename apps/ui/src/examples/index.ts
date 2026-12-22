@@ -8,6 +8,7 @@ import AvatarExample from "./avatar";
 import BadSignalExample from "./bad-signal";
 import BadgeExample from "./badge";
 import BankCardExample from "./bank-card";
+import BillboardExample from "./billboard";
 import BreadcrumbExample from "./breadcrumb";
 import BrowserFrameExample from "./browser-frame";
 import BubbleExample from "./bubble";
@@ -100,6 +101,7 @@ export const EXAMPLES: Record<string, ComponentType> = {
   "bad-signal": BadSignalExample,
   badge: BadgeExample,
   "bank-card": BankCardExample,
+  billboard: BillboardExample,
   breadcrumb: BreadcrumbExample,
   "browser-frame": BrowserFrameExample,
   bubble: BubbleExample,

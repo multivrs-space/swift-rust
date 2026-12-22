@@ -15,6 +15,7 @@ export const COMPONENTS: Record<string, ComponentInfo> = {
   "bad-signal": { name: "bad-signal", files: ["bad-signal.tsx", "draw-words.ts"] },
   badge: { name: "badge", files: ["badge.tsx"] },
   "bank-card": { name: "bank-card", files: ["bank-card.tsx"] },
+  billboard: { name: "billboard", files: ["billboard.tsx"] },
   breadcrumb: { name: "breadcrumb", files: ["breadcrumb.tsx"] },
   "browser-frame": { name: "browser-frame", files: ["browser-frame.tsx"] },
   bubble: { name: "bubble", files: ["bubble.tsx"] },
