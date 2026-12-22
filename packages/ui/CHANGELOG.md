@@ -1,5 +1,11 @@
 # @swift-rust/ui
 
+## 0.12.0
+
+### Minor Changes
+
+- Add `BrowserFrame` and `BrowserPage`: a browser window with working links, Back and Forward, and a button that shows the pages at phone width.
+
 ## 0.11.0
 
 ### Minor Changes

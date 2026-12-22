@@ -68,6 +68,15 @@ export const COMPONENT_USAGE: Record<string, ComponentUsage> = {
   <BreadcrumbPage>Orders</BreadcrumbPage>
 </Breadcrumb>`,
   },
+  "browser-frame": {
+    when: "Use it to show a website on a page about that website. A link inside opens the page with the same `path`. The pages can use container sizes such as `@lg:grid-cols-3`, so they fit the frame and not the screen.",
+    code: `<BrowserFrame host="bakery.com">
+  <BrowserPage path="/">
+    <a href="/menu">See the menu</a>
+  </BrowserPage>
+  <BrowserPage path="/menu">Rye, spelt and sourdough</BrowserPage>
+</BrowserFrame>`,
+  },
   bubble: {
     when: "Use it for the text of a chat message. Wrap it in a Message to add the name, picture and time.",
     code: `<Bubble side="end">On my way!</Bubble>`,

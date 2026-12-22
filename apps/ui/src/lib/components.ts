@@ -102,6 +102,13 @@ export const COMPONENTS: ComponentEntry[] = [
   { name: "Avatar", slug: "avatar", category: "content", status: "featured" },
   { name: "Badge", slug: "badge", category: "content", status: "available" },
   { name: "Breadcrumb", slug: "breadcrumb", category: "navigation", status: "available" },
+  {
+    name: "Browser Frame",
+    slug: "browser-frame",
+    category: "content",
+    status: "available",
+    original: true,
+  },
   { name: "Bubble", slug: "bubble", category: "chat", status: "available" },
   { name: "Button", slug: "button", category: "actions", status: "featured" },
   { name: "Button Group", slug: "button-group", category: "actions", status: "available" },
