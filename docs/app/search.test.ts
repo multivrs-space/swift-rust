@@ -1,13 +1,22 @@
 import { describe, expect, test } from "bun:test";
+import { PAGES } from "./navigation";
 import { searchFrameworkDocs } from "./search";
 
-describe("framework documentation search", () => {
-  test("finds routes by title and content", () => {
-    expect(searchFrameworkDocs("authentication")[0]?.href).toBe("/docs/guides/auth");
-    expect(searchFrameworkDocs("Open Graph")[0]?.href).toBe("/docs/guides/metadata");
+const first = (query: string) => searchFrameworkDocs(query)[0]?.href;
+
+describe("documentation search", () => {
+  test("finds pages by the words people use", () => {
+    expect(first("login")).toBe("/docs/guides/auth");
+    expect(first("open graph")).toBe("/docs/guides/metadata");
+    expect(first("docker")).toBe("/docs/guides/single-binary-deploy");
+    expect(first("typography gallery")).toBe("/fonts");
   });
 
-  test("includes component showcases", () => {
-    expect(searchFrameworkDocs("typography gallery")[0]?.href).toBe("/fonts");
+  test("lists every page when nothing is typed", () => {
+    expect(searchFrameworkDocs("")).toHaveLength(PAGES.length + 2);
+  });
+
+  test("finds nothing for nonsense", () => {
+    expect(searchFrameworkDocs("zzzz")).toEqual([]);
   });
 });

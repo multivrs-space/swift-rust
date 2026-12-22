@@ -15,7 +15,7 @@ export function DocsSearch() {
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const results = useMemo(() => searchFrameworkDocs(query).slice(0, 10), [query]);
+  const results = useMemo(() => searchFrameworkDocs(query).slice(0, 12), [query]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -28,6 +28,13 @@ export function DocsSearch() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: keep the chosen result in view
+  useEffect(() => {
+    document
+      .querySelector('[role="option"][aria-selected="true"]')
+      ?.scrollIntoView({ block: "nearest" });
+  }, [activeIndex]);
 
   useEffect(() => {
     if (!open) return;
@@ -51,7 +58,7 @@ export function DocsSearch() {
         aria-label="Search documentation"
       >
         <SearchIcon />
-        <span>Search documentation…</span>
+        <span>Search</span>
         <kbd>⌘K</kbd>
       </button>
 
@@ -95,10 +102,10 @@ export function DocsSearch() {
                     navigateToActiveResult();
                   }
                 }}
-                placeholder="Search guides and API reference…"
+                placeholder="What do you want to do?"
               />
               <button type="button" className="docs-search-escape" onClick={close}>
-                ESC
+                Close
               </button>
             </div>
 
@@ -121,14 +128,10 @@ export function DocsSearch() {
                   </a>
                 ))
               ) : (
-                <div className="docs-search-empty">No documentation found for “{query}”.</div>
+                <div className="docs-search-empty">
+                  Nothing matches “{query}”. Try a simpler word.
+                </div>
               )}
-            </div>
-
-            <div className="docs-search-footer">
-              <span>↑↓ Navigate</span>
-              <span>↵ Open</span>
-              <span>{results.length} results</span>
             </div>
           </div>
         </dialog>

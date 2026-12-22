@@ -3,8 +3,8 @@
 import { useEffect } from "react";
 
 const COPY_ICON_PATHS = [
-  ["rect", { x: "9", y: "9", width: "13", height: "13", rx: "2" }],
-  ["path", { d: "M5 15V5a2 2 0 0 1 2-2h10" }],
+  ["rect", { x: "9", y: "8", width: "11", height: "12", rx: "2" }],
+  ["path", { d: "M5 15V6a2 2 0 0 1 2-2h8" }],
 ] as const;
 
 const CHECK_ICON_PATHS = [
@@ -16,7 +16,7 @@ function setIcon(button: HTMLButtonElement, copied: boolean) {
   svg.setAttribute("viewBox", "0 0 24 24");
   svg.setAttribute("fill", "none");
   svg.setAttribute("stroke", "currentColor");
-  svg.setAttribute("stroke-width", "2");
+  svg.setAttribute("stroke-width", "1.75");
   svg.setAttribute("aria-hidden", "true");
 
   for (const [tag, attributes] of copied ? CHECK_ICON_PATHS : COPY_ICON_PATHS) {
@@ -29,12 +29,7 @@ function setIcon(button: HTMLButtonElement, copied: boolean) {
 }
 
 function addCopyButton(pre: HTMLPreElement) {
-  const header =
-    pre.previousElementSibling instanceof HTMLDivElement &&
-    pre.previousElementSibling.classList.contains("code-block-header")
-      ? pre.previousElementSibling
-      : null;
-  const target = header ?? pre;
+  const target = pre.closest("figure") ?? pre;
 
   if (!target.querySelector(":scope > .code-copy-button")) {
     const button = document.createElement("button");
