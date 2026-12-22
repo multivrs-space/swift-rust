@@ -97,6 +97,7 @@ export const COMPONENTS: Record<string, ComponentInfo> = {
   tooltip: { name: "tooltip", files: ["tooltip.tsx"] },
   trace: { name: "trace", files: ["trace.tsx"] },
   typography: { name: "typography", files: ["typography.tsx"] },
+  workflow: { name: "workflow", files: ["workflow.tsx"] },
 };
 
 export default COMPONENTS;

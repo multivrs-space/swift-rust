@@ -592,6 +592,16 @@ export const COMPONENT_USAGE: Record<string, ComponentUsage> = {
     code: `<Heading level={2}>The harbour</Heading>
 <Text variant="lead">Boats leave at six.</Text>`,
   },
+  workflow: {
+    when: "Use it when some steps run side by side or wait for each other: a build, an order, an import. For steps in a single line that someone fills in, use a Stepper.",
+    code: `<Workflow
+  steps={[
+    { id: "build", title: "Build", status: "done" },
+    { id: "test", title: "Test", status: "running", needs: ["build"] },
+    { id: "release", title: "Release", needs: ["test"] },
+  ]}
+/>`,
+  },
 };
 
 const OWNERS: Record<string, string> = { toast: "sonner", Toaster: "sonner", useToast: "toast" };

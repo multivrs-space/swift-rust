@@ -3102,5 +3102,19 @@
       "attributes": true,
       "props": []
     }
+  ],
+  "workflow": [
+    {
+      "name": "Workflow",
+      "attributes": true,
+      "props": [
+        {
+          "name": "steps",
+          "type": "WorkflowStep[]",
+          "required": true,
+          "description": "The steps, in any order. `needs` decides where each one goes."
+        }
+      ]
+    }
   ]
 }

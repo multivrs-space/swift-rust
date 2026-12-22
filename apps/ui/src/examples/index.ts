@@ -78,6 +78,7 @@ import ToggleGroupExample from "./toggle-group";
 import TooltipExample from "./tooltip";
 import TraceExample from "./trace";
 import TypographyExample from "./typography";
+import WorkflowExample from "./workflow";
 
 export const EXAMPLES: Record<string, ComponentType> = {
   accordion: AccordionExample,
@@ -159,4 +160,5 @@ export const EXAMPLES: Record<string, ComponentType> = {
   tooltip: TooltipExample,
   trace: TraceExample,
   typography: TypographyExample,
+  workflow: WorkflowExample,
 };
