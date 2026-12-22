@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { expectIsolatedRouteContext } from "./endpoint-contract";
-import { PAGE_CHECKS } from "./page-contract";
+import { PAGE_CHECKS, SOUND_TYPES } from "./page-contract";
 
 const ROOT = join(import.meta.dir, "..", "..");
 const FIX = join(import.meta.dir, "..", "fixtures", "app");
@@ -125,6 +125,7 @@ describe("VERCEL=1 selects the Vercel target (pinned output)", () => {
       "static/robots.txt",
       "static/sitemap.xml",
       ...pages.map((p) => `static/${p}`),
+      ...Object.keys(SOUND_TYPES).map((extension) => `static/sounds/tone.${extension}`),
       ...runtime.map((r) => `static/_swift-rust/${r}`),
     ].sort();
     expect(rest).toEqual(expected);

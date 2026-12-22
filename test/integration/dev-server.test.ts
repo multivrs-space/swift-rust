@@ -3,7 +3,7 @@ import { type ChildProcess, spawn } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ENDPOINT_CASES, expectIsolatedRouteContext, runEndpointCase } from "./endpoint-contract";
-import { PAGE_CHECKS } from "./page-contract";
+import { expectSoundTypes, PAGE_CHECKS } from "./page-contract";
 
 const ROOT = join(import.meta.dir, "..", "..");
 const FIX = join(import.meta.dir, "..", "fixtures", "app");
@@ -684,6 +684,8 @@ describe("endpoint contract (dev server)", () => {
   for (const [name, run] of PAGE_CHECKS) {
     test(`page contract: ${name}`, () => run(BASE, true));
   }
+
+  test("sound files in public have their own content type", () => expectSoundTypes(BASE));
 });
 
 describe("route context isolation (dev server)", () => {

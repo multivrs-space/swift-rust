@@ -1,5 +1,11 @@
 # swift-rust
 
+## 1.14.1
+
+### Patch Changes
+
+- M4A, AAC, WAV, FLAC, OGG, Opus and WebA files in `public` are served with their own content type, in dev and in finished builds. They were sent as `application/octet-stream`, which Safari can refuse to play.
+
 ## 1.14.0
 
 ### Minor Changes
