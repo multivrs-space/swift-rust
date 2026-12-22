@@ -76,6 +76,7 @@ import * as storyReel from "./story-reel";
 import * as switches from "./switch";
 import * as table from "./table";
 import * as tabs from "./tabs";
+import * as textWake from "./text-wake";
 import * as textarea from "./textarea";
 import * as toast from "./toast";
 import * as toggle from "./toggle";
@@ -166,6 +167,7 @@ export const MORE_EXAMPLES: Record<string, Record<string, ComponentType>> = {
   switch: switches,
   table: table,
   tabs: tabs,
+  "text-wake": textWake,
   textarea: textarea,
   toast: toast,
   toggle: toggle,

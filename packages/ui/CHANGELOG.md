@@ -1,5 +1,11 @@
 # @swift-rust/ui
 
+## 0.21.0
+
+### Minor Changes
+
+- Add `TextWake`: words that move like water. The pointer pushes letters along, and a press sends out a ring.
+
 ## 0.20.0
 
 ### Minor Changes

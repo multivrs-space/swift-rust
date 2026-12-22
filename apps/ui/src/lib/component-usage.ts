@@ -586,6 +586,12 @@ export const COMPONENT_USAGE: Record<string, ComponentUsage> = {
   <TabsContent value="people">Ada and Lin</TabsContent>
 </Tabs>`,
   },
+  "text-wake": {
+    when: "Use it for one big heading or a short line that should feel alive. A press sends out a ring, so it works on phones too. Don't use it for text people need to read closely, or more than once on a page.",
+    code: `<TextWake as="h1" className="text-6xl font-semibold">
+  The tide comes in twice a day
+</TextWake>`,
+  },
   textarea: {
     when: "Use it for more than one line of plain text. Set `rows` to about the length you expect. For headings and lists, use a Rich Text Editor.",
     code: `<Textarea name="note" rows={4} aria-label="Note" />`,
