@@ -3117,6 +3117,39 @@
       "props": []
     }
   ],
+  "slide-wheel": [
+    {
+      "name": "SlideWheel",
+      "attributes": true,
+      "props": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "What the pictures are, for screen readers."
+        },
+        {
+          "name": "slides",
+          "type": "WheelSlide[]",
+          "required": true,
+          "description": "The pictures, in order. A short list goes around the tray more than once."
+        },
+        {
+          "name": "every",
+          "type": "number",
+          "required": false,
+          "default": "6",
+          "description": "Seconds before the next slide. With 0 it never moves on by itself."
+        },
+        {
+          "name": "onSlide",
+          "type": "(index: number) => void",
+          "required": false,
+          "description": "Runs when another slide comes into the light."
+        }
+      ]
+    }
+  ],
   "slider": [
     {
       "name": "Slider",

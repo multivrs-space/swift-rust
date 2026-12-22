@@ -92,6 +92,7 @@ export const COMPONENTS: Record<string, ComponentInfo> = {
   "shell-session": { name: "shell-session", files: ["shell-session.tsx"] },
   sidebar: { name: "sidebar", files: ["sidebar.tsx"] },
   skeleton: { name: "skeleton", files: ["skeleton.tsx"] },
+  "slide-wheel": { name: "slide-wheel", files: ["slide-wheel.tsx"] },
   slider: { name: "slider", files: ["slider.tsx"] },
   sonner: { name: "sonner", files: ["sonner.tsx"] },
   spinner: { name: "spinner", files: ["spinner.tsx"] },

@@ -709,6 +709,17 @@ export const COMPONENT_DOCS: Record<string, ComponentDoc> = {
       "Hide the group with `aria-hidden`, and say that something is loading in text nearby.",
     ],
   },
+  "slide-wheel": {
+    description:
+      "A slide projector for pictures. A round tray turns, and the next picture comes into focus on the wall.",
+    accessibility: [
+      "There is a pause button. The tray also waits while the pointer rests on it, while someone uses it with the keyboard, and while it is out of view.",
+      "The titles are buttons. The arrow keys turn the tray, and there are buttons for the previous and the next slide.",
+      "While it is paused, screen readers hear the title of each new slide.",
+      "For people who prefer less motion, it doesn't start by itself, and the pictures change at once.",
+      "Every picture needs an `alt`. If the picture is a link, say where it goes.",
+    ],
+  },
   slider: {
     description: "Picks a number along a track.",
     accessibility: [
