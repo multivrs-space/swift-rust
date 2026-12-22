@@ -1408,6 +1408,57 @@
       ]
     }
   ],
+  "dock": [
+    {
+      "name": "Dock",
+      "attributes": true,
+      "props": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "What the dock is for, for screen readers."
+        },
+        {
+          "name": "panelWidth",
+          "type": "number",
+          "required": false,
+          "default": "340",
+          "description": "The width of an open panel, in pixels. It gets narrower where there is less room."
+        }
+      ]
+    },
+    {
+      "name": "DockItem",
+      "attributes": false,
+      "props": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "The name of the button and the heading of its panel."
+        },
+        {
+          "name": "icon",
+          "type": "ReactNode",
+          "required": true,
+          "description": "An icon, about 20 pixels."
+        },
+        {
+          "name": "href",
+          "type": "string",
+          "required": false,
+          "description": "Makes it a link instead of a button with a panel."
+        },
+        {
+          "name": "current",
+          "type": "boolean",
+          "required": false,
+          "description": "Marks the link to the page people are on."
+        }
+      ]
+    }
+  ],
   "dot-field": [
     {
       "name": "DotField",

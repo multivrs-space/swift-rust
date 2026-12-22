@@ -244,6 +244,18 @@ export const COMPONENT_USAGE: Record<string, ComponentUsage> = {
   <p>مرحبا</p>
 </DirectionProvider>`,
   },
+  dock: {
+    when: "Use it for three to five tools people need often, such as a timer, a note or a color. Put it in a fixed box at the bottom of the page. The panel grows over the page and moves nothing. For the main links of a site, use a Navbar.",
+    code: `<div className="pointer-events-none fixed inset-x-4 bottom-4 z-40">
+  <Dock label="Tools">
+    <DockItem label="Home" href="/" icon={homeIcon} />
+    <DockItem label="Leave a note" icon={noteIcon}>
+      <textarea aria-label="Your note" />
+      <button type="button" data-dock-close="">Save note</button>
+    </DockItem>
+  </Dock>
+</div>`,
+  },
   "dot-field": {
     when: "Use it behind a short heading, at the top of a page or in an empty area. One on a page is enough. Give it a height, because it only grows as tall as what is inside.",
     code: `<DotField className="h-96">

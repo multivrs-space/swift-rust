@@ -299,6 +299,18 @@ export const COMPONENT_DOCS: Record<string, ComponentDoc> = {
     description: "Sets left-to-right or right-to-left for everything inside.",
     accessibility: ["It sets `dir` on the page, which screen readers and the browser both use."],
   },
+  dock: {
+    description: "A small bar of buttons that grows into a panel when someone presses one.",
+    composition: `Dock
+├── DockItem
+└── DockItem`,
+    accessibility: [
+      "Each button says whether its panel is open. Tab goes from the button into the panel.",
+      "Escape closes the panel, and focus goes back to the button. A press outside closes it too.",
+      "The buttons show only icons, so each one needs a clear `label`. It is also the heading of the panel.",
+      "For people who prefer less motion, the bar changes size at once.",
+    ],
+  },
   "dot-field": {
     description: "A field of dots that moves in waves behind your content.",
     accessibility: [

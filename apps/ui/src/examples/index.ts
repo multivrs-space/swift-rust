@@ -30,6 +30,7 @@ import DataTableExample from "./data-table";
 import DatePickerExample from "./date-picker";
 import DialogExample from "./dialog";
 import DirectionExample from "./direction";
+import DockExample from "./dock";
 import DotFieldExample from "./dot-field";
 import DrawerExample from "./drawer";
 import DropdownMenuExample from "./dropdown-menu";
@@ -118,6 +119,7 @@ export const EXAMPLES: Record<string, ComponentType> = {
   "date-picker": DatePickerExample,
   dialog: DialogExample,
   direction: DirectionExample,
+  dock: DockExample,
   "dot-field": DotFieldExample,
   drawer: DrawerExample,
   "dropdown-menu": DropdownMenuExample,

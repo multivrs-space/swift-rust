@@ -43,6 +43,7 @@ export const COMPONENTS: Record<string, ComponentInfo> = {
   },
   dialog: { name: "dialog", files: ["dialog.tsx", "modal.tsx"] },
   direction: { name: "direction", files: ["direction.tsx"] },
+  dock: { name: "dock", files: ["dock.tsx"] },
   "dot-field": { name: "dot-field", files: ["dot-field.tsx"] },
   drawer: { name: "drawer", files: ["drawer.tsx", "modal.tsx"] },
   "dropdown-menu": {
