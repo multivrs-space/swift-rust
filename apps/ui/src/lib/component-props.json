@@ -2489,6 +2489,53 @@
       ]
     }
   ],
+  "scratch-off": [
+    {
+      "name": "ScratchOff",
+      "attributes": true,
+      "props": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "default": "\"Scratch here\"",
+          "description": "The words on the cover. They also name the button that uncovers everything."
+        },
+        {
+          "name": "cover",
+          "type": "string",
+          "required": false,
+          "description": "A picture for the cover, in place of the foil."
+        },
+        {
+          "name": "coin",
+          "type": "number",
+          "required": false,
+          "default": "44",
+          "description": "The width of the coin, in pixels."
+        },
+        {
+          "name": "clearAt",
+          "type": "number",
+          "required": false,
+          "default": "0.5",
+          "description": "How much has to be rubbed away before the rest comes off, from 0 to 1."
+        },
+        {
+          "name": "onReveal",
+          "type": "() => void",
+          "required": false,
+          "description": "Called once, when the cover comes off."
+        },
+        {
+          "name": "coverClassName",
+          "type": "string",
+          "required": false,
+          "description": "Classes for the cover, such as `bg-amber-400 text-amber-950` for another foil."
+        }
+      ]
+    }
+  ],
   "scroll-area": [
     {
       "name": "ScrollArea",

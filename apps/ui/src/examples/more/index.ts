@@ -57,6 +57,7 @@ import * as questionnaire from "./questionnaire";
 import * as radioGroup from "./radio-group";
 import * as resizable from "./resizable";
 import * as richTextEditor from "./rich-text-editor";
+import * as scratchOff from "./scratch-off";
 import * as scrollArea from "./scroll-area";
 import * as select from "./select";
 import * as separator from "./separator";
@@ -141,6 +142,7 @@ export const MORE_EXAMPLES: Record<string, Record<string, ComponentType>> = {
   "radio-group": radioGroup,
   resizable: resizable,
   "rich-text-editor": richTextEditor,
+  "scratch-off": scratchOff,
   "scroll-area": scrollArea,
   select: select,
   separator: separator,

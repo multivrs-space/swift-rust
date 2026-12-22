@@ -436,6 +436,12 @@ export const COMPONENT_USAGE: Record<string, ComponentUsage> = {
     when: "Use it when the words need headings, lists or links. For plain text, a Textarea is lighter. Clean the HTML on your server before you show it to others.",
     code: `<RichTextEditor name="story" placeholder="Write something…" aria-label="Story" />`,
   },
+  "scratch-off": {
+    when: "Use it for a small surprise: a discount, a gift, a result. What is underneath is already in the page, so someone curious can find it. If a prize has to stay secret, load it in `onReveal`.",
+    code: `<ScratchOff label="Scratch for your treat">
+  <p>A free cinnamon bun</p>
+</ScratchOff>`,
+  },
   "scroll-area": {
     when: "Use it when one part of the page scrolls by itself. Give it a height, or it grows with what is inside.",
     code: `<ScrollArea className="h-48" aria-label="Changes">
