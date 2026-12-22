@@ -1,5 +1,11 @@
 # @swift-rust/ui
 
+## 0.19.0
+
+### Minor Changes
+
+- Add `CardFan` and `FanCard`: a pile of cards that spreads out like a hand of playing cards. It opens by pointer, tap or keyboard, and fits any width.
+
 ## 0.18.0
 
 ### Minor Changes

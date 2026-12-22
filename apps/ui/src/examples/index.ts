@@ -15,6 +15,7 @@ import ButtonGroupExample from "./button-group";
 import CalendarExample from "./calendar";
 import CalloutExample from "./callout";
 import CardExample from "./card";
+import CardFanExample from "./card-fan";
 import CarouselExample from "./carousel";
 import ChartExample from "./chart";
 import CheckboxExample from "./checkbox";
@@ -102,6 +103,7 @@ export const EXAMPLES: Record<string, ComponentType> = {
   calendar: CalendarExample,
   callout: CalloutExample,
   card: CardExample,
+  "card-fan": CardFanExample,
   carousel: CarouselExample,
   chart: ChartExample,
   checkbox: CheckboxExample,

@@ -122,6 +122,13 @@ export const COMPONENTS: ComponentEntry[] = [
   { name: "Calendar", slug: "calendar", category: "forms", status: "available" },
   { name: "Callout", slug: "callout", category: "feedback", status: "available" },
   { name: "Card", slug: "card", category: "content", status: "featured" },
+  {
+    name: "Card Fan",
+    slug: "card-fan",
+    category: "content",
+    status: "available",
+    original: true,
+  },
   { name: "Carousel", slug: "carousel", category: "content", status: "available" },
   { name: "Chart", slug: "chart", category: "content", status: "available" },
   { name: "Checkbox", slug: "checkbox", category: "forms", status: "available" },

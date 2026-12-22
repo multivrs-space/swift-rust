@@ -119,6 +119,14 @@ export const COMPONENT_USAGE: Record<string, ComponentUsage> = {
   <CardContent>Photos take up the most room.</CardContent>
 </Card>`,
   },
+  "card-fan": {
+    when: "Use it for three to seven things that belong together, where a little surprise is welcome: photos, recipes, plans. Don't hide anything people must see, because a closed pile shows only the top card.",
+    code: `<CardFan label="Breads we teach">
+  <FanCard href="/rye">Rye</FanCard>
+  <FanCard href="/spelt">Spelt</FanCard>
+  <FanCard href="/sourdough">Sourdough</FanCard>
+</CardFan>`,
+  },
   carousel: {
     when: "Use it for pictures people browse for pleasure. Many never go past the first one, so don't put anything important further on.",
     code: `<Carousel aria-label="Rooms">

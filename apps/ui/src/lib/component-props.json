@@ -764,6 +764,46 @@
       "props": []
     }
   ],
+  "card-fan": [
+    {
+      "name": "CardFan",
+      "attributes": true,
+      "props": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "What the cards are, for screen readers."
+        },
+        {
+          "name": "cardWidth",
+          "type": "number",
+          "required": false,
+          "default": "190",
+          "description": "The width of one card, in pixels. Cards get smaller where there is less room."
+        },
+        {
+          "name": "alwaysOpen",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Keeps the cards spread out."
+        }
+      ]
+    },
+    {
+      "name": "FanCard",
+      "attributes": true,
+      "props": [
+        {
+          "name": "href",
+          "type": "string",
+          "required": false,
+          "description": "Makes the whole card a link."
+        }
+      ]
+    }
+  ],
   "carousel": [
     {
       "name": "Carousel",
