@@ -736,4 +736,12 @@ export const COMPONENT_DOCS: Record<string, ComponentDoc> = {
       "Don't skip levels when you nest headings.",
     ],
   },
+  workflow: {
+    description: "Steps that depend on each other, with lines that show what comes next.",
+    accessibility: [
+      "It is an ordered list. Each step says its status, and which steps it comes after.",
+      "Every status has its own icon, so colour isn't the only sign.",
+      "People who prefer less motion see the lines without movement.",
+    ],
+  },
 };

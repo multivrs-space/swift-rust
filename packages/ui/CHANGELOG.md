@@ -1,5 +1,11 @@
 # @swift-rust/ui
 
+## 0.13.0
+
+### Minor Changes
+
+- Add `Workflow`: steps that depend on each other, with their status and moving lines between them. It works out its own layout, needs no JavaScript, and is a list on narrow pages.
+
 ## 0.12.0
 
 ### Minor Changes

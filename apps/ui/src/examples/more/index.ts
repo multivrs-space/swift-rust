@@ -78,6 +78,7 @@ import * as toggleGroup from "./toggle-group";
 import * as tooltip from "./tooltip";
 import * as trace from "./trace";
 import * as typography from "./typography";
+import * as workflow from "./workflow";
 
 /** Every component's further examples, by file name and then by export. */
 export const MORE_EXAMPLES: Record<string, Record<string, ComponentType>> = {
@@ -160,4 +161,5 @@ export const MORE_EXAMPLES: Record<string, Record<string, ComponentType>> = {
   tooltip: tooltip,
   trace: trace,
   typography: typography,
+  workflow: workflow,
 };

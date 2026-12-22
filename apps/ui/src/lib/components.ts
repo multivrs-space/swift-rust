@@ -222,6 +222,13 @@ export const COMPONENTS: ComponentEntry[] = [
   { name: "Tooltip", slug: "tooltip", category: "overlays", status: "available" },
   { name: "Trace", slug: "trace", category: "content", status: "available" },
   { name: "Typography", slug: "typography", category: "content", status: "available" },
+  {
+    name: "Workflow",
+    slug: "workflow",
+    category: "content",
+    status: "available",
+    original: true,
+  },
 ];
 
 export const ALL_COMPONENTS = COMPONENTS;
