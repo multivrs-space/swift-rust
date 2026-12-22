@@ -3467,6 +3467,41 @@
       ]
     }
   ],
+  "word-flock": [
+    {
+      "name": "WordFlock",
+      "attributes": true,
+      "props": [
+        {
+          "name": "as",
+          "type": "\"span\" | \"p\" | \"h1\" | \"h2\" | \"h3\"",
+          "required": false,
+          "default": "\"span\"",
+          "description": "The tag around the words."
+        },
+        {
+          "name": "idle",
+          "type": "number",
+          "required": false,
+          "default": "0.6",
+          "description": "How often birds take off by themselves, from 0 (only when scared) to 1."
+        },
+        {
+          "name": "reach",
+          "type": "number",
+          "required": false,
+          "default": "70",
+          "description": "How close the pointer can come before birds take off, in pixels."
+        },
+        {
+          "name": "gap",
+          "type": "number",
+          "required": false,
+          "description": "The space between two birds, in pixels. Without it, it follows the size of the text."
+        }
+      ]
+    }
+  ],
   "workflow": [
     {
       "name": "Workflow",

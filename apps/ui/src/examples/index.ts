@@ -86,6 +86,7 @@ import TooltipExample from "./tooltip";
 import TraceExample from "./trace";
 import TypographyExample from "./typography";
 import WavePlayerExample from "./wave-player";
+import WordFlockExample from "./word-flock";
 import WorkflowExample from "./workflow";
 import WorldMapExample from "./world-map";
 
@@ -177,6 +178,7 @@ export const EXAMPLES: Record<string, ComponentType> = {
   trace: TraceExample,
   typography: TypographyExample,
   "wave-player": WavePlayerExample,
+  "word-flock": WordFlockExample,
   workflow: WorkflowExample,
   "world-map": WorldMapExample,
 };

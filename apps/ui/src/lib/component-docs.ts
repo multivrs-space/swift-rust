@@ -819,6 +819,15 @@ export const COMPONENT_DOCS: Record<string, ComponentDoc> = {
       "If someone speaks in the sound, put a transcript near the player.",
     ],
   },
+  "word-flock": {
+    description: "Words made of tiny birds that keep taking off, circling and landing again.",
+    accessibility: [
+      "The words are real text under the birds. Screen readers, search and copy get them as usual.",
+      "For people who prefer less motion there are no birds, only the words.",
+      "Birds keep moving by themselves. Use `idle={0}` where people need to read or concentrate.",
+      'To have new words read out, put them inside an element with `role="status"`.',
+    ],
+  },
   workflow: {
     description: "Steps that depend on each other, with lines that show what comes next.",
     accessibility: [

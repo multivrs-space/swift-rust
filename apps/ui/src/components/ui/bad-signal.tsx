@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { drawWords } from "@/components/ui/draw-words";
 import { cn } from "@/lib/utils";
 
 const VERTEX = "attribute vec2 a; void main() { gl_Position = vec4(a, 0.0, 1.0); }";
@@ -95,41 +96,6 @@ function readColor(pen: CanvasRenderingContext2D, value: string): Color {
   pen.fillRect(0, 0, 1, 1);
   const [r = 0, g = 0, b = 0] = pen.getImageData(0, 0, 1, 1).data;
   return [r / 255, g / 255, b / 255];
-}
-
-/** Draws the words on a canvas, each one where the browser has put it. */
-function drawWords(words: HTMLElement, pad: number, scale: number) {
-  const box = words.parentElement?.getBoundingClientRect() ?? words.getBoundingClientRect();
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.ceil((box.width + pad * 2) * scale));
-  canvas.height = Math.max(1, Math.ceil((box.height + pad * 2) * scale));
-  const pen = canvas.getContext("2d");
-  const node = words.firstChild;
-  if (!pen || !node?.textContent) return canvas;
-  const style = getComputedStyle(words);
-  pen.scale(scale, scale);
-  pen.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-  pen.textBaseline = "alphabetic";
-  pen.direction = style.direction === "rtl" ? "rtl" : "ltr";
-  pen.textAlign = "left";
-  const spaced = "letterSpacing" in pen;
-  if (spaced) pen.letterSpacing = style.letterSpacing === "normal" ? "0px" : style.letterSpacing;
-  const ascent = pen.measureText("x").fontBoundingBoxAscent;
-  const range = document.createRange();
-  const parts = spaced || style.letterSpacing === "normal" ? /\S+/g : /\S/gu;
-  for (const match of node.textContent.matchAll(parts)) {
-    range.setStart(node, match.index);
-    range.setEnd(node, match.index + match[0].length);
-    const place = range.getBoundingClientRect();
-    const text =
-      style.textTransform === "uppercase"
-        ? match[0].toUpperCase()
-        : style.textTransform === "lowercase"
-          ? match[0].toLowerCase()
-          : match[0];
-    pen.fillText(text, place.left - box.left + pad, place.top - box.top + pad + ascent);
-  }
-  return canvas;
 }
 
 export interface BadSignalProps extends Omit<React.HTMLAttributes<HTMLElement>, "children"> {

@@ -1,5 +1,11 @@
 # @swift-rust/ui
 
+## 0.23.0
+
+### Minor Changes
+
+- Add `WordFlock`: words made of tiny birds. Small groups keep taking off and landing, the pointer scares them up, and new words make the whole flock fly over.
+
 ## 0.22.0
 
 ### Minor Changes
