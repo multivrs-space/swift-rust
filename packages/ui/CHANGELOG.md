@@ -1,5 +1,11 @@
 # @swift-rust/ui
 
+## 0.25.0
+
+### Minor Changes
+
+- Add `FoggyWindow`: words written with a finger on a steamed-up window. Drops run down from the letters, the pointer wipes the glass, and a press breathes on it so the next words get written.
+
 ## 0.24.0
 
 ### Minor Changes

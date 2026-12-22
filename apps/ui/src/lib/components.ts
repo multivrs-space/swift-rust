@@ -183,6 +183,13 @@ export const COMPONENTS: ComponentEntry[] = [
     status: "available",
     original: true,
   },
+  {
+    name: "Foggy Window",
+    slug: "foggy-window",
+    category: "text",
+    status: "available",
+    original: true,
+  },
   { name: "Form", slug: "form", category: "forms", status: "available" },
   { name: "Hover Card", slug: "hover-card", category: "overlays", status: "available" },
   { name: "Input", slug: "input", category: "forms", status: "featured" },

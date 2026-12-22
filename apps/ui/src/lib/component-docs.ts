@@ -400,6 +400,16 @@ export const COMPONENT_DOCS: Record<string, ComponentDoc> = {
       "Every remove button includes its file name.",
     ],
   },
+  "foggy-window": {
+    description:
+      "Words written with a finger on a steamed-up window. Drops run down, the pointer wipes the glass, and a press breathes on it.",
+    accessibility: [
+      "Screen readers get all the words at once, as one piece of text.",
+      "The words don't change while a pointer rests on the window, so people can finish reading.",
+      "For people who prefer less motion the window stands still, and a press changes the words at once.",
+      "The letters are dark, so keep the steam pale if you set `--fog`. A photo behind the glass only decorates, and screen readers don't mention it.",
+    ],
+  },
   form: {
     description: "A form with fields that connect their own label, help and error.",
     accessibility: [

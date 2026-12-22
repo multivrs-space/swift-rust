@@ -318,6 +318,14 @@ export const COMPONENT_USAGE: Record<string, ComponentUsage> = {
     when: "Use it to let people drop or choose files. It checks their type and size and hands them to you; sending them to your server is up to you.",
     code: `<FileUpload accept="image/*" maxSize={5_000_000} onFiles={upload} />`,
   },
+  "foggy-window": {
+    when: "Use it for a quiet, personal moment, such as the top of a page about winter, a hotel or a café. Give it one to four short messages, in big, bold letters.",
+    code: `<FoggyWindow
+  as="h2"
+  words={["Stay in tonight", "Soup is on"]}
+  className="min-h-80"
+/>`,
+  },
   form: {
     when: "Use it for a plain form of labels, controls and mistakes. For more say over the layout of each row, use a Field.",
     code: `<Form action="/api/join">
