@@ -1920,6 +1920,42 @@
       ]
     }
   ],
+  "golden-seams": [
+    {
+      "name": "GoldenSeams",
+      "attributes": true,
+      "props": [
+        {
+          "name": "as",
+          "type": "\"span\" | \"p\" | \"h1\" | \"h2\" | \"h3\"",
+          "required": false,
+          "default": "\"span\"",
+          "description": "The tag around the words."
+        },
+        {
+          "name": "idle",
+          "type": "number",
+          "required": false,
+          "default": "0.6",
+          "description": "How often the letters crack by themselves, from 0 to 1."
+        },
+        {
+          "name": "reach",
+          "type": "number",
+          "required": false,
+          "default": "44",
+          "description": "How far around the pointer the letters crack, in pixels."
+        },
+        {
+          "name": "keep",
+          "type": "number",
+          "required": false,
+          "default": "9",
+          "description": "How many seconds the gold stays before it fades."
+        }
+      ]
+    }
+  ],
   "hover-card": [
     {
       "name": "HoverCard",

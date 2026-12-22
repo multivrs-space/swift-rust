@@ -41,6 +41,7 @@ import FieldExample from "./field";
 import FileUploadExample from "./file-upload";
 import FoggyWindowExample from "./foggy-window";
 import FormExample from "./form";
+import GoldenSeamsExample from "./golden-seams";
 import HoverCardExample from "./hover-card";
 import InputExample from "./input";
 import InputGroupExample from "./input-group";
@@ -136,6 +137,7 @@ export const EXAMPLES: Record<string, ComponentType> = {
   "file-upload": FileUploadExample,
   "foggy-window": FoggyWindowExample,
   form: FormExample,
+  "golden-seams": GoldenSeamsExample,
   "hover-card": HoverCardExample,
   input: InputExample,
   "input-group": InputGroupExample,

@@ -420,6 +420,16 @@ export const COMPONENT_DOCS: Record<string, ComponentDoc> = {
 └── FormField
     └── Input`,
   },
+  "golden-seams": {
+    description:
+      "Words like broken pottery mended with gold. They crack under the pointer, and a press breaks them apart.",
+    accessibility: [
+      "The words stay real text, so screen readers, search and copying work as usual.",
+      "Breaking the letters is only for fun. Inside a link or button, a press still does what it should.",
+      "People who prefer less motion see the plain words, standing still.",
+      "The letters keep your text color, so the words stay readable under the gold.",
+    ],
+  },
   "hover-card": {
     description: "A preview that appears when people pause on a link.",
     accessibility: [
