@@ -467,8 +467,14 @@ describe("swift-rust start", () => {
     const second = start(FIX, "--port", String(port));
     expect(await second.exited).toBe(1);
     expect(await new Response(second.stderr).text()).toContain("already in use");
-    proc.kill("SIGTERM");
-    expect(await proc.exited).toBe(0);
+    // Windows has no SIGTERM to handle, so there the process tree is ended instead.
+    if (process.platform === "win32") {
+      await spawn(["taskkill", "/T", "/F", "/PID", String(proc.pid)]).exited;
+      await proc.exited;
+    } else {
+      proc.kill("SIGTERM");
+      expect(await proc.exited).toBe(0);
+    }
     expect(await answers()).toBe(0);
   }, 20_000);
 
