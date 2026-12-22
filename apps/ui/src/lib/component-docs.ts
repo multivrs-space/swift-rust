@@ -162,6 +162,18 @@ export const COMPONENT_DOCS: Record<string, ComponentDoc> = {
 ├── CardContent
 └── CardFooter`,
   },
+  "card-fan": {
+    description: "A pile of cards that spreads out like a hand of playing cards.",
+    composition: `CardFan
+├── FanCard
+└── FanCard`,
+    accessibility: [
+      "It opens when someone moves to it with Tab. The left and right arrow keys go from card to card, and Escape closes it.",
+      "On a touch screen the first tap opens the cards and the second one follows the link, so nobody leaves by accident.",
+      "It is a list, and screen readers can read every card while the pile is closed.",
+      "For people who prefer less motion, the cards change place at once.",
+    ],
+  },
   carousel: {
     description: "A row of items that scrolls sideways and snaps into place.",
     accessibility: [

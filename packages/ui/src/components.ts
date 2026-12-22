@@ -22,6 +22,7 @@ export const COMPONENTS: Record<string, ComponentInfo> = {
   calendar: { name: "calendar", files: ["calendar.tsx"] },
   callout: { name: "callout", files: ["callout.tsx"] },
   card: { name: "card", files: ["card.tsx", "design.ts"] },
+  "card-fan": { name: "card-fan", files: ["card-fan.tsx"] },
   carousel: { name: "carousel", files: ["carousel.tsx"] },
   chart: { name: "chart", files: ["chart.tsx"] },
   checkbox: { name: "checkbox", files: ["checkbox.tsx"] },
