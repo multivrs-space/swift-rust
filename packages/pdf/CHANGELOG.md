@@ -1,5 +1,11 @@
 # @swift-rust/pdf
 
+## 0.2.5
+
+### Patch Changes
+
+- The viewer opens files with PDF.js 6.5, and loads the worker of the installed version.
+
 ## 0.2.4
 
 ### Patch Changes

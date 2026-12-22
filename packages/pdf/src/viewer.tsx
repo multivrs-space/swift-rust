@@ -84,7 +84,7 @@ interface PdfMetadata {
 }
 
 interface PdfJsModule {
-  getDocument: (src: string | { url: string; data?: ArrayBuffer | Uint8Array }) => {
+  getDocument: (src: { url: string; data?: ArrayBuffer | Uint8Array }) => {
     promise: Promise<PdfDoc>;
   };
   GlobalWorkerOptions: { workerSrc: string };
@@ -102,18 +102,15 @@ async function loadPdfJs(workerSrc: string | undefined): Promise<PdfJsModule> {
     } else if (!mod.GlobalWorkerOptions.workerSrc) {
       try {
         const workerUrl = (await import("pdfjs-dist/build/pdf.worker.min.mjs?url")).default;
+        if (typeof workerUrl !== "string") throw new Error("not a URL");
         mod.GlobalWorkerOptions.workerSrc = workerUrl;
       } catch {
-        mod.GlobalWorkerOptions.workerSrc = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${mod.version ?? "6.4.299"}/build/pdf.worker.min.mjs`;
+        mod.GlobalWorkerOptions.workerSrc = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${mod.version ?? "latest"}/build/pdf.worker.min.mjs`;
       }
     }
     return mod;
   })();
   return pdfjsPromise;
-}
-
-function defaultWorkerSrc(): string {
-  return "https://cdn.jsdelivr.net/npm/pdfjs-dist@6.4.299/build/pdf.worker.min.mjs";
 }
 
 function resolveSourceUrl(src: PdfSource): string {
@@ -180,9 +177,9 @@ export function Pdf(props: PdfProps) {
 
     (async () => {
       try {
-        const pdfjs = await loadPdfJs(workerSrc ?? defaultWorkerSrc());
+        const pdfjs = await loadPdfJs(workerSrc);
         const task = pdfjs.getDocument(
-          typeof src === "string" ? src : { url: src.url, data: src.data },
+          typeof src === "string" ? { url: src } : { url: src.url, data: src.data },
         );
         const loaded = await task.promise;
         if (cancelled) {
