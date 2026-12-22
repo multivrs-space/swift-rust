@@ -1,5 +1,11 @@
 # @swift-rust/ui
 
+## 0.16.0
+
+### Minor Changes
+
+- Add `BankCard`: a payment card that leans, turns over and can be frozen. It only shows the last four digits, and they draw its pattern.
+
 ## 0.15.0
 
 ### Minor Changes

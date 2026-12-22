@@ -6,6 +6,7 @@ import AspectRatioExample from "./aspect-ratio";
 import AttachmentExample from "./attachment";
 import AvatarExample from "./avatar";
 import BadgeExample from "./badge";
+import BankCardExample from "./bank-card";
 import BreadcrumbExample from "./breadcrumb";
 import BrowserFrameExample from "./browser-frame";
 import BubbleExample from "./bubble";
@@ -90,6 +91,7 @@ export const EXAMPLES: Record<string, ComponentType> = {
   attachment: AttachmentExample,
   avatar: AvatarExample,
   badge: BadgeExample,
+  "bank-card": BankCardExample,
   breadcrumb: BreadcrumbExample,
   "browser-frame": BrowserFrameExample,
   bubble: BubbleExample,

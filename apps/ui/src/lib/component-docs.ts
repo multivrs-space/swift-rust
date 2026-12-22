@@ -77,6 +77,15 @@ export const COMPONENT_DOCS: Record<string, ComponentDoc> = {
     description: "A small label for a status, count or category.",
     accessibility: ["Say what the badge means in its text. Don't rely on colour alone."],
   },
+  "bank-card": {
+    description: "A payment card that leans, turns over, and has its own engraved pattern.",
+    accessibility: [
+      "Screen readers hear the bank, the last four digits, the name and the expiry date.",
+      "The card turns over with a button, so it works with Enter and Space. The side facing away can't be reached.",
+      "A frozen card says so in words, not only with frost.",
+      "People who prefer less motion see the other side at once, and the card doesn't lean.",
+    ],
+  },
   breadcrumb: {
     description: "Shows where a page sits and links back up.",
     accessibility: [

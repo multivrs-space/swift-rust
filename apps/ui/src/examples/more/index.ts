@@ -6,6 +6,7 @@ import * as aspectRatio from "./aspect-ratio";
 import * as attachment from "./attachment";
 import * as avatar from "./avatar";
 import * as badge from "./badge";
+import * as bankCard from "./bank-card";
 import * as breadcrumb from "./breadcrumb";
 import * as browserFrame from "./browser-frame";
 import * as bubble from "./bubble";
@@ -91,6 +92,7 @@ export const MORE_EXAMPLES: Record<string, Record<string, ComponentType>> = {
   attachment: attachment,
   avatar: avatar,
   badge: badge,
+  "bank-card": bankCard,
   breadcrumb: breadcrumb,
   "browser-frame": browserFrame,
   bubble: bubble,

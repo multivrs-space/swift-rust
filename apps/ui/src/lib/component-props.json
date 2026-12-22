@@ -381,6 +381,70 @@
       ]
     }
   ],
+  "bank-card": [
+    {
+      "name": "BankCard",
+      "attributes": true,
+      "props": [
+        {
+          "name": "last4",
+          "type": "string",
+          "required": true,
+          "description": "The last four digits. Never pass the whole number: anything longer is cut to the last four."
+        },
+        {
+          "name": "holder",
+          "type": "string",
+          "required": true,
+          "description": "The name on the card."
+        },
+        {
+          "name": "expires",
+          "type": "string",
+          "required": true,
+          "description": "Such as `08/29`."
+        },
+        {
+          "name": "bank",
+          "type": "ReactNode",
+          "required": false,
+          "description": "The name of the bank, or what people call this card."
+        },
+        {
+          "name": "mark",
+          "type": "ReactNode",
+          "required": false,
+          "description": "The logo of the card network, in the bottom corner."
+        },
+        {
+          "name": "back",
+          "type": "ReactNode",
+          "required": false,
+          "description": "What the back shows. With it, the card can be turned over."
+        },
+        {
+          "name": "frozen",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Covers the card with frost, for one that is paused."
+        },
+        {
+          "name": "tilt",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "Leans the card towards the pointer."
+        },
+        {
+          "name": "faceClassName",
+          "type": "string",
+          "required": false,
+          "description": "Classes for both sides, such as `bg-emerald-900 text-emerald-50`."
+        }
+      ]
+    }
+  ],
   "breadcrumb": [
     {
       "name": "Breadcrumb",

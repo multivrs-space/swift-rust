@@ -13,6 +13,7 @@ export const COMPONENTS: Record<string, ComponentInfo> = {
   attachment: { name: "attachment", files: ["attachment.tsx"] },
   avatar: { name: "avatar", files: ["avatar.tsx", "avatar-image.tsx", "design.ts"] },
   badge: { name: "badge", files: ["badge.tsx"] },
+  "bank-card": { name: "bank-card", files: ["bank-card.tsx"] },
   breadcrumb: { name: "breadcrumb", files: ["breadcrumb.tsx"] },
   "browser-frame": { name: "browser-frame", files: ["browser-frame.tsx"] },
   bubble: { name: "bubble", files: ["bubble.tsx"] },
