@@ -7,6 +7,7 @@ import AttachmentExample from "./attachment";
 import AvatarExample from "./avatar";
 import BadgeExample from "./badge";
 import BreadcrumbExample from "./breadcrumb";
+import BrowserFrameExample from "./browser-frame";
 import BubbleExample from "./bubble";
 import ButtonExample from "./button";
 import ButtonGroupExample from "./button-group";
@@ -87,6 +88,7 @@ export const EXAMPLES: Record<string, ComponentType> = {
   avatar: AvatarExample,
   badge: BadgeExample,
   breadcrumb: BreadcrumbExample,
+  "browser-frame": BrowserFrameExample,
   bubble: BubbleExample,
   button: ButtonExample,
   "button-group": ButtonGroupExample,

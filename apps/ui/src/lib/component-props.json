@@ -422,6 +422,65 @@
       "props": []
     }
   ],
+  "browser-frame": [
+    {
+      "name": "BrowserFrame",
+      "attributes": true,
+      "props": [
+        {
+          "name": "host",
+          "type": "string",
+          "required": true,
+          "description": "The site's name in the address bar, such as `bakery.com`."
+        },
+        {
+          "name": "defaultPath",
+          "type": "string",
+          "required": false,
+          "default": "\"/\"",
+          "description": "The page to start on."
+        },
+        {
+          "name": "onPathChange",
+          "type": "(path: string) => void",
+          "required": false,
+          "description": "Called with the path of the new page."
+        },
+        {
+          "name": "height",
+          "type": "number",
+          "required": false,
+          "default": "420",
+          "description": "Height of the page area, in pixels. Longer pages scroll."
+        },
+        {
+          "name": "resizable",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "Adds a button that shows the pages at phone width."
+        },
+        {
+          "name": "playEvery",
+          "type": "number",
+          "required": false,
+          "description": "Milliseconds between pages when it should move on by itself. It stops when someone uses it."
+        }
+      ]
+    },
+    {
+      "name": "BrowserPage",
+      "attributes": true,
+      "props": [
+        {
+          "name": "path",
+          "type": "string",
+          "required": true,
+          "description": "The address that opens this page, such as `/menu`. Links inside the frame use the same one."
+        }
+      ]
+    }
+  ],
   "bubble": [
     {
       "name": "Bubble",

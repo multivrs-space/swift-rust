@@ -14,6 +14,7 @@ export const COMPONENTS: Record<string, ComponentInfo> = {
   avatar: { name: "avatar", files: ["avatar.tsx", "avatar-image.tsx", "design.ts"] },
   badge: { name: "badge", files: ["badge.tsx"] },
   breadcrumb: { name: "breadcrumb", files: ["breadcrumb.tsx"] },
+  "browser-frame": { name: "browser-frame", files: ["browser-frame.tsx"] },
   bubble: { name: "bubble", files: ["bubble.tsx"] },
   button: { name: "button", files: ["button.tsx", "design.ts"] },
   "button-group": { name: "button-group", files: ["button-group.tsx"] },

@@ -89,6 +89,16 @@ export const COMPONENT_DOCS: Record<string, ComponentDoc> = {
 ├── BreadcrumbSeparator
 └── BreadcrumbPage`,
   },
+  "browser-frame": {
+    description: "A browser window with pages that people can click through.",
+    accessibility: [
+      "Back, Forward and the links inside are ordinary buttons and links.",
+      "The address is read out when the page changes. Pages that aren't open can't be reached.",
+      "It never moves on by itself for people who prefer less motion.",
+    ],
+    composition: `BrowserFrame
+└── BrowserPage`,
+  },
   bubble: {
     description: "One piece of a conversation, on the left for others or the right for the reader.",
     accessibility: [
