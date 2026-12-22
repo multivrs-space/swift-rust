@@ -70,6 +70,7 @@ import SliderExample from "./slider";
 import SonnerExample from "./sonner";
 import SpinnerExample from "./spinner";
 import StepperExample from "./stepper";
+import StoryReelExample from "./story-reel";
 import SwitchExample from "./switch";
 import TableExample from "./table";
 import TabsExample from "./tabs";
@@ -156,6 +157,7 @@ export const EXAMPLES: Record<string, ComponentType> = {
   sonner: SonnerExample,
   spinner: SpinnerExample,
   stepper: StepperExample,
+  "story-reel": StoryReelExample,
   switch: SwitchExample,
   table: TableExample,
   tabs: TabsExample,

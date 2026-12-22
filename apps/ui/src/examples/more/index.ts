@@ -70,6 +70,7 @@ import * as slider from "./slider";
 import * as sonner from "./sonner";
 import * as spinner from "./spinner";
 import * as stepper from "./stepper";
+import * as storyReel from "./story-reel";
 import * as switches from "./switch";
 import * as table from "./table";
 import * as tabs from "./tabs";
@@ -157,6 +158,7 @@ export const MORE_EXAMPLES: Record<string, Record<string, ComponentType>> = {
   sonner: sonner,
   spinner: spinner,
   stepper: stepper,
+  "story-reel": storyReel,
   switch: switches,
   table: table,
   tabs: tabs,

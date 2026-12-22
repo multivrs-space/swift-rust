@@ -663,6 +663,18 @@ export const COMPONENT_DOCS: Record<string, ComponentDoc> = {
       "Steps aren't links. Offer Back and Next buttons as well.",
     ],
   },
+  "story-reel": {
+    description: "Slides that move on by themselves, and wait when someone wants to look longer.",
+    composition: `StoryReel
+├── StorySlide
+└── StorySlide`,
+    accessibility: [
+      "Nobody has to keep up. There is a pause button, holding the picture stops the timer, and so does moving to a link in a slide with the keyboard.",
+      "The lines at the top are buttons that say which slide they open. The left and right arrow keys work too.",
+      "For people who prefer less motion, it doesn't start by itself.",
+      "It also waits while it is out of view, or when the tab is in the background.",
+    ],
+  },
   switch: {
     description: "Turns a setting on or off at once.",
     accessibility: [

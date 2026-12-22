@@ -525,6 +525,13 @@ export const COMPONENT_USAGE: Record<string, ComponentUsage> = {
     when: "Use it to show how far along someone is in a task with a fixed order, such as a checkout. For parts in any order, use Tabs.",
     code: `<Stepper current={1} steps={[{ title: "Cart" }, { title: "Pay" }, { title: "Done" }]} />`,
   },
+  "story-reel": {
+    when: "Use it for a few short moments in order: a launch, a place, a recipe. Keep each slide to one idea, and give long text more `seconds`. For pictures people browse freely, use a Carousel.",
+    code: `<StoryReel label="A walk through the city" heading="Saturday walk">
+  <StorySlide label="Start at the towers">...</StorySlide>
+  <StorySlide label="Then look up" seconds={8}>...</StorySlide>
+</StoryReel>`,
+  },
   switch: {
     when: "Use it for a setting that takes effect at once. If someone has to press Save, use a Checkbox.",
     code: `<Label>

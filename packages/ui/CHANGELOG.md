@@ -1,5 +1,11 @@
 # @swift-rust/ui
 
+## 0.18.0
+
+### Minor Changes
+
+- Add `StoryReel` and `StorySlide`: full-height slides that move on by themselves. The timer waits while someone holds a slide, uses a link in it, or looks elsewhere.
+
 ## 0.17.0
 
 ### Minor Changes
