@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { _42dotSans, Geist, googleFontsUrl } from "./google";
+import * as google from "./google";
+import { _42dotSans, ALL_GOOGLE_FONTS, Geist, googleFontsUrl } from "./google";
 
 type FakeElement = {
   tagName: string;
@@ -76,6 +77,21 @@ describe("google font helpers", () => {
     expect(googleFontsUrl(["Geist Mono", "Bricolage Grotesque"])).toBe(
       "https://fonts.googleapis.com/css2?family=Geist+Mono&family=Bricolage+Grotesque&display=swap",
     );
+  });
+
+  test("every family can be imported with underscores, as in Next.js", () => {
+    const exported = google as unknown as Record<string, typeof Geist | undefined>;
+    const wrong = ALL_GOOGLE_FONTS.filter((family) => {
+      const name = family.replace(/\s/g, "_").replace(/^(?=\d)/, "_");
+      return !exported[name]?.().style.fontFamily?.includes(`'${family}'`);
+    });
+    expect(wrong).toEqual([]);
+    expect(ALL_GOOGLE_FONTS.length).toBeGreaterThan(1900);
+  });
+
+  test("the one-word names still work", () => {
+    expect(google.OpenSans().style).toEqual(google.Open_Sans().style);
+    expect(google.Abeezee().style).toEqual(google.ABeeZee().style);
   });
 
   test("injects browser stylesheets for client-only font usage", () => {

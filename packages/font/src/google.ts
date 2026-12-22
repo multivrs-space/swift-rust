@@ -5,7 +5,6 @@ const GOOGLE_FONTS_BASE = "https://fonts.googleapis.com/css2";
 const DEFAULT_FALLBACK = ["system-ui", "sans-serif"];
 
 type FontFactory = (options?: FontOptions) => LoadedFont;
-void (null as unknown as FontFactory);
 
 type BrowserElement = {
   href?: string;
@@ -48,6 +47,7 @@ function ensureBrowserGoogleFont(family: string, fallback?: string[]): void {
   const doc = (globalThis as unknown as { document?: BrowserDocument }).document;
   if (!doc?.head) return;
   const key = normalizeClassName(family);
+  if (doc.querySelector(`style[data-swift-rust-google-font="${key}"]`)) return;
   if (!doc.querySelector(`link[data-swift-rust-google-font="${key}"]`)) {
     const link = doc.createElement("link");
     link.rel = "stylesheet";
@@ -55,19 +55,22 @@ function ensureBrowserGoogleFont(family: string, fallback?: string[]): void {
     link.setAttribute("data-swift-rust-google-font", key);
     doc.head.appendChild(link);
   }
-  if (!doc.querySelector(`style[data-swift-rust-google-font="${key}"]`)) {
-    const style = doc.createElement("style");
-    style.textContent = googleFontCss(family, fallback);
-    style.setAttribute("data-swift-rust-google-font", key);
-    doc.head.appendChild(style);
-  }
+  const style = doc.createElement("style");
+  style.textContent = googleFontCss(family, fallback);
+  style.setAttribute("data-swift-rust-google-font", key);
+  doc.head.appendChild(style);
 }
 
 function buildGoogleFont(family: string, options: FontOptions): LoadedFont {
   try {
-    const g = globalThis as unknown as { __SR_GOOGLE_FONTS__?: Set<string> };
+    const g = globalThis as unknown as {
+      __SR_GOOGLE_FONTS__?: Set<string>;
+      __SR_GOOGLE_FONT_OPTIONS__?: Map<string, FontOptions>;
+    };
     if (!g.__SR_GOOGLE_FONTS__) g.__SR_GOOGLE_FONTS__ = new Set<string>();
     g.__SR_GOOGLE_FONTS__.add(family);
+    if (!g.__SR_GOOGLE_FONT_OPTIONS__) g.__SR_GOOGLE_FONT_OPTIONS__ = new Map();
+    g.__SR_GOOGLE_FONT_OPTIONS__.set(family, options);
   } catch {}
   const fallback = options.fallback ?? DEFAULT_FALLBACK;
   ensureBrowserGoogleFont(family, fallback);
@@ -80,2097 +83,3617 @@ function buildGoogleFont(family: string, options: FontOptions): LoadedFont {
   };
 }
 
-const define = (family: string): FontFactory => {
+function define(family: string): FontFactory {
   return (options: FontOptions = {}) => buildGoogleFont(family, options);
-};
+}
 
-export const _42dotSans = define("42dot Sans");
-export const Abeezee = define("ABeeZee");
-export const Abel = define("Abel");
-export const AbhayaLibre = define("Abhaya Libre");
-export const Aboreto = define("Aboreto");
-export const AbrilFatface = define("Abril Fatface");
-export const AbyssinicaSil = define("Abyssinica SIL");
-export const Aclonica = define("Aclonica");
-export const Acme = define("Acme");
-export const Actor = define("Actor");
-export const Adamina = define("Adamina");
-export const AdlamDisplay = define("ADLaM Display");
-export const AdventPro = define("Advent Pro");
-export const AdwaitaMono = define("Adwaita Mono");
-export const AdwaitaSans = define("Adwaita Sans");
-export const Afacad = define("Afacad");
-export const AfacadFlux = define("Afacad Flux");
-export const Agbalumo = define("Agbalumo");
-export const Agdasima = define("Agdasima");
-export const AguafinaScript = define("Aguafina Script");
-export const AguDisplay = define("Agu Display");
-export const Aileron = define("Aileron");
-export const Akatab = define("Akatab");
-export const AkayaKanadaka = define("Akaya Kanadaka");
-export const AkayaTelivigala = define("Akaya Telivigala");
-export const Akronim = define("Akronim");
-export const Akshar = define("Akshar");
-export const Akt = define("Akt");
-export const Aladin = define("Aladin");
-export const AlanSans = define("Alan Sans");
-export const Alata = define("Alata");
-export const Alatsi = define("Alatsi");
-export const AlbertSans = define("Albert Sans");
-export const Aldrich = define("Aldrich");
-export const Alef = define("Alef");
-export const Alegreya = define("Alegreya");
-export const AlegreyaSans = define("Alegreya Sans");
-export const AlegreyaSansSc = define("Alegreya Sans SC");
-export const AlegreyaSc = define("Alegreya SC");
-export const Aleo = define("Aleo");
-export const Alexandria = define("Alexandria");
-export const AlexBrush = define("Alex Brush");
-export const AlfaSlabOne = define("Alfa Slab One");
-export const Alice = define("Alice");
-export const Alike = define("Alike");
-export const AlikeAngular = define("Alike Angular");
-export const Alkalami = define("Alkalami");
-export const Alkatra = define("Alkatra");
-export const Allan = define("Allan");
-export const Allerta = define("Allerta");
-export const AllertaStencil = define("Allerta Stencil");
-export const Allison = define("Allison");
-export const Allkin = define("Allkin");
-export const Allura = define("Allura");
-export const Almarai = define("Almarai");
-export const Almendra = define("Almendra");
-export const AlmendraDisplay = define("Almendra Display");
-export const AlmendraSc = define("Almendra SC");
-export const AlumniSans = define("Alumni Sans");
-export const AlumniSansCollegiateOne = define("Alumni Sans Collegiate One");
-export const AlumniSansInlineOne = define("Alumni Sans Inline One");
-export const AlumniSansPinstripe = define("Alumni Sans Pinstripe");
-export const AlumniSansSc = define("Alumni Sans SC");
-export const Alyamama = define("Alyamama");
-export const Amarante = define("Amarante");
-export const Amaranth = define("Amaranth");
-export const Amarna = define("Amarna");
-export const AmaticSc = define("Amatic SC");
-export const Amethysta = define("Amethysta");
-export const Amiko = define("Amiko");
-export const Amiri = define("Amiri");
-export const AmiriQuran = define("Amiri Quran");
-export const Amita = define("Amita");
-export const Anaheim = define("Anaheim");
-export const AncizarSans = define("Ancizar Sans");
-export const AncizarSerif = define("Ancizar Serif");
-export const AndadaPro = define("Andada Pro");
-export const Andika = define("Andika");
-export const AnekBangla = define("Anek Bangla");
-export const AnekDevanagari = define("Anek Devanagari");
-export const AnekGujarati = define("Anek Gujarati");
-export const AnekGurmukhi = define("Anek Gurmukhi");
-export const AnekKannada = define("Anek Kannada");
-export const AnekLatin = define("Anek Latin");
-export const AnekMalayalam = define("Anek Malayalam");
-export const AnekOdia = define("Anek Odia");
-export const AnekTamil = define("Anek Tamil");
-export const AnekTelugu = define("Anek Telugu");
-export const Angkor = define("Angkor");
-export const AnnapurnaSil = define("Annapurna SIL");
-export const AnnieUseYourTelescope = define("Annie Use Your Telescope");
-export const AnonymousPro = define("Anonymous Pro");
-export const Anta = define("Anta");
-export const Antic = define("Antic");
-export const AnticDidone = define("Antic Didone");
-export const AnticSlab = define("Antic Slab");
-export const Anton = define("Anton");
-export const Antonio = define("Antonio");
-export const AntonSc = define("Anton SC");
-export const Anuphan = define("Anuphan");
-export const Anybody = define("Anybody");
-export const AoboshiOne = define("Aoboshi One");
-export const ApfelGrotezk = define("Apfel Grotezk");
-export const Arapey = define("Arapey");
-export const Arbutus = define("Arbutus");
-export const ArbutusSlab = define("Arbutus Slab");
-export const ArchitectsDaughter = define("Architects Daughter");
-export const Archivo = define("Archivo");
-export const ArchivoBlack = define("Archivo Black");
-export const ArchivoNarrow = define("Archivo Narrow");
-export const ArefRuqaa = define("Aref Ruqaa");
-export const ArefRuqaaInk = define("Aref Ruqaa Ink");
-export const AreYouSerious = define("Are You Serious");
-export const ArgentumSans = define("Argentum Sans");
-export const Arima = define("Arima");
-export const ArimaMadurai = define("Arima Madurai");
-export const Arimo = define("Arimo");
-export const Arizonia = define("Arizonia");
-export const Armata = define("Armata");
-export const ArOneSans = define("AR One Sans");
-export const Arsenal = define("Arsenal");
-export const ArsenalSc = define("Arsenal SC");
-export const Artifika = define("Artifika");
-export const Arvo = define("Arvo");
-export const Arya = define("Arya");
-export const Asap = define("Asap");
-export const AsapCondensed = define("Asap Condensed");
-export const Asar = define("Asar");
-export const Asimovian = define("Asimovian");
-export const Asset = define("Asset");
-export const Assistant = define("Assistant");
-export const AstaSans = define("Asta Sans");
-export const Astloch = define("Astloch");
-export const Asul = define("Asul");
-export const Athiti = define("Athiti");
-export const AtkinsonHyperlegible = define("Atkinson Hyperlegible");
-export const AtkinsonHyperlegibleMono = define("Atkinson Hyperlegible Mono");
-export const AtkinsonHyperlegibleNext = define("Atkinson Hyperlegible Next");
-export const Atma = define("Atma");
-export const AtomicAge = define("Atomic Age");
-export const Aubrey = define("Aubrey");
-export const Audiowide = define("Audiowide");
-export const AutourOne = define("Autour One");
-export const Average = define("Average");
-export const AverageSans = define("Average Sans");
-export const AveriaGruesaLibre = define("Averia Gruesa Libre");
-export const AveriaLibre = define("Averia Libre");
-export const AveriaSansLibre = define("Averia Sans Libre");
-export const AveriaSerifLibre = define("Averia Serif Libre");
-export const AzeretMono = define("Azeret Mono");
-export const B612 = define("B612");
-export const B612Mono = define("B612 Mono");
-export const Babylonica = define("Babylonica");
-export const BacasimeAntique = define("Bacasime Antique");
-export const BadeenDisplay = define("Badeen Display");
-export const BadScript = define("Bad Script");
-export const BagelFatOne = define("Bagel Fat One");
-export const Bagnard = define("Bagnard");
-export const BagnardSans = define("Bagnard Sans");
-export const Bahiana = define("Bahiana");
-export const Bahianita = define("Bahianita");
-export const BaiJamjuree = define("Bai Jamjuree");
-export const BakbakOne = define("Bakbak One");
-export const Ballet = define("Ballet");
-export const Baloo_2 = define("Baloo 2");
-export const BalooBhai_2 = define("Baloo Bhai 2");
-export const BalooBhaijaan_2 = define("Baloo Bhaijaan 2");
-export const BalooBhaina_2 = define("Baloo Bhaina 2");
-export const BalooChettan_2 = define("Baloo Chettan 2");
-export const BalooDa_2 = define("Baloo Da 2");
-export const BalooPaaji_2 = define("Baloo Paaji 2");
-export const BalooTamma_2 = define("Baloo Tamma 2");
-export const BalooTammudu_2 = define("Baloo Tammudu 2");
-export const BalooThambi_2 = define("Baloo Thambi 2");
-export const BalsamiqSans = define("Balsamiq Sans");
-export const Balthazar = define("Balthazar");
-export const Bangers = define("Bangers");
-export const Barlow = define("Barlow");
-export const BarlowCondensed = define("Barlow Condensed");
-export const BarlowSemiCondensed = define("Barlow Semi Condensed");
-export const Barriecito = define("Barriecito");
-export const Barrio = define("Barrio");
-export const Basic = define("Basic");
-export const Baskervville = define("Baskervville");
-export const BaskervvilleSc = define("Baskervville SC");
-export const Battambang = define("Battambang");
-export const Baumans = define("Baumans");
-export const Bayon = define("Bayon");
-export const BbhBartle = define("BBH Bartle");
-export const BbhBogle = define("BBH Bogle");
-export const BbhHegarty = define("BBH Hegarty");
-export const BbhSansBartle = define("BBH Sans Bartle");
-export const BbhSansBogle = define("BBH Sans Bogle");
-export const BbhSansHegarty = define("BBH Sans Hegarty");
-export const BeauRivage = define("Beau Rivage");
-export const BebasNeue = define("Bebas Neue");
-export const Beiruti = define("Beiruti");
-export const Belanosima = define("Belanosima");
-export const Belgrano = define("Belgrano");
-export const Bellefair = define("Bellefair");
-export const Belleza = define("Belleza");
-export const Bellota = define("Bellota");
-export const BellotaText = define("Bellota Text");
-export const Benchnine = define("BenchNine");
-export const Benne = define("Benne");
-export const Bentham = define("Bentham");
-export const BerkshireSwash = define("Berkshire Swash");
-export const Besley = define("Besley");
-export const BetaniaPatmos = define("Betania Patmos");
-export const BetaniaPatmosGdl = define("Betania Patmos GDL");
-export const BetaniaPatmosIn = define("Betania Patmos In");
-export const BetaniaPatmosInGdl = define("Betania Patmos In GDL");
-export const BethEllen = define("Beth Ellen");
-export const Bevan = define("Bevan");
-export const BeVietnamPro = define("Be Vietnam Pro");
-export const BhutukaExpandedOne = define("BhuTuka Expanded One");
-export const BigelowRules = define("Bigelow Rules");
-export const BigshotOne = define("Bigshot One");
-export const BigShoulders = define("Big Shoulders");
-export const BigShouldersDisplay = define("Big Shoulders Display");
-export const BigShouldersInline = define("Big Shoulders Inline");
-export const BigShouldersInlineDisplay = define("Big Shoulders Inline Display");
-export const BigShouldersInlineText = define("Big Shoulders Inline Text");
-export const BigShouldersStencil = define("Big Shoulders Stencil");
-export const BigShouldersStencilDisplay = define("Big Shoulders Stencil Display");
-export const BigShouldersStencilText = define("Big Shoulders Stencil Text");
-export const BigShouldersText = define("Big Shoulders Text");
-export const Bilbo = define("Bilbo");
-export const BilboSwashCaps = define("Bilbo Swash Caps");
-export const Biorhyme = define("BioRhyme");
-export const BiorhymeExpanded = define("BioRhyme Expanded");
-export const Birthstone = define("Birthstone");
-export const BirthstoneBounce = define("Birthstone Bounce");
-export const Biryani = define("Biryani");
-export const Bitcount = define("Bitcount");
-export const BitcountGridDouble = define("Bitcount Grid Double");
-export const BitcountGridDoubleInk = define("Bitcount Grid Double Ink");
-export const BitcountGridSingle = define("Bitcount Grid Single");
-export const BitcountGridSingleInk = define("Bitcount Grid Single Ink");
-export const BitcountInk = define("Bitcount Ink");
-export const BitcountPropDouble = define("Bitcount Prop Double");
-export const BitcountPropDoubleInk = define("Bitcount Prop Double Ink");
-export const BitcountPropSingle = define("Bitcount Prop Single");
-export const BitcountPropSingleInk = define("Bitcount Prop Single Ink");
-export const BitcountSingle = define("Bitcount Single");
-export const BitcountSingleInk = define("Bitcount Single Ink");
-export const Bitter = define("Bitter");
-export const BizUdgothic = define("BIZ UDGothic");
-export const BizUdmincho = define("BIZ UDMincho");
-export const BizUdpgothic = define("BIZ UDPGothic");
-export const BizUdpmincho = define("BIZ UDPMincho");
-export const Bjcree = define("BJCree");
-export const BjCree = define("BJ Cree");
-export const BlackAndWhitePicture = define("Black And White Picture");
-export const BlackHanSans = define("Black Han Sans");
-export const BlackOpsOne = define("Black Ops One");
-export const BlackoutMidnight = define("Blackout Midnight");
-export const BlackoutSunrise = define("Blackout Sunrise");
-export const BlackoutTwoAm = define("Blackout Two AM");
-export const Blaka = define("Blaka");
-export const BlakaHollow = define("Blaka Hollow");
-export const BlakaInk = define("Blaka Ink");
-export const Blinker = define("Blinker");
-export const BluuNext = define("Bluu Next");
-export const BodoniModa = define("Bodoni Moda");
-export const BodoniModaSc = define("Bodoni Moda SC");
-export const Bokor = define("Bokor");
-export const Boldonse = define("Boldonse");
-export const BonaNova = define("Bona Nova");
-export const BonaNovaSc = define("Bona Nova SC");
-export const Bonbon = define("Bonbon");
-export const BonheurRoyale = define("Bonheur Royale");
-export const Boogaloo = define("Boogaloo");
-export const Borel = define("Borel");
-export const BowlbyOne = define("Bowlby One");
-export const BowlbyOneSc = define("Bowlby One SC");
-export const BpmfHuninn = define("Bpmf Huninn");
-export const BpmfIansui = define("Bpmf Iansui");
-export const BpmfZihiKaiStd = define("Bpmf Zihi Kai Std");
-export const BraahOne = define("Braah One");
-export const Bravura = define("Bravura");
-export const BravuraText = define("Bravura Text");
-export const Brawler = define("Brawler");
-export const BreeSerif = define("Bree Serif");
-export const BricolageGrotesque = define("Bricolage Grotesque");
-export const BriemHand = define("Briem Hand");
-export const BrunoAce = define("Bruno Ace");
-export const BrunoAceSc = define("Bruno Ace SC");
-export const Brygada_1918 = define("Brygada 1918");
-export const BubblegumSans = define("Bubblegum Sans");
-export const BubblerOne = define("Bubbler One");
-export const Buda = define("Buda");
-export const Buenard = define("Buenard");
-export const Bungee = define("Bungee");
-export const BungeeHairline = define("Bungee Hairline");
-export const BungeeInline = define("Bungee Inline");
-export const BungeeOutline = define("Bungee Outline");
-export const BungeeShade = define("Bungee Shade");
-export const BungeeSpice = define("Bungee Spice");
-export const BungeeTint = define("Bungee Tint");
-export const Butcherman = define("Butcherman");
-export const ButterflyKids = define("Butterfly Kids");
-export const Bytesized = define("Bytesized");
-export const Cabin = define("Cabin");
-export const CabinCondensed = define("Cabin Condensed");
-export const CabinSketch = define("Cabin Sketch");
-export const CactusClassicalSerif = define("Cactus Classical Serif");
-export const CaesarDressing = define("Caesar Dressing");
-export const Cagliostro = define("Cagliostro");
-export const Cairo = define("Cairo");
-export const CairoPlay = define("Cairo Play");
-export const Caladea = define("Caladea");
-export const Calistoga = define("Calistoga");
-export const Calligraffitti = define("Calligraffitti");
-export const CalSans = define("Cal Sans");
-export const Cambay = define("Cambay");
-export const Cambo = define("Cambo");
-export const Candal = define("Candal");
-export const Cantarell = define("Cantarell");
-export const CantataOne = define("Cantata One");
-export const CantoraOne = define("Cantora One");
-export const Caprasimo = define("Caprasimo");
-export const Capriola = define("Capriola");
-export const Caramel = define("Caramel");
-export const Carattere = define("Carattere");
-export const Cardo = define("Cardo");
-export const Carlito = define("Carlito");
-export const Carme = define("Carme");
-export const CarroisGothic = define("Carrois Gothic");
-export const CarroisGothicSc = define("Carrois Gothic SC");
-export const CarterOne = define("Carter One");
-export const CascadiaCode = define("Cascadia Code");
-export const CascadiaMono = define("Cascadia Mono");
-export const Castoro = define("Castoro");
-export const CastoroTitling = define("Castoro Titling");
-export const Catamaran = define("Catamaran");
-export const Caudex = define("Caudex");
-export const Cause = define("Cause");
-export const Caveat = define("Caveat");
-export const CaveatBrush = define("Caveat Brush");
-export const CedarvilleCursive = define("Cedarville Cursive");
-export const CevicheOne = define("Ceviche One");
-export const ChakraPetch = define("Chakra Petch");
-export const Changa = define("Changa");
-export const ChangaOne = define("Changa One");
-export const Chango = define("Chango");
-export const CharisSil = define("Charis SIL");
-export const Charm = define("Charm");
-export const Charmonman = define("Charmonman");
-export const Chathura = define("Chathura");
-export const ChauPhilomeneOne = define("Chau Philomene One");
-export const ChelaOne = define("Chela One");
-export const ChelseaMarket = define("Chelsea Market");
-export const Cherish = define("Cherish");
-export const CherryBombOne = define("Cherry Bomb One");
-export const CherryCreamSoda = define("Cherry Cream Soda");
-export const CherrySwash = define("Cherry Swash");
-export const Chewy = define("Chewy");
-export const Chicle = define("Chicle");
-export const Chilanka = define("Chilanka");
-export const ChironGoroundTc = define("Chiron GoRound TC");
-export const ChironHeiHk = define("Chiron Hei HK");
-export const ChironSungHk = define("Chiron Sung HK");
-export const Chivo = define("Chivo");
-export const ChivoMono = define("Chivo Mono");
-export const ChocolateClassicalSans = define("Chocolate Classical Sans");
-export const Chokokutai = define("Chokokutai");
-export const Chonburi = define("Chonburi");
-export const ChunkFive = define("Chunk Five");
-export const Cinzel = define("Cinzel");
-export const CinzelDecorative = define("Cinzel Decorative");
-export const ClearSans = define("Clear Sans");
-export const ClickerScript = define("Clicker Script");
-export const ClimateCrisis = define("Climate Crisis");
-export const Coda = define("Coda");
-export const CodaCaption = define("Coda Caption");
-export const Codystar = define("Codystar");
-export const Coiny = define("Coiny");
-export const Combo = define("Combo");
-export const Comfortaa = define("Comfortaa");
-export const Comforter = define("Comforter");
-export const ComforterBrush = define("Comforter Brush");
-export const ComicMono = define("Comic Mono");
-export const ComicNeue = define("Comic Neue");
-export const ComicRelief = define("Comic Relief");
-export const ComingSoon = define("Coming Soon");
-export const Comme = define("Comme");
-export const Commissioner = define("Commissioner");
-export const CommitMono = define("Commit Mono");
-export const ConcertOne = define("Concert One");
-export const Condiment = define("Condiment");
-export const ContrailOne = define("Contrail One");
-export const Convergence = define("Convergence");
-export const Cookie = define("Cookie");
-export const CooperHewitt = define("Cooper Hewitt");
-export const Copse = define("Copse");
-export const CoralPixels = define("Coral Pixels");
-export const Corben = define("Corben");
-export const Corinthia = define("Corinthia");
-export const Cormorant = define("Cormorant");
-export const CormorantGaramond = define("Cormorant Garamond");
-export const CormorantInfant = define("Cormorant Infant");
-export const CormorantSc = define("Cormorant SC");
-export const CormorantUnicase = define("Cormorant Unicase");
-export const CormorantUpright = define("Cormorant Upright");
-export const CossetteTexte = define("Cossette Texte");
-export const CossetteTitre = define("Cossette Titre");
-export const Courgette = define("Courgette");
-export const CourierPrime = define("Courier Prime");
-export const Cousine = define("Cousine");
-export const Coustard = define("Coustard");
-export const CoveredByYourGrace = define("Covered By Your Grace");
-export const CraftyGirls = define("Crafty Girls");
-export const Creepster = define("Creepster");
-export const CreteRound = define("Crete Round");
-export const CrimsonPro = define("Crimson Pro");
-export const CrimsonText = define("Crimson Text");
-export const CroissantOne = define("Croissant One");
-export const Crushed = define("Crushed");
-export const Cuprum = define("Cuprum");
-export const CuteFont = define("Cute Font");
-export const Cutive = define("Cutive");
-export const CutiveMono = define("Cutive Mono");
-export const DaiBannaSil = define("Dai Banna SIL");
-export const Damion = define("Damion");
-export const DancingScript = define("Dancing Script");
-export const Danfo = define("Danfo");
-export const Dangrek = define("Dangrek");
-export const DarkerGrotesque = define("Darker Grotesque");
-export const DarumadropOne = define("Darumadrop One");
-export const Datatype = define("Datatype");
-export const DavidLibre = define("David Libre");
-export const DawningOfANewDay = define("Dawning of a New Day");
-export const DaysOne = define("Days One");
-export const DejavuMath = define("DejaVu Math");
-export const DejavuMono = define("DejaVu Mono");
-export const DejavuSans = define("DejaVu Sans");
-export const DejavuSerif = define("DejaVu Serif");
-export const Dekko = define("Dekko");
-export const DelaGothicOne = define("Dela Gothic One");
-export const DeliciousHandrawn = define("Delicious Handrawn");
-export const Delius = define("Delius");
-export const DeliusSwashCaps = define("Delius Swash Caps");
-export const DeliusUnicase = define("Delius Unicase");
-export const DellaRespira = define("Della Respira");
-export const DenkOne = define("Denk One");
-export const Devonshire = define("Devonshire");
-export const Dhurjati = define("Dhurjati");
-export const DidactGothic = define("Didact Gothic");
-export const Diphylleia = define("Diphylleia");
-export const Diplomata = define("Diplomata");
-export const DiplomataSc = define("Diplomata SC");
-export const DmMono = define("DM Mono");
-export const DmSans = define("DM Sans");
-export const DmSerifDisplay = define("DM Serif Display");
-export const DmSerifText = define("DM Serif Text");
-export const DoHyeon = define("Do Hyeon");
-export const Dokdo = define("Dokdo");
-export const Domine = define("Domine");
-export const DonegalOne = define("Donegal One");
-export const Dongle = define("Dongle");
-export const DoppioOne = define("Doppio One");
-export const Dorsa = define("Dorsa");
-export const Dosis = define("Dosis");
-export const Dotgothic16 = define("DotGothic16");
-export const Doto = define("Doto");
-export const DrSugiyama = define("Dr Sugiyama");
-export const Dseg14Classic = define("DSEG14 Classic");
-export const Dseg14ClassicMini = define("DSEG14 Classic Mini");
-export const Dseg14Modern = define("DSEG14 Modern");
-export const Dseg14ModernMini = define("DSEG14 Modern Mini");
-export const Dseg7Classic = define("DSEG7 Classic");
-export const Dseg7ClassicMini = define("DSEG7 Classic Mini");
-export const Dseg7Modern = define("DSEG7 Modern");
-export const Dseg7ModernMini = define("DSEG7 Modern Mini");
-export const Dseg7SeggChan = define("DSEG7 SEGG CHAN");
-export const Dseg7SeggChanMini = define("DSEG7 SEGG CHAN Mini");
-export const DsegWeather = define("DSEG Weather");
-export const DuruSans = define("Duru Sans");
-export const Dynalight = define("Dynalight");
-export const Dynapuff = define("DynaPuff");
-export const EagleLake = define("Eagle Lake");
-export const EastSeaDokdo = define("East Sea Dokdo");
-export const Eater = define("Eater");
-export const EbGaramond = define("EB Garamond");
-export const Economica = define("Economica");
-export const Eczar = define("Eczar");
-export const EduAuVicWaNtArrows = define("Edu AU VIC WA NT Arrows");
-export const EduAuVicWaNtDots = define("Edu AU VIC WA NT Dots");
-export const EduAuVicWaNtGuides = define("Edu AU VIC WA NT Guides");
-export const EduAuVicWaNtHand = define("Edu AU VIC WA NT Hand");
-export const EduAuVicWaNtPre = define("Edu AU VIC WA NT Pre");
-export const EduNswActCursive = define("Edu NSW ACT Cursive");
-export const EduNswActFoundation = define("Edu NSW ACT Foundation");
-export const EduNswActHandPre = define("Edu NSW ACT Hand Pre");
-export const EduQldBeginner = define("Edu QLD Beginner");
-export const EduQldHand = define("Edu QLD Hand");
-export const EduSaBeginner = define("Edu SA Beginner");
-export const EduSaHand = define("Edu SA Hand");
-export const EduTasBeginner = define("Edu TAS Beginner");
-export const EduVicWaNtBeginner = define("Edu VIC WA NT Beginner");
-export const EduVicWaNtHand = define("Edu VIC WA NT Hand");
-export const EduVicWaNtHandPre = define("Edu VIC WA NT Hand Pre");
-export const Electrolize = define("Electrolize");
-export const ElMessiri = define("El Messiri");
-export const ElmsSans = define("Elms Sans");
-export const Elsie = define("Elsie");
-export const ElsieSwashCaps = define("Elsie Swash Caps");
-export const EmblemaOne = define("Emblema One");
-export const EmilysCandy = define("Emilys Candy");
-export const EncodeSans = define("Encode Sans");
-export const EncodeSansCondensed = define("Encode Sans Condensed");
-export const EncodeSansExpanded = define("Encode Sans Expanded");
-export const EncodeSansSc = define("Encode Sans SC");
-export const EncodeSansSemiCondensed = define("Encode Sans Semi Condensed");
-export const EncodeSansSemiExpanded = define("Encode Sans Semi Expanded");
-export const Engagement = define("Engagement");
-export const Englebert = define("Englebert");
-export const Enriqueta = define("Enriqueta");
-export const Ephesis = define("Ephesis");
-export const Epilogue = define("Epilogue");
-export const EpundaSans = define("Epunda Sans");
-export const EpundaSlab = define("Epunda Slab");
-export const EricaOne = define("Erica One");
-export const Esteban = define("Esteban");
-export const Estedad = define("Estedad");
-export const Estonia = define("Estonia");
-export const EuphoriaScript = define("Euphoria Script");
-export const Ewert = define("Ewert");
-export const Exile = define("Exile");
-export const Exo = define("Exo");
-export const Exo_2 = define("Exo 2");
-export const ExpletusSans = define("Expletus Sans");
-export const Explora = define("Explora");
-export const FacultyGlyphic = define("Faculty Glyphic");
-export const Fahkwang = define("Fahkwang");
-export const FamiljenGrotesk = define("Familjen Grotesk");
-export const FanwoodText = define("Fanwood Text");
-export const Farro = define("Farro");
-export const Farsan = define("Farsan");
-export const Fascinate = define("Fascinate");
-export const FascinateInline = define("Fascinate Inline");
-export const FasterOne = define("Faster One");
-export const Fasthand = define("Fasthand");
-export const FaunaOne = define("Fauna One");
-export const Faustina = define("Faustina");
-export const Federant = define("Federant");
-export const Federo = define("Federo");
-export const Felipa = define("Felipa");
-export const Fenix = define("Fenix");
-export const Festive = define("Festive");
-export const Figtree = define("Figtree");
-export const FingerPaint = define("Finger Paint");
-export const Finlandica = define("Finlandica");
-export const FinlandicaHeadline = define("Finlandica Headline");
-export const FinlandicaText = define("Finlandica Text");
-export const FiraCode = define("Fira Code");
-export const Firago = define("FiraGO");
-export const FiraMono = define("Fira Mono");
-export const FiraSans = define("Fira Sans");
-export const FiraSansCondensed = define("Fira Sans Condensed");
-export const FiraSansExtraCondensed = define("Fira Sans Extra Condensed");
-export const FjallaOne = define("Fjalla One");
-export const FjordOne = define("Fjord One");
-export const Flamenco = define("Flamenco");
-export const Flavors = define("Flavors");
-export const FleurDeLeah = define("Fleur De Leah");
-export const FlowBlock = define("Flow Block");
-export const FlowCircular = define("Flow Circular");
-export const FlowRounded = define("Flow Rounded");
-export const Foldit = define("Foldit");
-export const Fondamento = define("Fondamento");
-export const FontdinerSwanky = define("Fontdiner Swanky");
-export const Forum = define("Forum");
-export const FragmentMono = define("Fragment Mono");
-export const FrancoisOne = define("Francois One");
-export const FrankRuhlLibre = define("Frank Ruhl Libre");
-export const Fraunces = define("Fraunces");
-export const FreckleFace = define("Freckle Face");
-export const FrederickaTheGreat = define("Fredericka the Great");
-export const Fredoka = define("Fredoka");
-export const FredokaOne = define("Fredoka One");
-export const Freehand = define("Freehand");
-export const Freeman = define("Freeman");
-export const Fresca = define("Fresca");
-export const Frijole = define("Frijole");
-export const Fruktur = define("Fruktur");
-export const FugazOne = define("Fugaz One");
-export const Fuggles = define("Fuggles");
-export const FunnelDisplay = define("Funnel Display");
-export const FunnelSans = define("Funnel Sans");
-export const FusionKaiG = define("Fusion Kai G");
-export const FusionKaiJ = define("Fusion Kai J");
-export const FusionKaiT = define("Fusion Kai T");
-export const FusionPixel_10pxMonospacedJp = define("Fusion Pixel 10px Monospaced JP");
-export const FusionPixel_10pxMonospacedKr = define("Fusion Pixel 10px Monospaced KR");
-export const FusionPixel_10pxMonospacedSc = define("Fusion Pixel 10px Monospaced SC");
-export const FusionPixel_10pxMonospacedTc = define("Fusion Pixel 10px Monospaced TC");
-export const FusionPixel_10pxProportionalJp = define("Fusion Pixel 10px Proportional JP");
-export const FusionPixel_10pxProportionalKr = define("Fusion Pixel 10px Proportional KR");
-export const FusionPixel_10pxProportionalSc = define("Fusion Pixel 10px Proportional SC");
-export const FusionPixel_10pxProportionalTc = define("Fusion Pixel 10px Proportional TC");
-export const FusionPixel_12pxMonospacedJp = define("Fusion Pixel 12px Monospaced JP");
-export const FusionPixel_12pxMonospacedKr = define("Fusion Pixel 12px Monospaced KR");
-export const FusionPixel_12pxMonospacedSc = define("Fusion Pixel 12px Monospaced SC");
-export const FusionPixel_12pxMonospacedTc = define("Fusion Pixel 12px Monospaced TC");
-export const FusionPixel_12pxProportionalJp = define("Fusion Pixel 12px Proportional JP");
-export const FusionPixel_12pxProportionalKr = define("Fusion Pixel 12px Proportional KR");
-export const FusionPixel_12pxProportionalSc = define("Fusion Pixel 12px Proportional SC");
-export const FusionPixel_12pxProportionalTc = define("Fusion Pixel 12px Proportional TC");
-export const FusionPixel_8pxMonospacedJp = define("Fusion Pixel 8px Monospaced JP");
-export const FusionPixel_8pxMonospacedKr = define("Fusion Pixel 8px Monospaced KR");
-export const FusionPixel_8pxMonospacedSc = define("Fusion Pixel 8px Monospaced SC");
-export const FusionPixel_8pxMonospacedTc = define("Fusion Pixel 8px Monospaced TC");
-export const FusionPixel_8pxProportionalJp = define("Fusion Pixel 8px Proportional JP");
-export const FusionPixel_8pxProportionalKr = define("Fusion Pixel 8px Proportional KR");
-export const FusionPixel_8pxProportionalSc = define("Fusion Pixel 8px Proportional SC");
-export const FusionPixel_8pxProportionalTc = define("Fusion Pixel 8px Proportional TC");
-export const Fustat = define("Fustat");
-export const FuzzyBubbles = define("Fuzzy Bubbles");
-export const Gabarito = define("Gabarito");
-export const Gabriela = define("Gabriela");
-export const Gaegu = define("Gaegu");
-export const Gafata = define("Gafata");
-export const GajrajOne = define("Gajraj One");
-export const Galada = define("Galada");
-export const Galdeano = define("Galdeano");
-export const Galindo = define("Galindo");
-export const GaMaamli = define("Ga Maamli");
-export const GamjaFlower = define("Gamja Flower");
-export const Gantari = define("Gantari");
-export const GasoekOne = define("Gasoek One");
-export const Gayathri = define("Gayathri");
-export const Geist = define("Geist");
-export const GeistMono = define("Geist Mono");
-export const GeistSans = define("Geist Sans");
-// Next.js-style snake_case aliases for the most common families, so code
-// copied from Next docs (`Geist_Mono`, `Roboto_Mono`, …) resolves unchanged.
-export const Geist_Mono = define("Geist Mono");
-export const Roboto_Mono = define("Roboto Mono");
-export const IBM_Plex_Mono = define("IBM Plex Mono");
-export const IBM_Plex_Sans = define("IBM Plex Sans");
-export const IBM_Plex_Serif = define("IBM Plex Serif");
-export const JetBrains_Mono = define("JetBrains Mono");
-export const Space_Grotesk = define("Space Grotesk");
-export const Plus_Jakarta_Sans = define("Plus Jakarta Sans");
-export const DM_Sans = define("DM Sans");
-export const DM_Serif_Display = define("DM Serif Display");
-export const Source_Code_Pro = define("Source Code Pro");
-export const Playfair_Display = define("Playfair Display");
-export const Bricolage_Grotesque = define("Bricolage Grotesque");
-export const Bebas_Neue = define("Bebas Neue");
-export const Gelasio = define("Gelasio");
-export const GemunuLibre = define("Gemunu Libre");
-export const GenjyuuGothic = define("Genjyuu Gothic");
-export const Genos = define("Genos");
-export const GentiumBookBasic = define("Gentium Book Basic");
-export const GentiumBookPlus = define("Gentium Book Plus");
-export const GentiumPlus = define("Gentium Plus");
-export const Geo = define("Geo");
-export const Geologica = define("Geologica");
-export const Geom = define("Geom");
-export const Georama = define("Georama");
-export const Geostar = define("Geostar");
-export const GeostarFill = define("Geostar Fill");
-export const GermaniaOne = define("Germania One");
-export const GfsDidot = define("GFS Didot");
-export const GfsNeohellenic = define("GFS Neohellenic");
-export const GideonRoman = define("Gideon Roman");
-export const Gidole = define("Gidole");
-export const Gidugu = define("Gidugu");
-export const GildaDisplay = define("Gilda Display");
-export const Girassol = define("Girassol");
-export const GiveYouGlory = define("Give You Glory");
-export const GlassAntiqua = define("Glass Antiqua");
-export const Glegoo = define("Glegoo");
-export const Gloock = define("Gloock");
-export const GloriaHallelujah = define("Gloria Hallelujah");
-export const Glory = define("Glory");
-export const Gluten = define("Gluten");
-export const GoblinOne = define("Goblin One");
-export const GochiHand = define("Gochi Hand");
-export const Goldman = define("Goldman");
-export const GolosText = define("Golos Text");
-export const GoogleSans = define("Google Sans");
-export const GoogleSansCode = define("Google Sans Code");
-export const GoogleSansFlex = define("Google Sans Flex");
-export const Gorditas = define("Gorditas");
-export const GothicA1 = define("Gothic A1");
-export const Gotu = define("Gotu");
-export const GoudyBookletter_1911 = define("Goudy Bookletter 1911");
-export const GowunBatang = define("Gowun Batang");
-export const GowunDodum = define("Gowun Dodum");
-export const Graduate = define("Graduate");
-export const GrandHotel = define("Grand Hotel");
-export const GrandifloraOne = define("Grandiflora One");
-export const Grandstander = define("Grandstander");
-export const GrapeNuts = define("Grape Nuts");
-export const GravitasOne = define("Gravitas One");
-export const GreatVibes = define("Great Vibes");
-export const GrechenFuemen = define("Grechen Fuemen");
-export const Grenze = define("Grenze");
-export const GrenzeGotisch = define("Grenze Gotisch");
-export const GreyQo = define("Grey Qo");
-export const Griffy = define("Griffy");
-export const Gruppo = define("Gruppo");
-export const Gudea = define("Gudea");
-export const Gugi = define("Gugi");
-export const Gulzar = define("Gulzar");
-export const Gupter = define("Gupter");
-export const Gurajada = define("Gurajada");
-export const GveretLevin = define("Gveret Levin");
-export const Gwendolyn = define("Gwendolyn");
-export const Habibi = define("Habibi");
-export const HachiMaruPop = define("Hachi Maru Pop");
-export const Hahmlet = define("Hahmlet");
-export const Halant = define("Halant");
-export const HammersmithOne = define("Hammersmith One");
-export const Hanalei = define("Hanalei");
-export const HanaleiFill = define("Hanalei Fill");
-export const Handjet = define("Handjet");
-export const Handlee = define("Handlee");
-export const HankenGrotesk = define("Hanken Grotesk");
-export const Hanuman = define("Hanuman");
-export const HappyMonkey = define("Happy Monkey");
-export const Harmattan = define("Harmattan");
-export const HauoraSans = define("Hauora Sans");
-export const HeadlandOne = define("Headland One");
-export const HedvigLettersSans = define("Hedvig Letters Sans");
-export const HedvigLettersSerif = define("Hedvig Letters Serif");
-export const Heebo = define("Heebo");
-export const HennyPenny = define("Henny Penny");
-export const HeptaSlab = define("Hepta Slab");
-export const HerrVonMuellerhoff = define("Herr Von Muellerhoff");
-export const HiMelody = define("Hi Melody");
-export const HinaMincho = define("Hina Mincho");
-export const Hind = define("Hind");
-export const HindGuntur = define("Hind Guntur");
-export const HindMadurai = define("Hind Madurai");
-export const HindMysuru = define("Hind Mysuru");
-export const HindSiliguri = define("Hind Siliguri");
-export const HindVadodara = define("Hind Vadodara");
-export const HoltwoodOneSc = define("Holtwood One SC");
-export const HomemadeApple = define("Homemade Apple");
-export const Homenaje = define("Homenaje");
-export const Honk = define("Honk");
-export const HostGrotesk = define("Host Grotesk");
-export const Hubballi = define("Hubballi");
-export const HubotSans = define("Hubot Sans");
-export const Huninn = define("Huninn");
-export const Hurricane = define("Hurricane");
-export const Iansui = define("Iansui");
-export const IaWriterDuo = define("iA Writer Duo");
-export const IaWriterMono = define("iA Writer Mono");
-export const IaWriterQuattro = define("iA Writer Quattro");
-export const IbarraRealNova = define("Ibarra Real Nova");
-export const IbmPlexMono = define("IBM Plex Mono");
-export const IbmPlexSans = define("IBM Plex Sans");
-export const IbmPlexSansArabic = define("IBM Plex Sans Arabic");
-export const IbmPlexSansCondensed = define("IBM Plex Sans Condensed");
-export const IbmPlexSansDevanagari = define("IBM Plex Sans Devanagari");
-export const IbmPlexSansHebrew = define("IBM Plex Sans Hebrew");
-export const IbmPlexSansJp = define("IBM Plex Sans JP");
-export const IbmPlexSansKr = define("IBM Plex Sans KR");
-export const IbmPlexSansThai = define("IBM Plex Sans Thai");
-export const IbmPlexSansThaiLooped = define("IBM Plex Sans Thai Looped");
-export const IbmPlexSerif = define("IBM Plex Serif");
-export const Iceberg = define("Iceberg");
-export const Iceland = define("Iceland");
-export const Idiqlat = define("Idiqlat");
-export const Imbue = define("Imbue");
-export const ImFellDoublePica = define("IM Fell Double Pica");
-export const ImFellDoublePicaSc = define("IM Fell Double Pica SC");
-export const ImFellDwPica = define("IM Fell DW Pica");
-export const ImFellDwPicaSc = define("IM Fell DW Pica SC");
-export const ImFellEnglish = define("IM Fell English");
-export const ImFellEnglishSc = define("IM Fell English SC");
-export const ImFellFrenchCanon = define("IM Fell French Canon");
-export const ImFellFrenchCanonSc = define("IM Fell French Canon SC");
-export const ImFellGreatPrimer = define("IM Fell Great Primer");
-export const ImFellGreatPrimerSc = define("IM Fell Great Primer SC");
-export const ImperialScript = define("Imperial Script");
-export const Imprima = define("Imprima");
-export const InclusiveSans = define("Inclusive Sans");
-export const Inconsolata = define("Inconsolata");
-export const Inder = define("Inder");
-export const IndieFlower = define("Indie Flower");
-export const IngridDarling = define("Ingrid Darling");
-export const Inika = define("Inika");
-export const InknutAntiqua = define("Inknut Antiqua");
-export const InriaSans = define("Inria Sans");
-export const InriaSerif = define("Inria Serif");
-export const Inspiration = define("Inspiration");
-export const InstrumentSans = define("Instrument Sans");
-export const InstrumentSerif = define("Instrument Serif");
-export const IntelOneMono = define("Intel One Mono");
-export const Inter = define("Inter");
-export const InterTight = define("Inter Tight");
-export const Iosevka = define("Iosevka");
-export const IosevkaAile = define("Iosevka Aile");
-export const IosevkaCharon = define("Iosevka Charon");
-export const IosevkaCharonMono = define("Iosevka Charon Mono");
-export const IosevkaCurly = define("Iosevka Curly");
-export const IosevkaCurlySlab = define("Iosevka Curly Slab");
-export const IosevkaEtoile = define("Iosevka Etoile");
-export const IrishGrover = define("Irish Grover");
-export const IslandMoments = define("Island Moments");
-export const IstokWeb = define("Istok Web");
-export const Italiana = define("Italiana");
-export const Italianno = define("Italianno");
-export const Itim = define("Itim");
-export const Jacquard_12 = define("Jacquard 12");
-export const Jacquard_12Charted = define("Jacquard 12 Charted");
-export const Jacquard_24 = define("Jacquard 24");
-export const Jacquard_24Charted = define("Jacquard 24 Charted");
-export const JacquardaBastarda_9 = define("Jacquarda Bastarda 9");
-export const JacquardaBastarda_9Charted = define("Jacquarda Bastarda 9 Charted");
-export const JacquesFrancois = define("Jacques Francois");
-export const JacquesFrancoisShadow = define("Jacques Francois Shadow");
-export const Jaini = define("Jaini");
-export const JainiPurva = define("Jaini Purva");
-export const Jaldi = define("Jaldi");
-export const Jaro = define("Jaro");
-export const Jersey_10 = define("Jersey 10");
-export const Jersey_10Charted = define("Jersey 10 Charted");
-export const Jersey_15 = define("Jersey 15");
-export const Jersey_15Charted = define("Jersey 15 Charted");
-export const Jersey_20 = define("Jersey 20");
-export const Jersey_20Charted = define("Jersey 20 Charted");
-export const Jersey_25 = define("Jersey 25");
-export const Jersey_25Charted = define("Jersey 25 Charted");
-export const JetbrainsMono = define("JetBrains Mono");
-export const JimNightshade = define("Jim Nightshade");
-export const Joan = define("Joan");
-export const JockeyOne = define("Jockey One");
-export const JollyLodger = define("Jolly Lodger");
-export const Jomhuria = define("Jomhuria");
-export const Jomolhari = define("Jomolhari");
-export const JosefinSans = define("Josefin Sans");
-export const JosefinSlab = define("Josefin Slab");
-export const Jost = define("Jost");
-export const JotiOne = define("Joti One");
-export const Jua = define("Jua");
-export const Judson = define("Judson");
-export const Julee = define("Julee");
-export const JuliusSansOne = define("Julius Sans One");
-export const Junction = define("Junction");
-export const Junge = define("Junge");
-export const Jura = define("Jura");
-export const JustAnotherHand = define("Just Another Hand");
-export const JustMeAgainDownHere = define("Just Me Again Down Here");
-export const K2d = define("K2D");
-export const Kablammo = define("Kablammo");
-export const Kadwa = define("Kadwa");
-export const KaiseiDecol = define("Kaisei Decol");
-export const KaiseiHarunoumi = define("Kaisei HarunoUmi");
-export const KaiseiOpti = define("Kaisei Opti");
-export const KaiseiTokumin = define("Kaisei Tokumin");
-export const Kalam = define("Kalam");
-export const Kalnia = define("Kalnia");
-export const KalniaGlaze = define("Kalnia Glaze");
-export const Kameron = define("Kameron");
-export const Kanchenjunga = define("Kanchenjunga");
-export const Kanit = define("Kanit");
-export const KantumruyPro = define("Kantumruy Pro");
-export const Kapakana = define("Kapakana");
-export const Karantina = define("Karantina");
-export const Karla = define("Karla");
-export const Karma = define("Karma");
-export const Karmilla = define("Karmilla");
-export const Katibeh = define("Katibeh");
-export const KaushanScript = define("Kaushan Script");
-export const Kavivanar = define("Kavivanar");
-export const Kavoon = define("Kavoon");
-export const KayPhoDu = define("Kay Pho Du");
-export const KdamThmorPro = define("Kdam Thmor Pro");
-export const KeaniaOne = define("Keania One");
-export const Kedebideri = define("Kedebideri");
-export const KellySlab = define("Kelly Slab");
-export const Kenia = define("Kenia");
-export const Khand = define("Khand");
-export const Khula = define("Khula");
-export const Kings = define("Kings");
-export const KirangHaerang = define("Kirang Haerang");
-export const KiteOne = define("Kite One");
-export const KiwiMaru = define("Kiwi Maru");
-export const KleeOne = define("Klee One");
-export const Knewave = define("Knewave");
-export const Kodchasan = define("Kodchasan");
-export const KodeMono = define("Kode Mono");
-export const Koho = define("KoHo");
-export const KohSantepheap = define("Koh Santepheap");
-export const KolkerBrush = define("Kolker Brush");
-export const KonkhmerSleokchher = define("Konkhmer Sleokchher");
-export const Kosugi = define("Kosugi");
-export const KosugiMaru = define("Kosugi Maru");
-export const KottaOne = define("Kotta One");
-export const Koulen = define("Koulen");
-export const Kranky = define("Kranky");
-export const Kreon = define("Kreon");
-export const Kristi = define("Kristi");
-export const KronaOne = define("Krona One");
-export const Krub = define("Krub");
-export const Kufam = define("Kufam");
-export const KulimPark = define("Kulim Park");
-export const KumarOne = define("Kumar One");
-export const KumarOneOutline = define("Kumar One Outline");
-export const KumbhSans = define("Kumbh Sans");
-export const Kurale = define("Kurale");
-export const LaBelleAurore = define("La Belle Aurore");
-export const Labrada = define("Labrada");
-export const Lacquer = define("Lacquer");
-export const Laila = define("Laila");
-export const LakkiReddy = define("Lakki Reddy");
-export const Lalezar = define("Lalezar");
-export const Lancelot = define("Lancelot");
-export const Langar = define("Langar");
-export const Lateef = define("Lateef");
-export const Lato = define("Lato");
-export const LavishlyYours = define("Lavishly Yours");
-export const LeagueGothic = define("League Gothic");
-export const LeagueMono = define("League Mono");
-export const LeagueScript = define("League Script");
-export const LeagueSpartan = define("League Spartan");
-export const LeckerliOne = define("Leckerli One");
-export const Ledger = define("Ledger");
-export const Lekton = define("Lekton");
-export const Lemon = define("Lemon");
-export const Lemonada = define("Lemonada");
-export const Lexend = define("Lexend");
-export const LexendDeca = define("Lexend Deca");
-export const LexendExa = define("Lexend Exa");
-export const LexendGiga = define("Lexend Giga");
-export const LexendMega = define("Lexend Mega");
-export const LexendPeta = define("Lexend Peta");
-export const LexendTera = define("Lexend Tera");
-export const LexendZetta = define("Lexend Zetta");
-export const Lextrall = define("Lextrall");
-export const LibertinusKeyboard = define("Libertinus Keyboard");
-export const LibertinusMath = define("Libertinus Math");
-export const LibertinusMono = define("Libertinus Mono");
-export const LibertinusSans = define("Libertinus Sans");
-export const LibertinusSerif = define("Libertinus Serif");
-export const LibertinusSerifDisplay = define("Libertinus Serif Display");
-export const LibreBarcode_128 = define("Libre Barcode 128");
-export const LibreBarcode_128Text = define("Libre Barcode 128 Text");
-export const LibreBarcode_39 = define("Libre Barcode 39");
-export const LibreBarcode_39Extended = define("Libre Barcode 39 Extended");
-export const LibreBarcode_39ExtendedText = define("Libre Barcode 39 Extended Text");
-export const LibreBarcode_39Text = define("Libre Barcode 39 Text");
-export const LibreBarcodeEan13Text = define("Libre Barcode EAN13 Text");
-export const LibreBaskerville = define("Libre Baskerville");
-export const LibreBodoni = define("Libre Bodoni");
-export const LibreCaslonCondensed = define("Libre Caslon Condensed");
-export const LibreCaslonDisplay = define("Libre Caslon Display");
-export const LibreCaslonText = define("Libre Caslon Text");
-export const LibreFranklin = define("Libre Franklin");
-export const Licorice = define("Licorice");
-export const LifeSavers = define("Life Savers");
-export const Lilex = define("Lilex");
-export const LilitaOne = define("Lilita One");
-export const LilyScriptOne = define("Lily Script One");
-export const Limelight = define("Limelight");
-export const LindenHill = define("Linden Hill");
-export const Linefont = define("Linefont");
-export const LineSeedJp = define("LINE Seed JP");
-export const LisuBosa = define("Lisu Bosa");
-export const Liter = define("Liter");
-export const Literata = define("Literata");
-export const LiuJianMaoCao = define("Liu Jian Mao Cao");
-export const Livvic = define("Livvic");
-export const Lobster = define("Lobster");
-export const LobsterTwo = define("Lobster Two");
-export const LondrinaOutline = define("Londrina Outline");
-export const LondrinaShadow = define("Londrina Shadow");
-export const LondrinaSketch = define("Londrina Sketch");
-export const LondrinaSolid = define("Londrina Solid");
-export const LongCang = define("Long Cang");
-export const Lora = define("Lora");
-export const LovedByTheKing = define("Loved by the King");
-export const LoveLight = define("Love Light");
-export const LoversQuarrel = define("Lovers Quarrel");
-export const LoveYaLikeASister = define("Love Ya Like A Sister");
-export const LuckiestGuy = define("Luckiest Guy");
-export const Lugrasimo = define("Lugrasimo");
-export const Lumanosimo = define("Lumanosimo");
-export const Lunasima = define("Lunasima");
-export const Lusitana = define("Lusitana");
-export const Lustria = define("Lustria");
-export const LuxuriousRoman = define("Luxurious Roman");
-export const LuxuriousScript = define("Luxurious Script");
-export const LxgwMarkerGothic = define("LXGW Marker Gothic");
-export const LxgwWenkai = define("LXGW WenKai");
-export const LxgwWenkaiMonoTc = define("LXGW WenKai Mono TC");
-export const LxgwWenkaiTc = define("LXGW WenKai TC");
-export const Macondo = define("Macondo");
-export const MacondoSwashCaps = define("Macondo Swash Caps");
-export const Mada = define("Mada");
-export const MadimiOne = define("Madimi One");
-export const Magra = define("Magra");
-export const MaidenOrange = define("Maiden Orange");
-export const Maitree = define("Maitree");
-export const MajorMonoDisplay = define("Major Mono Display");
-export const Mako = define("Mako");
-export const Mali = define("Mali");
-export const Mallanna = define("Mallanna");
-export const Maname = define("Maname");
-export const Mandali = define("Mandali");
-export const Manjari = define("Manjari");
-export const Manrope = define("Manrope");
-export const Mansalva = define("Mansalva");
-export const Manuale = define("Manuale");
-export const ManufacturingConsent = define("Manufacturing Consent");
-export const MapleMono = define("Maple Mono");
-export const Marcellus = define("Marcellus");
-export const MarcellusSc = define("Marcellus SC");
-export const MarckScript = define("Marck Script");
-export const Margarine = define("Margarine");
-export const Marhey = define("Marhey");
-export const MarkaziText = define("Markazi Text");
-export const MarkoOne = define("Marko One");
-export const Marmelad = define("Marmelad");
-export const Martel = define("Martel");
-export const MartelSans = define("Martel Sans");
-export const MartianMono = define("Martian Mono");
-export const Marvel = define("Marvel");
-export const MaShanZheng = define("Ma Shan Zheng");
-export const Matangi = define("Matangi");
-export const Mate = define("Mate");
-export const Matemasie = define("Matemasie");
-export const MaterialIcons = define("Material Icons");
-export const MaterialIconsOutlined = define("Material Icons Outlined");
-export const MaterialIconsRound = define("Material Icons Round");
-export const MaterialIconsSharp = define("Material Icons Sharp");
-export const MaterialIconsTwoTone = define("Material Icons Two Tone");
-export const MaterialSymbols = define("Material Symbols");
-export const MaterialSymbolsOutlined = define("Material Symbols Outlined");
-export const MaterialSymbolsRounded = define("Material Symbols Rounded");
-export const MaterialSymbolsSharp = define("Material Symbols Sharp");
-export const MateSc = define("Mate SC");
-export const MavenPro = define("Maven Pro");
-export const Mclaren = define("McLaren");
-export const MeaCulpa = define("Mea Culpa");
-export const Meddon = define("Meddon");
-export const Medievalsharp = define("MedievalSharp");
-export const MedulaOne = define("Medula One");
-export const MeeraInimai = define("Meera Inimai");
-export const Megrim = define("Megrim");
-export const MeieScript = define("Meie Script");
-export const Menbere = define("Menbere");
-export const MeowScript = define("Meow Script");
-export const Merienda = define("Merienda");
-export const MeriendaOne = define("Merienda One");
-export const Merriweather = define("Merriweather");
-export const MerriweatherSans = define("Merriweather Sans");
-export const Metal = define("Metal");
-export const MetalMania = define("Metal Mania");
-export const Metamorphous = define("Metamorphous");
-export const Metrophobic = define("Metrophobic");
-export const Metropolis = define("Metropolis");
-export const Michroma = define("Michroma");
-export const Micro_5 = define("Micro 5");
-export const Micro_5Charted = define("Micro 5 Charted");
-export const Milonga = define("Milonga");
-export const Miltonian = define("Miltonian");
-export const MiltonianTattoo = define("Miltonian Tattoo");
-export const Mina = define("Mina");
-export const Mingzat = define("Mingzat");
-export const Miniver = define("Miniver");
-export const MirandaSans = define("Miranda Sans");
-export const MiriamLibre = define("Miriam Libre");
-export const Mirza = define("Mirza");
-export const MissFajardose = define("Miss Fajardose");
-export const Mitr = define("Mitr");
-export const MochiyPopOne = define("Mochiy Pop One");
-export const MochiyPopPOne = define("Mochiy Pop P One");
-export const Modak = define("Modak");
-export const ModernAntiqua = define("Modern Antiqua");
-export const Moderustic = define("Moderustic");
-export const Mogra = define("Mogra");
-export const Mohave = define("Mohave");
-export const MoiraiOne = define("Moirai One");
-export const Molengo = define("Molengo");
-export const Molle = define("Molle");
-export const MomoSignature = define("Momo Signature");
-export const MomoTrustDisplay = define("Momo Trust Display");
-export const MomoTrustSans = define("Momo Trust Sans");
-export const MonaSans = define("Mona Sans");
-export const MonaspaceArgon = define("Monaspace Argon");
-export const MonaspaceKrypton = define("Monaspace Krypton");
-export const MonaspaceNeon = define("Monaspace Neon");
-export const MonaspaceRadon = define("Monaspace Radon");
-export const MonaspaceXenon = define("Monaspace Xenon");
-export const Monda = define("Monda");
-export const Monofett = define("Monofett");
-export const Monomakh = define("Monomakh");
-export const MonomaniacOne = define("Monomaniac One");
-export const Mononoki = define("Mononoki");
-export const Monoton = define("Monoton");
-export const MonsieurLaDoulaise = define("Monsieur La Doulaise");
-export const Montaga = define("Montaga");
-export const MontaguSlab = define("Montagu Slab");
-export const Montecarlo = define("MonteCarlo");
-export const Montez = define("Montez");
-export const Montserrat = define("Montserrat");
-export const MontserratAlternates = define("Montserrat Alternates");
-export const MontserratSubrayada = define("Montserrat Subrayada");
-export const MontserratUnderline = define("Montserrat Underline");
-export const MooLahLah = define("Moo Lah Lah");
-export const Mooli = define("Mooli");
-export const MoonDance = define("Moon Dance");
-export const Moul = define("Moul");
-export const Moulpali = define("Moulpali");
-export const MountainsOfChristmas = define("Mountains of Christmas");
-export const MouseMemoirs = define("Mouse Memoirs");
-export const MozillaHeadline = define("Mozilla Headline");
-export const MozillaText = define("Mozilla Text");
-export const MPlus_1 = define("M PLUS 1");
-export const MPlus_1Code = define("M PLUS 1 Code");
-export const MPlus_1p = define("M PLUS 1p");
-export const MPlus_2 = define("M PLUS 2");
-export const MPlusCodeLatin = define("M PLUS Code Latin");
-export const MPlusRounded_1c = define("M PLUS Rounded 1c");
-export const MPlusU = define("M PLUS U");
-export const MrBedfort = define("Mr Bedfort");
-export const MrDafoe = define("Mr Dafoe");
-export const MrDeHaviland = define("Mr De Haviland");
-export const MrsSaintDelafield = define("Mrs Saint Delafield");
-export const MrsSheppards = define("Mrs Sheppards");
-export const MsMadi = define("Ms Madi");
-export const Mukta = define("Mukta");
-export const MuktaMahee = define("Mukta Mahee");
-export const MuktaMalar = define("Mukta Malar");
-export const MuktaVaani = define("Mukta Vaani");
-export const Mulish = define("Mulish");
-export const Murecho = define("Murecho");
-export const Museomoderno = define("MuseoModerno");
-export const Mynerve = define("Mynerve");
-export const MySoul = define("My Soul");
-export const MysteryQuest = define("Mystery Quest");
-export const Nabla = define("Nabla");
-export const Namdhinggo = define("Namdhinggo");
-export const NanumBrushScript = define("Nanum Brush Script");
-export const NanumGothic = define("Nanum Gothic");
-export const NanumGothicCoding = define("Nanum Gothic Coding");
-export const NanumMyeongjo = define("Nanum Myeongjo");
-export const NanumPenScript = define("Nanum Pen Script");
-export const Narnoor = define("Narnoor");
-export const NataSans = define("Nata Sans");
-export const NationalPark = define("National Park");
-export const NebulaSans = define("Nebula Sans");
-export const Neonderthaw = define("Neonderthaw");
-export const NerkoOne = define("Nerko One");
-export const Neucha = define("Neucha");
-export const Neuton = define("Neuton");
-export const NewAmsterdam = define("New Amsterdam");
-export const NewRocker = define("New Rocker");
-export const NewsCycle = define("News Cycle");
-export const Newsreader = define("Newsreader");
-export const NewTegomin = define("New Tegomin");
-export const Niconne = define("Niconne");
-export const Niramit = define("Niramit");
-export const NixieOne = define("Nixie One");
-export const Nobile = define("Nobile");
-export const Nokora = define("Nokora");
-export const Norican = define("Norican");
-export const Norwester = define("Norwester");
-export const Nosifer = define("Nosifer");
-export const Notable = define("Notable");
-export const NothingYouCouldDo = define("Nothing You Could Do");
-export const NoticiaText = define("Noticia Text");
-export const NotoKufiArabic = define("Noto Kufi Arabic");
-export const NotoMono = define("Noto Mono");
-export const NotoMusic = define("Noto Music");
-export const NotoNaskhArabic = define("Noto Naskh Arabic");
-export const NotoNastaliqUrdu = define("Noto Nastaliq Urdu");
-export const NotoRashiHebrew = define("Noto Rashi Hebrew");
-export const NotoSans = define("Noto Sans");
-export const NotoSansAdlam = define("Noto Sans Adlam");
-export const NotoSansAdlamUnjoined = define("Noto Sans Adlam Unjoined");
-export const NotoSansAnatolianHieroglyphs = define("Noto Sans Anatolian Hieroglyphs");
-export const NotoSansArabic = define("Noto Sans Arabic");
-export const NotoSansArmenian = define("Noto Sans Armenian");
-export const NotoSansAvestan = define("Noto Sans Avestan");
-export const NotoSansBalinese = define("Noto Sans Balinese");
-export const NotoSansBamum = define("Noto Sans Bamum");
-export const NotoSansBassaVah = define("Noto Sans Bassa Vah");
-export const NotoSansBatak = define("Noto Sans Batak");
-export const NotoSansBengali = define("Noto Sans Bengali");
-export const NotoSansBhaiksuki = define("Noto Sans Bhaiksuki");
-export const NotoSansBrahmi = define("Noto Sans Brahmi");
-export const NotoSansBuginese = define("Noto Sans Buginese");
-export const NotoSansBuhid = define("Noto Sans Buhid");
-export const NotoSansCanadianAboriginal = define("Noto Sans Canadian Aboriginal");
-export const NotoSansCarian = define("Noto Sans Carian");
-export const NotoSansCaucasianAlbanian = define("Noto Sans Caucasian Albanian");
-export const NotoSansChakma = define("Noto Sans Chakma");
-export const NotoSansCham = define("Noto Sans Cham");
-export const NotoSansCherokee = define("Noto Sans Cherokee");
-export const NotoSansChorasmian = define("Noto Sans Chorasmian");
-export const NotoSansCoptic = define("Noto Sans Coptic");
-export const NotoSansCuneiform = define("Noto Sans Cuneiform");
-export const NotoSansCypriot = define("Noto Sans Cypriot");
-export const NotoSansCyproMinoan = define("Noto Sans Cypro Minoan");
-export const NotoSansDeseret = define("Noto Sans Deseret");
-export const NotoSansDevanagari = define("Noto Sans Devanagari");
-export const NotoSansDisplay = define("Noto Sans Display");
-export const NotoSansDuployan = define("Noto Sans Duployan");
-export const NotoSansEgyptianHieroglyphs = define("Noto Sans Egyptian Hieroglyphs");
-export const NotoSansElbasan = define("Noto Sans Elbasan");
-export const NotoSansElymaic = define("Noto Sans Elymaic");
-export const NotoSansEthiopic = define("Noto Sans Ethiopic");
-export const NotoSansGeorgian = define("Noto Sans Georgian");
-export const NotoSansGlagolitic = define("Noto Sans Glagolitic");
-export const NotoSansGothic = define("Noto Sans Gothic");
-export const NotoSansGrantha = define("Noto Sans Grantha");
-export const NotoSansGujarati = define("Noto Sans Gujarati");
-export const NotoSansGunjalaGondi = define("Noto Sans Gunjala Gondi");
-export const NotoSansGurmukhi = define("Noto Sans Gurmukhi");
-export const NotoSansHanifiRohingya = define("Noto Sans Hanifi Rohingya");
-export const NotoSansHanunoo = define("Noto Sans Hanunoo");
-export const NotoSansHatran = define("Noto Sans Hatran");
-export const NotoSansHebrew = define("Noto Sans Hebrew");
-export const NotoSansHk = define("Noto Sans HK");
-export const NotoSansImperialAramaic = define("Noto Sans Imperial Aramaic");
-export const NotoSansIndicSiyaqNumbers = define("Noto Sans Indic Siyaq Numbers");
-export const NotoSansInscriptionalPahlavi = define("Noto Sans Inscriptional Pahlavi");
-export const NotoSansInscriptionalParthian = define("Noto Sans Inscriptional Parthian");
-export const NotoSansJavanese = define("Noto Sans Javanese");
-export const NotoSansJp = define("Noto Sans JP");
-export const NotoSansKaithi = define("Noto Sans Kaithi");
-export const NotoSansKannada = define("Noto Sans Kannada");
-export const NotoSansKawi = define("Noto Sans Kawi");
-export const NotoSansKayahLi = define("Noto Sans Kayah Li");
-export const NotoSansKharoshthi = define("Noto Sans Kharoshthi");
-export const NotoSansKhmer = define("Noto Sans Khmer");
-export const NotoSansKhojki = define("Noto Sans Khojki");
-export const NotoSansKhudawadi = define("Noto Sans Khudawadi");
-export const NotoSansKr = define("Noto Sans KR");
-export const NotoSansLao = define("Noto Sans Lao");
-export const NotoSansLaoLooped = define("Noto Sans Lao Looped");
-export const NotoSansLepcha = define("Noto Sans Lepcha");
-export const NotoSansLimbu = define("Noto Sans Limbu");
-export const NotoSansLinearA = define("Noto Sans Linear A");
-export const NotoSansLinearB = define("Noto Sans Linear B");
-export const NotoSansLisu = define("Noto Sans Lisu");
-export const NotoSansLydian = define("Noto Sans Lydian");
-export const NotoSansMahajani = define("Noto Sans Mahajani");
-export const NotoSansMalayalam = define("Noto Sans Malayalam");
-export const NotoSansMandaic = define("Noto Sans Mandaic");
-export const NotoSansManichaean = define("Noto Sans Manichaean");
-export const NotoSansMarchen = define("Noto Sans Marchen");
-export const NotoSansMasaramGondi = define("Noto Sans Masaram Gondi");
-export const NotoSansMath = define("Noto Sans Math");
-export const NotoSansMayanNumerals = define("Noto Sans Mayan Numerals");
-export const NotoSansMedefaidrin = define("Noto Sans Medefaidrin");
-export const NotoSansMeeteiMayek = define("Noto Sans Meetei Mayek");
-export const NotoSansMendeKikakui = define("Noto Sans Mende Kikakui");
-export const NotoSansMeroitic = define("Noto Sans Meroitic");
-export const NotoSansMiao = define("Noto Sans Miao");
-export const NotoSansModi = define("Noto Sans Modi");
-export const NotoSansMongolian = define("Noto Sans Mongolian");
-export const NotoSansMono = define("Noto Sans Mono");
-export const NotoSansMro = define("Noto Sans Mro");
-export const NotoSansMultani = define("Noto Sans Multani");
-export const NotoSansMyanmar = define("Noto Sans Myanmar");
-export const NotoSansNabataean = define("Noto Sans Nabataean");
-export const NotoSansNagMundari = define("Noto Sans Nag Mundari");
-export const NotoSansNandinagari = define("Noto Sans Nandinagari");
-export const NotoSansNewa = define("Noto Sans Newa");
-export const NotoSansNewTaiLue = define("Noto Sans New Tai Lue");
-export const NotoSansNko = define("Noto Sans NKo");
-export const NotoSansNkoUnjoined = define("Noto Sans NKo Unjoined");
-export const NotoSansNushu = define("Noto Sans Nushu");
-export const NotoSansOgham = define("Noto Sans Ogham");
-export const NotoSansOlChiki = define("Noto Sans Ol Chiki");
-export const NotoSansOldHungarian = define("Noto Sans Old Hungarian");
-export const NotoSansOldItalic = define("Noto Sans Old Italic");
-export const NotoSansOldNorthArabian = define("Noto Sans Old North Arabian");
-export const NotoSansOldPermic = define("Noto Sans Old Permic");
-export const NotoSansOldPersian = define("Noto Sans Old Persian");
-export const NotoSansOldSogdian = define("Noto Sans Old Sogdian");
-export const NotoSansOldSouthArabian = define("Noto Sans Old South Arabian");
-export const NotoSansOldTurkic = define("Noto Sans Old Turkic");
-export const NotoSansOriya = define("Noto Sans Oriya");
-export const NotoSansOsage = define("Noto Sans Osage");
-export const NotoSansOsmanya = define("Noto Sans Osmanya");
-export const NotoSansPahawhHmong = define("Noto Sans Pahawh Hmong");
-export const NotoSansPalmyrene = define("Noto Sans Palmyrene");
-export const NotoSansPauCinHau = define("Noto Sans Pau Cin Hau");
-export const NotoSansPhagspa = define("Noto Sans PhagsPa");
-export const NotoSansPhoenician = define("Noto Sans Phoenician");
-export const NotoSansPsalterPahlavi = define("Noto Sans Psalter Pahlavi");
-export const NotoSansRejang = define("Noto Sans Rejang");
-export const NotoSansRunic = define("Noto Sans Runic");
-export const NotoSansSamaritan = define("Noto Sans Samaritan");
-export const NotoSansSaurashtra = define("Noto Sans Saurashtra");
-export const NotoSansSc = define("Noto Sans SC");
-export const NotoSansSharada = define("Noto Sans Sharada");
-export const NotoSansShavian = define("Noto Sans Shavian");
-export const NotoSansSiddham = define("Noto Sans Siddham");
-export const NotoSansSignwriting = define("Noto Sans SignWriting");
-export const NotoSansSinhala = define("Noto Sans Sinhala");
-export const NotoSansSogdian = define("Noto Sans Sogdian");
-export const NotoSansSoraSompeng = define("Noto Sans Sora Sompeng");
-export const NotoSansSoyombo = define("Noto Sans Soyombo");
-export const NotoSansSundanese = define("Noto Sans Sundanese");
-export const NotoSansSunuwar = define("Noto Sans Sunuwar");
-export const NotoSansSylotiNagri = define("Noto Sans Syloti Nagri");
-export const NotoSansSymbols = define("Noto Sans Symbols");
-export const NotoSansSymbols_2 = define("Noto Sans Symbols 2");
-export const NotoSansSyriac = define("Noto Sans Syriac");
-export const NotoSansSyriacEastern = define("Noto Sans Syriac Eastern");
-export const NotoSansSyriacWestern = define("Noto Sans Syriac Western");
-export const NotoSansTagalog = define("Noto Sans Tagalog");
-export const NotoSansTagbanwa = define("Noto Sans Tagbanwa");
-export const NotoSansTaiLe = define("Noto Sans Tai Le");
-export const NotoSansTaiTham = define("Noto Sans Tai Tham");
-export const NotoSansTaiViet = define("Noto Sans Tai Viet");
-export const NotoSansTakri = define("Noto Sans Takri");
-export const NotoSansTamil = define("Noto Sans Tamil");
-export const NotoSansTamilSupplement = define("Noto Sans Tamil Supplement");
-export const NotoSansTangsa = define("Noto Sans Tangsa");
-export const NotoSansTc = define("Noto Sans TC");
-export const NotoSansTelugu = define("Noto Sans Telugu");
-export const NotoSansThaana = define("Noto Sans Thaana");
-export const NotoSansThai = define("Noto Sans Thai");
-export const NotoSansThaiLooped = define("Noto Sans Thai Looped");
-export const NotoSansTifinagh = define("Noto Sans Tifinagh");
-export const NotoSansTirhuta = define("Noto Sans Tirhuta");
-export const NotoSansUgaritic = define("Noto Sans Ugaritic");
-export const NotoSansVai = define("Noto Sans Vai");
-export const NotoSansVithkuqi = define("Noto Sans Vithkuqi");
-export const NotoSansWancho = define("Noto Sans Wancho");
-export const NotoSansWarangCiti = define("Noto Sans Warang Citi");
-export const NotoSansYi = define("Noto Sans Yi");
-export const NotoSansZanabazarSquare = define("Noto Sans Zanabazar Square");
-export const NotoSerif = define("Noto Serif");
-export const NotoSerifAhom = define("Noto Serif Ahom");
-export const NotoSerifArmenian = define("Noto Serif Armenian");
-export const NotoSerifBalinese = define("Noto Serif Balinese");
-export const NotoSerifBengali = define("Noto Serif Bengali");
-export const NotoSerifDevanagari = define("Noto Serif Devanagari");
-export const NotoSerifDisplay = define("Noto Serif Display");
-export const NotoSerifDivesAkuru = define("Noto Serif Dives Akuru");
-export const NotoSerifDogra = define("Noto Serif Dogra");
-export const NotoSerifEthiopic = define("Noto Serif Ethiopic");
-export const NotoSerifGeorgian = define("Noto Serif Georgian");
-export const NotoSerifGrantha = define("Noto Serif Grantha");
-export const NotoSerifGujarati = define("Noto Serif Gujarati");
-export const NotoSerifGurmukhi = define("Noto Serif Gurmukhi");
-export const NotoSerifHebrew = define("Noto Serif Hebrew");
-export const NotoSerifHentaigana = define("Noto Serif Hentaigana");
-export const NotoSerifHk = define("Noto Serif HK");
-export const NotoSerifJp = define("Noto Serif JP");
-export const NotoSerifKannada = define("Noto Serif Kannada");
-export const NotoSerifKhitanSmallScript = define("Noto Serif Khitan Small Script");
-export const NotoSerifKhmer = define("Noto Serif Khmer");
-export const NotoSerifKhojki = define("Noto Serif Khojki");
-export const NotoSerifKr = define("Noto Serif KR");
-export const NotoSerifLao = define("Noto Serif Lao");
-export const NotoSerifMakasar = define("Noto Serif Makasar");
-export const NotoSerifMalayalam = define("Noto Serif Malayalam");
-export const NotoSerifNpHmong = define("Noto Serif NP Hmong");
-export const NotoSerifOldUyghur = define("Noto Serif Old Uyghur");
-export const NotoSerifOriya = define("Noto Serif Oriya");
-export const NotoSerifOttomanSiyaq = define("Noto Serif Ottoman Siyaq");
-export const NotoSerifSc = define("Noto Serif SC");
-export const NotoSerifSinhala = define("Noto Serif Sinhala");
-export const NotoSerifTamil = define("Noto Serif Tamil");
-export const NotoSerifTangut = define("Noto Serif Tangut");
-export const NotoSerifTc = define("Noto Serif TC");
-export const NotoSerifTelugu = define("Noto Serif Telugu");
-export const NotoSerifThai = define("Noto Serif Thai");
-export const NotoSerifTibetan = define("Noto Serif Tibetan");
-export const NotoSerifTodhri = define("Noto Serif Todhri");
-export const NotoSerifToto = define("Noto Serif Toto");
-export const NotoSerifVithkuqi = define("Noto Serif Vithkuqi");
-export const NotoSerifYezidi = define("Noto Serif Yezidi");
-export const NotoTraditionalNushu = define("Noto Traditional Nushu");
-export const NotoZnamennyMusicalNotation = define("Noto Znamenny Musical Notation");
-export const NovaCut = define("Nova Cut");
-export const NovaFlat = define("Nova Flat");
-export const NovaMono = define("Nova Mono");
-export const NovaOval = define("Nova Oval");
-export const NovaRound = define("Nova Round");
-export const NovaScript = define("Nova Script");
-export const NovaSlim = define("Nova Slim");
-export const NovaSquare = define("Nova Square");
-export const Ntr = define("NTR");
-export const Numans = define("Numans");
-export const Nunito = define("Nunito");
-export const NunitoSans = define("Nunito Sans");
-export const NuosuSil = define("Nuosu SIL");
-export const OdibeeSans = define("Odibee Sans");
-export const OdorMeanChey = define("Odor Mean Chey");
-export const Offside = define("Offside");
-export const Oi = define("Oi");
-export const Ojuju = define("Ojuju");
-export const Oldenburg = define("Oldenburg");
-export const OldStandardTt = define("Old Standard TT");
-export const Ole = define("Ole");
-export const OleoScript = define("Oleo Script");
-export const OleoScriptSwashCaps = define("Oleo Script Swash Caps");
-export const Onest = define("Onest");
-export const OoohBaby = define("Oooh Baby");
-export const Opendyslexic = define("OpenDyslexic");
-export const OpenRunde = define("Open Runde");
-export const OpenSans = define("Open Sans");
-export const OpenSauceOne = define("Open Sauce One");
-export const OpenSauceSans = define("Open Sauce Sans");
-export const OpenSauceTwo = define("Open Sauce Two");
-export const Oranienbaum = define("Oranienbaum");
-export const Orbit = define("Orbit");
-export const Orbitron = define("Orbitron");
-export const Oregano = define("Oregano");
-export const OrelegaOne = define("Orelega One");
-export const Orienta = define("Orienta");
-export const OriginalSurfer = define("Original Surfer");
-export const OstrichSans = define("Ostrich Sans");
-export const Oswald = define("Oswald");
-export const Outfit = define("Outfit");
-export const Overlock = define("Overlock");
-export const OverlockSc = define("Overlock SC");
-export const Overpass = define("Overpass");
-export const OverpassMono = define("Overpass Mono");
-export const OverTheRainbow = define("Over the Rainbow");
-export const Ovo = define("Ovo");
-export const Oxanium = define("Oxanium");
-export const Oxygen = define("Oxygen");
-export const OxygenMono = define("Oxygen Mono");
-export const Pacifico = define("Pacifico");
-export const Padauk = define("Padauk");
-export const PadyakkeExpandedOne = define("Padyakke Expanded One");
-export const Palanquin = define("Palanquin");
-export const PalanquinDark = define("Palanquin Dark");
-export const PaletteMosaic = define("Palette Mosaic");
-export const Pangolin = define("Pangolin");
-export const Paprika = define("Paprika");
-export const Parastoo = define("Parastoo");
-export const Parisienne = define("Parisienne");
-export const Parkinsans = define("Parkinsans");
-export const PasseroOne = define("Passero One");
-export const PassionOne = define("Passion One");
-export const PassionsConflict = define("Passions Conflict");
-export const PathwayExtreme = define("Pathway Extreme");
-export const PathwayGothicOne = define("Pathway Gothic One");
-export const PatrickHand = define("Patrick Hand");
-export const PatrickHandSc = define("Patrick Hand SC");
-export const Pattaya = define("Pattaya");
-export const PatuaOne = define("Patua One");
-export const Pavanam = define("Pavanam");
-export const PaytoneOne = define("Paytone One");
-export const PeaceSans = define("Peace Sans");
-export const Peddana = define("Peddana");
-export const Peralta = define("Peralta");
-export const PermanentMarker = define("Permanent Marker");
-export const Petemoss = define("Petemoss");
-export const PetitFormalScript = define("Petit Formal Script");
-export const Petrona = define("Petrona");
-export const Philosopher = define("Philosopher");
-export const Phudu = define("Phudu");
-export const Piazzolla = define("Piazzolla");
-export const Piedra = define("Piedra");
-export const PinyonScript = define("Pinyon Script");
-export const PirataOne = define("Pirata One");
-export const PitagonSans = define("Pitagon Sans");
-export const PitagonSansMono = define("Pitagon Sans Mono");
-export const PitagonSansText = define("Pitagon Sans Text");
-export const PitagonSerif = define("Pitagon Serif");
-export const PixelifySans = define("Pixelify Sans");
-export const Plaster = define("Plaster");
-export const Platypi = define("Platypi");
-export const Play = define("Play");
-export const Playball = define("Playball");
-export const Playfair = define("Playfair");
-export const PlayfairDisplay = define("Playfair Display");
-export const PlayfairDisplaySc = define("Playfair Display SC");
-export const PlaypenSans = define("Playpen Sans");
-export const PlaypenSansArabic = define("Playpen Sans Arabic");
-export const PlaypenSansDeva = define("Playpen Sans Deva");
-export const PlaypenSansHebrew = define("Playpen Sans Hebrew");
-export const PlaypenSansThai = define("Playpen Sans Thai");
-export const PlaywriteAr = define("Playwrite AR");
-export const PlaywriteArGuides = define("Playwrite AR Guides");
-export const PlaywriteAt = define("Playwrite AT");
-export const PlaywriteAtGuides = define("Playwrite AT Guides");
-export const PlaywriteAuNsw = define("Playwrite AU NSW");
-export const PlaywriteAuNswGuides = define("Playwrite AU NSW Guides");
-export const PlaywriteAuQld = define("Playwrite AU QLD");
-export const PlaywriteAuQldGuides = define("Playwrite AU QLD Guides");
-export const PlaywriteAuSa = define("Playwrite AU SA");
-export const PlaywriteAuSaGuides = define("Playwrite AU SA Guides");
-export const PlaywriteAuTas = define("Playwrite AU TAS");
-export const PlaywriteAuTasGuides = define("Playwrite AU TAS Guides");
-export const PlaywriteAuVic = define("Playwrite AU VIC");
-export const PlaywriteAuVicGuides = define("Playwrite AU VIC Guides");
-export const PlaywriteBeVlg = define("Playwrite BE VLG");
-export const PlaywriteBeVlgGuides = define("Playwrite BE VLG Guides");
-export const PlaywriteBeWal = define("Playwrite BE WAL");
-export const PlaywriteBeWalGuides = define("Playwrite BE WAL Guides");
-export const PlaywriteBr = define("Playwrite BR");
-export const PlaywriteBrGuides = define("Playwrite BR Guides");
-export const PlaywriteCa = define("Playwrite CA");
-export const PlaywriteCaGuides = define("Playwrite CA Guides");
-export const PlaywriteCl = define("Playwrite CL");
-export const PlaywriteClGuides = define("Playwrite CL Guides");
-export const PlaywriteCo = define("Playwrite CO");
-export const PlaywriteCoGuides = define("Playwrite CO Guides");
-export const PlaywriteCu = define("Playwrite CU");
-export const PlaywriteCuGuides = define("Playwrite CU Guides");
-export const PlaywriteCz = define("Playwrite CZ");
-export const PlaywriteCzGuides = define("Playwrite CZ Guides");
-export const PlaywriteDeGrund = define("Playwrite DE Grund");
-export const PlaywriteDeGrundGuides = define("Playwrite DE Grund Guides");
-export const PlaywriteDeLa = define("Playwrite DE LA");
-export const PlaywriteDeLaGuides = define("Playwrite DE LA Guides");
-export const PlaywriteDeSas = define("Playwrite DE SAS");
-export const PlaywriteDeSasGuides = define("Playwrite DE SAS Guides");
-export const PlaywriteDeVa = define("Playwrite DE VA");
-export const PlaywriteDeVaGuides = define("Playwrite DE VA Guides");
-export const PlaywriteDkLoopet = define("Playwrite DK Loopet");
-export const PlaywriteDkLoopetGuides = define("Playwrite DK Loopet Guides");
-export const PlaywriteDkUloopet = define("Playwrite DK Uloopet");
-export const PlaywriteDkUloopetGuides = define("Playwrite DK Uloopet Guides");
-export const PlaywriteEs = define("Playwrite ES");
-export const PlaywriteEsDeco = define("Playwrite ES Deco");
-export const PlaywriteEsDecoGuides = define("Playwrite ES Deco Guides");
-export const PlaywriteEsGuides = define("Playwrite ES Guides");
-export const PlaywriteFrModerne = define("Playwrite FR Moderne");
-export const PlaywriteFrModerneGuides = define("Playwrite FR Moderne Guides");
-export const PlaywriteFrTrad = define("Playwrite FR Trad");
-export const PlaywriteFrTradGuides = define("Playwrite FR Trad Guides");
-export const PlaywriteGbJ = define("Playwrite GB J");
-export const PlaywriteGbJGuides = define("Playwrite GB J Guides");
-export const PlaywriteGbS = define("Playwrite GB S");
-export const PlaywriteGbSGuides = define("Playwrite GB S Guides");
-export const PlaywriteHr = define("Playwrite HR");
-export const PlaywriteHrGuides = define("Playwrite HR Guides");
-export const PlaywriteHrLijeva = define("Playwrite HR Lijeva");
-export const PlaywriteHrLijevaGuides = define("Playwrite HR Lijeva Guides");
-export const PlaywriteHu = define("Playwrite HU");
-export const PlaywriteHuGuides = define("Playwrite HU Guides");
-export const PlaywriteId = define("Playwrite ID");
-export const PlaywriteIdGuides = define("Playwrite ID Guides");
-export const PlaywriteIe = define("Playwrite IE");
-export const PlaywriteIeGuides = define("Playwrite IE Guides");
-export const PlaywriteIn = define("Playwrite IN");
-export const PlaywriteInGuides = define("Playwrite IN Guides");
-export const PlaywriteIs = define("Playwrite IS");
-export const PlaywriteIsGuides = define("Playwrite IS Guides");
-export const PlaywriteItModerna = define("Playwrite IT Moderna");
-export const PlaywriteItModernaGuides = define("Playwrite IT Moderna Guides");
-export const PlaywriteItTrad = define("Playwrite IT Trad");
-export const PlaywriteItTradGuides = define("Playwrite IT Trad Guides");
-export const PlaywriteMx = define("Playwrite MX");
-export const PlaywriteMxGuides = define("Playwrite MX Guides");
-export const PlaywriteNgModern = define("Playwrite NG Modern");
-export const PlaywriteNgModernGuides = define("Playwrite NG Modern Guides");
-export const PlaywriteNl = define("Playwrite NL");
-export const PlaywriteNlGuides = define("Playwrite NL Guides");
-export const PlaywriteNo = define("Playwrite NO");
-export const PlaywriteNoGuides = define("Playwrite NO Guides");
-export const PlaywriteNz = define("Playwrite NZ");
-export const PlaywriteNzBasic = define("Playwrite NZ Basic");
-export const PlaywriteNzBasicGuides = define("Playwrite NZ Basic Guides");
-export const PlaywriteNzGuides = define("Playwrite NZ Guides");
-export const PlaywritePe = define("Playwrite PE");
-export const PlaywritePeGuides = define("Playwrite PE Guides");
-export const PlaywritePl = define("Playwrite PL");
-export const PlaywritePlGuides = define("Playwrite PL Guides");
-export const PlaywritePt = define("Playwrite PT");
-export const PlaywritePtGuides = define("Playwrite PT Guides");
-export const PlaywriteRo = define("Playwrite RO");
-export const PlaywriteRoGuides = define("Playwrite RO Guides");
-export const PlaywriteSk = define("Playwrite SK");
-export const PlaywriteSkGuides = define("Playwrite SK Guides");
-export const PlaywriteTz = define("Playwrite TZ");
-export const PlaywriteTzGuides = define("Playwrite TZ Guides");
-export const PlaywriteUsModern = define("Playwrite US Modern");
-export const PlaywriteUsModernGuides = define("Playwrite US Modern Guides");
-export const PlaywriteUsTrad = define("Playwrite US Trad");
-export const PlaywriteUsTradGuides = define("Playwrite US Trad Guides");
-export const PlaywriteVn = define("Playwrite VN");
-export const PlaywriteVnGuides = define("Playwrite VN Guides");
-export const PlaywriteZa = define("Playwrite ZA");
-export const PlaywriteZaGuides = define("Playwrite ZA Guides");
-export const PlusJakartaSans = define("Plus Jakarta Sans");
-export const Pochaevsk = define("Pochaevsk");
-export const Podkova = define("Podkova");
-export const PoetsenOne = define("Poetsen One");
-export const PoiretOne = define("Poiret One");
-export const PollerOne = define("Poller One");
-export const PoltawskiNowy = define("Poltawski Nowy");
-export const Poly = define("Poly");
-export const Pompiere = define("Pompiere");
-export const Ponnala = define("Ponnala");
-export const Ponomar = define("Ponomar");
-export const PontanoSans = define("Pontano Sans");
-export const PoorStory = define("Poor Story");
-export const Poppins = define("Poppins");
-export const PortLligatSans = define("Port Lligat Sans");
-export const PortLligatSlab = define("Port Lligat Slab");
-export const PottaOne = define("Potta One");
-export const PragatiNarrow = define("Pragati Narrow");
-export const Praise = define("Praise");
-export const Prata = define("Prata");
-export const Preahvihear = define("Preahvihear");
-export const PressStart_2p = define("Press Start 2P");
-export const Pretendard = define("Pretendard");
-export const Pridi = define("Pridi");
-export const PrincessSofia = define("Princess Sofia");
-export const Prociono = define("Prociono");
-export const Prompt = define("Prompt");
-export const ProstoOne = define("Prosto One");
-export const ProtestGuerrilla = define("Protest Guerrilla");
-export const ProtestRevolution = define("Protest Revolution");
-export const ProtestRiot = define("Protest Riot");
-export const ProtestStrike = define("Protest Strike");
-export const ProzaLibre = define("Proza Libre");
-export const PtMono = define("PT Mono");
-export const PtSans = define("PT Sans");
-export const PtSansCaption = define("PT Sans Caption");
-export const PtSansNarrow = define("PT Sans Narrow");
-export const PtSerif = define("PT Serif");
-export const PtSerifCaption = define("PT Serif Caption");
-export const PublicSans = define("Public Sans");
-export const PuppiesPlay = define("Puppies Play");
-export const Puritan = define("Puritan");
-export const PurplePurse = define("Purple Purse");
-export const Pushster = define("Pushster");
-export const Qahiri = define("Qahiri");
-export const Quando = define("Quando");
-export const Quantico = define("Quantico");
-export const Quattrocento = define("Quattrocento");
-export const QuattrocentoSans = define("Quattrocento Sans");
-export const Questrial = define("Questrial");
-export const Quicksand = define("Quicksand");
-export const Quintessential = define("Quintessential");
-export const Qwigley = define("Qwigley");
-export const QwitcherGrypen = define("Qwitcher Grypen");
-export const RacingSansOne = define("Racing Sans One");
-export const RadioCanada = define("Radio Canada");
-export const RadioCanadaBig = define("Radio Canada Big");
-export const Radley = define("Radley");
-export const Rajdhani = define("Rajdhani");
-export const Rakkas = define("Rakkas");
-export const Raleway = define("Raleway");
-export const RalewayDots = define("Raleway Dots");
-export const Ramabhadra = define("Ramabhadra");
-export const Ramaraja = define("Ramaraja");
-export const Rambla = define("Rambla");
-export const RammettoOne = define("Rammetto One");
-export const RampartOne = define("Rampart One");
-export const Ramsina = define("Ramsina");
-export const Ranchers = define("Ranchers");
-export const Rancho = define("Rancho");
-export const Ranga = define("Ranga");
-export const Rasa = define("Rasa");
-export const Rationale = define("Rationale");
-export const RaviPrakash = define("Ravi Prakash");
-export const ReadexPro = define("Readex Pro");
-export const Recursive = define("Recursive");
-export const Redacted = define("Redacted");
-export const RedactedScript = define("Redacted Script");
-export const Redaction = define("Redaction");
-export const Redaction_10 = define("Redaction 10");
-export const Redaction_100 = define("Redaction 100");
-export const Redaction_20 = define("Redaction 20");
-export const Redaction_35 = define("Redaction 35");
-export const Redaction_50 = define("Redaction 50");
-export const Redaction_70 = define("Redaction 70");
-export const RedditMono = define("Reddit Mono");
-export const RedditSans = define("Reddit Sans");
-export const RedditSansCondensed = define("Reddit Sans Condensed");
-export const RedHatDisplay = define("Red Hat Display");
-export const RedHatMono = define("Red Hat Mono");
-export const RedHatText = define("Red Hat Text");
-export const Redressed = define("Redressed");
-export const RedRose = define("Red Rose");
-export const ReemKufi = define("Reem Kufi");
-export const ReemKufiFun = define("Reem Kufi Fun");
-export const ReemKufiInk = define("Reem Kufi Ink");
-export const ReenieBeanie = define("Reenie Beanie");
-export const ReggaeOne = define("Reggae One");
-export const Rem = define("REM");
-export const RethinkSans = define("Rethink Sans");
-export const Revalia = define("Revalia");
-export const RhodiumLibre = define("Rhodium Libre");
-export const Ribeye = define("Ribeye");
-export const RibeyeMarrow = define("Ribeye Marrow");
-export const Righteous = define("Righteous");
-export const Risque = define("Risque");
-export const RoadRage = define("Road Rage");
-export const Roboto = define("Roboto");
-export const RobotoCondensed = define("Roboto Condensed");
-export const RobotoFlex = define("Roboto Flex");
-export const RobotoMono = define("Roboto Mono");
-export const RobotoSerif = define("Roboto Serif");
-export const RobotoSlab = define("Roboto Slab");
-export const Rochester = define("Rochester");
-export const Rock_3d = define("Rock 3D");
-export const RocknrollOne = define("RocknRoll One");
-export const RockSalt = define("Rock Salt");
-export const Rokkitt = define("Rokkitt");
-export const Romanesco = define("Romanesco");
-export const RopaSans = define("Ropa Sans");
-export const Rosario = define("Rosario");
-export const Rosarivo = define("Rosarivo");
-export const RougeScript = define("Rouge Script");
-export const Rowdies = define("Rowdies");
-export const RozhaOne = define("Rozha One");
-export const Rubik = define("Rubik");
-export const Rubik_80sFade = define("Rubik 80s Fade");
-export const RubikBeastly = define("Rubik Beastly");
-export const RubikBrokenFax = define("Rubik Broken Fax");
-export const RubikBubbles = define("Rubik Bubbles");
-export const RubikBurned = define("Rubik Burned");
-export const RubikDirt = define("Rubik Dirt");
-export const RubikDistressed = define("Rubik Distressed");
-export const RubikDoodleShadow = define("Rubik Doodle Shadow");
-export const RubikDoodleTriangles = define("Rubik Doodle Triangles");
-export const RubikGemstones = define("Rubik Gemstones");
-export const RubikGlitch = define("Rubik Glitch");
-export const RubikGlitchPop = define("Rubik Glitch Pop");
-export const RubikIso = define("Rubik Iso");
-export const RubikLines = define("Rubik Lines");
-export const RubikMaps = define("Rubik Maps");
-export const RubikMarkerHatch = define("Rubik Marker Hatch");
-export const RubikMaze = define("Rubik Maze");
-export const RubikMicrobe = define("Rubik Microbe");
-export const RubikMonoOne = define("Rubik Mono One");
-export const RubikMoonrocks = define("Rubik Moonrocks");
-export const RubikOne = define("Rubik One");
-export const RubikPixels = define("Rubik Pixels");
-export const RubikPuddles = define("Rubik Puddles");
-export const RubikScribble = define("Rubik Scribble");
-export const RubikSprayPaint = define("Rubik Spray Paint");
-export const RubikStorm = define("Rubik Storm");
-export const RubikVinyl = define("Rubik Vinyl");
-export const RubikWetPaint = define("Rubik Wet Paint");
-export const Ruda = define("Ruda");
-export const Rufina = define("Rufina");
-export const RugeBoogie = define("Ruge Boogie");
-export const Ruluko = define("Ruluko");
-export const RumRaisin = define("Rum Raisin");
-export const RuslanDisplay = define("Ruslan Display");
-export const RussoOne = define("Russo One");
-export const Ruthie = define("Ruthie");
-export const Ruwudu = define("Ruwudu");
-export const Rye = define("Rye");
-export const Sacramento = define("Sacramento");
-export const Sahitya = define("Sahitya");
-export const Sail = define("Sail");
-export const Saira = define("Saira");
-export const SairaCondensed = define("Saira Condensed");
-export const SairaExtraCondensed = define("Saira Extra Condensed");
-export const SairaSemiCondensed = define("Saira Semi Condensed");
-export const SairaStencil = define("Saira Stencil");
-export const SairaStencilOne = define("Saira Stencil One");
-export const Salsa = define("Salsa");
-export const Sanchez = define("Sanchez");
-export const Sancreek = define("Sancreek");
-export const SankofaDisplay = define("Sankofa Display");
-export const Sansation = define("Sansation");
-export const Sansita = define("Sansita");
-export const SansitaSwashed = define("Sansita Swashed");
-export const Sarabun = define("Sarabun");
-export const Sarala = define("Sarala");
-export const Sarina = define("Sarina");
-export const Sarpanch = define("Sarpanch");
-export const SassyFrass = define("Sassy Frass");
-export const Satisfy = define("Satisfy");
-export const Savate = define("Savate");
-export const SawarabiGothic = define("Sawarabi Gothic");
-export const SawarabiMincho = define("Sawarabi Mincho");
-export const Scada = define("Scada");
-export const ScheherazadeNew = define("Scheherazade New");
-export const SchibstedGrotesk = define("Schibsted Grotesk");
-export const Schoolbell = define("Schoolbell");
-export const ScienceGothic = define("Science Gothic");
-export const ScopeOne = define("Scope One");
-export const SeaweedScript = define("Seaweed Script");
-export const SecularOne = define("Secular One");
-export const Sedan = define("Sedan");
-export const SedanSc = define("Sedan SC");
-export const SedgwickAve = define("Sedgwick Ave");
-export const SedgwickAveDisplay = define("Sedgwick Ave Display");
-export const Sekuya = define("Sekuya");
-export const Sen = define("Sen");
-export const SendFlowers = define("Send Flowers");
-export const Sevillana = define("Sevillana");
-export const SeymourOne = define("Seymour One");
-export const ShadowsIntoLight = define("Shadows Into Light");
-export const ShadowsIntoLightTwo = define("Shadows Into Light Two");
-export const Shafarik = define("Shafarik");
-export const Shalimar = define("Shalimar");
-export const ShantellSans = define("Shantell Sans");
-export const Shanti = define("Shanti");
-export const Share = define("Share");
-export const ShareTech = define("Share Tech");
-export const ShareTechMono = define("Share Tech Mono");
-export const ShipporiAntique = define("Shippori Antique");
-export const ShipporiAntiqueB1 = define("Shippori Antique B1");
-export const ShipporiMincho = define("Shippori Mincho");
-export const ShipporiMinchoB1 = define("Shippori Mincho B1");
-export const Shizuru = define("Shizuru");
-export const Shojumaru = define("Shojumaru");
-export const ShortStack = define("Short Stack");
-export const Shrikhand = define("Shrikhand");
-export const Sigmar = define("Sigmar");
-export const SigmarOne = define("Sigmar One");
-export const Signika = define("Signika");
-export const SignikaNegative = define("Signika Negative");
-export const Silkscreen = define("Silkscreen");
-export const Simonetta = define("Simonetta");
-export const Sintony = define("Sintony");
-export const SirinStencil = define("Sirin Stencil");
-export const Sirivennela = define("Sirivennela");
-export const SixCaps = define("Six Caps");
-export const Sixtyfour = define("Sixtyfour");
-export const SixtyfourConvergence = define("Sixtyfour Convergence");
-export const Skranji = define("Skranji");
-export const Slabo_13px = define("Slabo 13px");
-export const Slabo_27px = define("Slabo 27px");
-export const Slackey = define("Slackey");
-export const SlacksideOne = define("Slackside One");
-export const Smokum = define("Smokum");
-export const Smooch = define("Smooch");
-export const SmoochSans = define("Smooch Sans");
-export const Smythe = define("Smythe");
-export const Sniglet = define("Sniglet");
-export const Snippet = define("Snippet");
-export const SnowburstOne = define("Snowburst One");
-export const SnPro = define("SN Pro");
-export const SofadiOne = define("Sofadi One");
-export const Sofia = define("Sofia");
-export const SofiaSans = define("Sofia Sans");
-export const SofiaSansCondensed = define("Sofia Sans Condensed");
-export const SofiaSansExtraCondensed = define("Sofia Sans Extra Condensed");
-export const SofiaSansSemiCondensed = define("Sofia Sans Semi Condensed");
-export const Solitreo = define("Solitreo");
-export const Solway = define("Solway");
-export const SometypeMono = define("Sometype Mono");
-export const Sono = define("Sono");
-export const SonsieOne = define("Sonsie One");
-export const Sora = define("Sora");
-export const SortsMillGoudy = define("Sorts Mill Goudy");
-export const SourceCodePro = define("Source Code Pro");
-export const SourceSans_3 = define("Source Sans 3");
-export const SourceSansPro = define("Source Sans Pro");
-export const SourceSerif_4 = define("Source Serif 4");
-export const SourceSerifPro = define("Source Serif Pro");
-export const SourGummy = define("Sour Gummy");
-export const SpaceGrotesk = define("Space Grotesk");
-export const SpaceMono = define("Space Mono");
-export const SpecialElite = define("Special Elite");
-export const SpecialGothic = define("Special Gothic");
-export const SpecialGothicCondensedOne = define("Special Gothic Condensed One");
-export const SpecialGothicExpandedOne = define("Special Gothic Expanded One");
-export const Spectral = define("Spectral");
-export const SpectralSc = define("Spectral SC");
-export const SpicyRice = define("Spicy Rice");
-export const Spinnaker = define("Spinnaker");
-export const Spirax = define("Spirax");
-export const Splash = define("Splash");
-export const SplineSans = define("Spline Sans");
-export const SplineSansMono = define("Spline Sans Mono");
-export const SquadaOne = define("Squada One");
-export const SquarePeg = define("Square Peg");
-export const SreeKrushnadevaraya = define("Sree Krushnadevaraya");
-export const Sriracha = define("Sriracha");
-export const Srisakdi = define("Srisakdi");
-export const Staatliches = define("Staatliches");
-export const StackSansHeadline = define("Stack Sans Headline");
-export const StackSansNotch = define("Stack Sans Notch");
-export const StackSansText = define("Stack Sans Text");
-export const Stalemate = define("Stalemate");
-export const StalinistOne = define("Stalinist One");
-export const StardosStencil = define("Stardos Stencil");
-export const Stick = define("Stick");
-export const StickNoBills = define("Stick No Bills");
-export const StintUltraCondensed = define("Stint Ultra Condensed");
-export const StintUltraExpanded = define("Stint Ultra Expanded");
-export const StixTwoMath = define("STIX Two Math");
-export const StixTwoText = define("STIX Two Text");
-export const Stoke = define("Stoke");
-export const StoryScript = define("Story Script");
-export const Strait = define("Strait");
-export const StrichpunktSans = define("Strichpunkt Sans");
-export const StyleScript = define("Style Script");
-export const SueEllenFrancisco = define("Sue Ellen Francisco");
-export const SuezOne = define("Suez One");
-export const SulphurPoint = define("Sulphur Point");
-export const Sumana = define("Sumana");
-export const Sunshiney = define("Sunshiney");
-export const SupermercadoOne = define("Supermercado One");
-export const Sura = define("Sura");
-export const Suranna = define("Suranna");
-export const Suravaram = define("Suravaram");
-export const Suse = define("SUSE");
-export const SuseMono = define("SUSE Mono");
-export const Suwannaphum = define("Suwannaphum");
-export const SwankyAndMooMoo = define("Swanky and Moo Moo");
-export const Syncopate = define("Syncopate");
-export const Syne = define("Syne");
-export const SyneItalic = define("Syne Italic");
-export const SyneMono = define("Syne Mono");
-export const SyneTactile = define("Syne Tactile");
-export const TacOne = define("Tac One");
-export const Tagesschrift = define("Tagesschrift");
-export const TaiHeritagePro = define("Tai Heritage Pro");
-export const Tajawal = define("Tajawal");
-export const Tangerine = define("Tangerine");
-export const Tapestry = define("Tapestry");
-export const Taprom = define("Taprom");
-export const TasaExplorer = define("TASA Explorer");
-export const TasaOrbiter = define("TASA Orbiter");
-export const Tauri = define("Tauri");
-export const Taviraj = define("Taviraj");
-export const Teachers = define("Teachers");
-export const Teko = define("Teko");
-export const Tektur = define("Tektur");
-export const Telex = define("Telex");
-export const TenaliRamakrishna = define("Tenali Ramakrishna");
-export const TenorSans = define("Tenor Sans");
-export const TextMeOne = define("Text Me One");
-export const Texturina = define("Texturina");
-export const Thasadith = define("Thasadith");
-export const TheGirlNextDoor = define("The Girl Next Door");
-export const TheNautigal = define("The Nautigal");
-export const Tienne = define("Tienne");
-export const TiktokSans = define("TikTok Sans");
-export const Tillana = define("Tillana");
-export const TiltNeon = define("Tilt Neon");
-export const TiltPrism = define("Tilt Prism");
-export const TiltWarp = define("Tilt Warp");
-export const Timmana = define("Timmana");
-export const Tinos = define("Tinos");
-export const Tiny5 = define("Tiny5");
-export const TiroBangla = define("Tiro Bangla");
-export const TiroDevanagariHindi = define("Tiro Devanagari Hindi");
-export const TiroDevanagariMarathi = define("Tiro Devanagari Marathi");
-export const TiroDevanagariSanskrit = define("Tiro Devanagari Sanskrit");
-export const TiroGurmukhi = define("Tiro Gurmukhi");
-export const TiroKannada = define("Tiro Kannada");
-export const TiroTamil = define("Tiro Tamil");
-export const TiroTelugu = define("Tiro Telugu");
-export const Tirra = define("Tirra");
-export const TitanOne = define("Titan One");
-export const TitilliumWeb = define("Titillium Web");
-export const Tomorrow = define("Tomorrow");
-export const Tourney = define("Tourney");
-export const TradeWinds = define("Trade Winds");
-export const TrainOne = define("Train One");
-export const Triodion = define("Triodion");
-export const Trirong = define("Trirong");
-export const Trispace = define("Trispace");
-export const Trocchi = define("Trocchi");
-export const Trochut = define("Trochut");
-export const Truculenta = define("Truculenta");
-export const Trykker = define("Trykker");
-export const TsukimiRounded = define("Tsukimi Rounded");
-export const Tuffy = define("Tuffy");
-export const TulpenOne = define("Tulpen One");
-export const TurretRoad = define("Turret Road");
-export const TwinkleStar = define("Twinkle Star");
-export const Ubuntu = define("Ubuntu");
-export const UbuntuCondensed = define("Ubuntu Condensed");
-export const UbuntuMono = define("Ubuntu Mono");
-export const UbuntuSans = define("Ubuntu Sans");
-export const UbuntuSansMono = define("Ubuntu Sans Mono");
-export const Uchen = define("Uchen");
-export const Ultra = define("Ultra");
-export const Unbounded = define("Unbounded");
-export const UncialAntiqua = define("Uncial Antiqua");
-export const UncutSans = define("Uncut Sans");
-export const Underdog = define("Underdog");
-export const UnicaOne = define("Unica One");
-export const Unifont = define("Unifont");
-export const Unifontex = define("UnifontEX");
-export const Unifrakturcook = define("UnifrakturCook");
-export const Unifrakturmaguntia = define("UnifrakturMaguntia");
-export const Unkempt = define("Unkempt");
-export const Unlock = define("Unlock");
-export const Unna = define("Unna");
-export const Uoqmunthenkhung = define("UoqMunThenKhung");
-export const Updock = define("Updock");
-export const Urbanist = define("Urbanist");
-export const VampiroOne = define("Vampiro One");
-export const Varela = define("Varela");
-export const VarelaRound = define("Varela Round");
-export const Varta = define("Varta");
-export const VastShadow = define("Vast Shadow");
-export const Vazirmatn = define("Vazirmatn");
-export const VendSans = define("Vend Sans");
-export const VesperLibre = define("Vesper Libre");
-export const ViaodaLibre = define("Viaoda Libre");
-export const Vibes = define("Vibes");
-export const Vibur = define("Vibur");
-export const VictorMono = define("Victor Mono");
-export const Vidaloka = define("Vidaloka");
-export const Viga = define("Viga");
-export const VinaSans = define("Vina Sans");
-export const Voces = define("Voces");
-export const Volkhov = define("Volkhov");
-export const Vollkorn = define("Vollkorn");
-export const VollkornSc = define("Vollkorn SC");
-export const Voltaire = define("Voltaire");
-export const Vt323 = define("VT323");
-export const VujahdayScript = define("Vujahday Script");
-export const WaitingForTheSunrise = define("Waiting for the Sunrise");
-export const Wallpoet = define("Wallpoet");
-export const WalterTurncoat = define("Walter Turncoat");
-export const Warnes = define("Warnes");
-export const WaterBrush = define("Water Brush");
-export const Waterfall = define("Waterfall");
-export const Wavefont = define("Wavefont");
-export const WdxlLubrifontJpN = define("WDXL Lubrifont JP N");
-export const WdxlLubrifontSc = define("WDXL Lubrifont SC");
-export const WdxlLubrifontTc = define("WDXL Lubrifont TC");
-export const Wellfleet = define("Wellfleet");
-export const WendyOne = define("Wendy One");
-export const Whisper = define("Whisper");
-export const Win95fa = define("WIN95FA");
-export const Windsong = define("WindSong");
-export const WinkyRough = define("Winky Rough");
-export const WinkySans = define("Winky Sans");
-export const WireOne = define("Wire One");
-export const Wittgenstein = define("Wittgenstein");
-export const WixMadeforDisplay = define("Wix Madefor Display");
-export const WixMadeforText = define("Wix Madefor Text");
-export const Workbench = define("Workbench");
-export const WorkSans = define("Work Sans");
-export const XanhMono = define("Xanh Mono");
-export const Yakuhanjp = define("YakuHanJP");
-export const Yakuhanjps = define("YakuHanJPs");
-export const Yakuhanmp = define("YakuHanMP");
-export const Yakuhanmps = define("YakuHanMPs");
-export const Yakuhanrp = define("YakuHanRP");
-export const Yakuhanrps = define("YakuHanRPs");
-export const Yaldevi = define("Yaldevi");
-export const YanoneKaffeesatz = define("Yanone Kaffeesatz");
-export const Yantramanav = define("Yantramanav");
-export const Yarndings_12 = define("Yarndings 12");
-export const Yarndings_12Charted = define("Yarndings 12 Charted");
-export const Yarndings_20 = define("Yarndings 20");
-export const Yarndings_20Charted = define("Yarndings 20 Charted");
-export const YatraOne = define("Yatra One");
-export const Yellowtail = define("Yellowtail");
-export const YeonSung = define("Yeon Sung");
-export const YesevaOne = define("Yeseva One");
-export const Yesteryear = define("Yesteryear");
-export const Yomogi = define("Yomogi");
-export const YoungSerif = define("Young Serif");
-export const Yrsa = define("Yrsa");
-export const Ysabeau = define("Ysabeau");
-export const YsabeauInfant = define("Ysabeau Infant");
-export const YsabeauOffice = define("Ysabeau Office");
-export const YsabeauSc = define("Ysabeau SC");
-export const YujiBoku = define("Yuji Boku");
-export const YujiHentaiganaAkari = define("Yuji Hentaigana Akari");
-export const YujiHentaiganaAkebono = define("Yuji Hentaigana Akebono");
-export const YujiMai = define("Yuji Mai");
-export const YujiSyuku = define("Yuji Syuku");
-export const YuseiMagic = define("Yusei Magic");
-export const Zain = define("Zain");
-export const ZalandoSans = define("Zalando Sans");
-export const ZalandoSansExpanded = define("Zalando Sans Expanded");
-export const ZalandoSansSemiexpanded = define("Zalando Sans SemiExpanded");
-export const ZcoolKuaile = define("ZCOOL KuaiLe");
-export const ZcoolQingkeHuangyou = define("ZCOOL QingKe HuangYou");
-export const ZcoolXiaowei = define("ZCOOL XiaoWei");
-export const ZenAntique = define("Zen Antique");
-export const ZenAntiqueSoft = define("Zen Antique Soft");
-export const ZenDots = define("Zen Dots");
-export const ZenKakuGothicAntique = define("Zen Kaku Gothic Antique");
-export const ZenKakuGothicNew = define("Zen Kaku Gothic New");
-export const ZenKurenaido = define("Zen Kurenaido");
-export const ZenLoop = define("Zen Loop");
-export const ZenMaruGothic = define("Zen Maru Gothic");
-export const ZenOldMincho = define("Zen Old Mincho");
-export const ZenTokyoZoo = define("Zen Tokyo Zoo");
-export const Zeyada = define("Zeyada");
-export const ZhiMangXing = define("Zhi Mang Xing");
-export const ZillaSlab = define("Zilla Slab");
-export const ZillaSlabHighlight = define("Zilla Slab Highlight");
+// Generated by scripts/update-google.mjs. Run `bun run update-google` for new families.
+export const _42dotSans = /* @__PURE__ */ define("42dot Sans");
+export const _42dot_Sans = /* @__PURE__ */ define("42dot Sans");
+export const ABeeZee = /* @__PURE__ */ define("ABeeZee");
+export const Abeezee = /* @__PURE__ */ define("ABeeZee");
+export const Abel = /* @__PURE__ */ define("Abel");
+export const AbhayaLibre = /* @__PURE__ */ define("Abhaya Libre");
+export const Abhaya_Libre = /* @__PURE__ */ define("Abhaya Libre");
+export const Aboreto = /* @__PURE__ */ define("Aboreto");
+export const AbrilFatface = /* @__PURE__ */ define("Abril Fatface");
+export const Abril_Fatface = /* @__PURE__ */ define("Abril Fatface");
+export const AbyssinicaSIL = /* @__PURE__ */ define("Abyssinica SIL");
+export const AbyssinicaSil = /* @__PURE__ */ define("Abyssinica SIL");
+export const Abyssinica_SIL = /* @__PURE__ */ define("Abyssinica SIL");
+export const Aclonica = /* @__PURE__ */ define("Aclonica");
+export const Acme = /* @__PURE__ */ define("Acme");
+export const Actor = /* @__PURE__ */ define("Actor");
+export const Adamina = /* @__PURE__ */ define("Adamina");
+export const ADLaMDisplay = /* @__PURE__ */ define("ADLaM Display");
+export const ADLaM_Display = /* @__PURE__ */ define("ADLaM Display");
+export const AdlamDisplay = /* @__PURE__ */ define("ADLaM Display");
+export const AdventPro = /* @__PURE__ */ define("Advent Pro");
+export const Advent_Pro = /* @__PURE__ */ define("Advent Pro");
+export const Afacad = /* @__PURE__ */ define("Afacad");
+export const AfacadFlux = /* @__PURE__ */ define("Afacad Flux");
+export const Afacad_Flux = /* @__PURE__ */ define("Afacad Flux");
+export const Agbalumo = /* @__PURE__ */ define("Agbalumo");
+export const Agdasima = /* @__PURE__ */ define("Agdasima");
+export const AgravePro = /* @__PURE__ */ define("Agrave Pro");
+export const Agrave_Pro = /* @__PURE__ */ define("Agrave Pro");
+export const AguDisplay = /* @__PURE__ */ define("Agu Display");
+export const Agu_Display = /* @__PURE__ */ define("Agu Display");
+export const AguafinaScript = /* @__PURE__ */ define("Aguafina Script");
+export const Aguafina_Script = /* @__PURE__ */ define("Aguafina Script");
+export const Akatab = /* @__PURE__ */ define("Akatab");
+export const AkayaKanadaka = /* @__PURE__ */ define("Akaya Kanadaka");
+export const Akaya_Kanadaka = /* @__PURE__ */ define("Akaya Kanadaka");
+export const AkayaTelivigala = /* @__PURE__ */ define("Akaya Telivigala");
+export const Akaya_Telivigala = /* @__PURE__ */ define("Akaya Telivigala");
+export const Akronim = /* @__PURE__ */ define("Akronim");
+export const Akshar = /* @__PURE__ */ define("Akshar");
+export const Akt = /* @__PURE__ */ define("Akt");
+export const Aladin = /* @__PURE__ */ define("Aladin");
+export const AlanSans = /* @__PURE__ */ define("Alan Sans");
+export const Alan_Sans = /* @__PURE__ */ define("Alan Sans");
+export const Alata = /* @__PURE__ */ define("Alata");
+export const Alatsi = /* @__PURE__ */ define("Alatsi");
+export const AlbertSans = /* @__PURE__ */ define("Albert Sans");
+export const Albert_Sans = /* @__PURE__ */ define("Albert Sans");
+export const Aldrich = /* @__PURE__ */ define("Aldrich");
+export const Alef = /* @__PURE__ */ define("Alef");
+export const Alegreya = /* @__PURE__ */ define("Alegreya");
+export const AlegreyaSans = /* @__PURE__ */ define("Alegreya Sans");
+export const Alegreya_Sans = /* @__PURE__ */ define("Alegreya Sans");
+export const AlegreyaSansSC = /* @__PURE__ */ define("Alegreya Sans SC");
+export const AlegreyaSansSc = /* @__PURE__ */ define("Alegreya Sans SC");
+export const Alegreya_Sans_SC = /* @__PURE__ */ define("Alegreya Sans SC");
+export const AlegreyaSC = /* @__PURE__ */ define("Alegreya SC");
+export const AlegreyaSc = /* @__PURE__ */ define("Alegreya SC");
+export const Alegreya_SC = /* @__PURE__ */ define("Alegreya SC");
+export const Aleo = /* @__PURE__ */ define("Aleo");
+export const AlexBrush = /* @__PURE__ */ define("Alex Brush");
+export const Alex_Brush = /* @__PURE__ */ define("Alex Brush");
+export const Alexandria = /* @__PURE__ */ define("Alexandria");
+export const AlfaSlabOne = /* @__PURE__ */ define("Alfa Slab One");
+export const Alfa_Slab_One = /* @__PURE__ */ define("Alfa Slab One");
+export const Alice = /* @__PURE__ */ define("Alice");
+export const AlienBlock = /* @__PURE__ */ define("Alien Block");
+export const Alien_Block = /* @__PURE__ */ define("Alien Block");
+export const Alike = /* @__PURE__ */ define("Alike");
+export const AlikeAngular = /* @__PURE__ */ define("Alike Angular");
+export const Alike_Angular = /* @__PURE__ */ define("Alike Angular");
+export const Alkalami = /* @__PURE__ */ define("Alkalami");
+export const Alkatra = /* @__PURE__ */ define("Alkatra");
+export const Allan = /* @__PURE__ */ define("Allan");
+export const Allerta = /* @__PURE__ */ define("Allerta");
+export const AllertaStencil = /* @__PURE__ */ define("Allerta Stencil");
+export const Allerta_Stencil = /* @__PURE__ */ define("Allerta Stencil");
+export const Allison = /* @__PURE__ */ define("Allison");
+export const Allkin = /* @__PURE__ */ define("Allkin");
+export const Allura = /* @__PURE__ */ define("Allura");
+export const Almarai = /* @__PURE__ */ define("Almarai");
+export const Almendra = /* @__PURE__ */ define("Almendra");
+export const AlmendraDisplay = /* @__PURE__ */ define("Almendra Display");
+export const Almendra_Display = /* @__PURE__ */ define("Almendra Display");
+export const AlmendraSC = /* @__PURE__ */ define("Almendra SC");
+export const AlmendraSc = /* @__PURE__ */ define("Almendra SC");
+export const Almendra_SC = /* @__PURE__ */ define("Almendra SC");
+export const AlumniSans = /* @__PURE__ */ define("Alumni Sans");
+export const Alumni_Sans = /* @__PURE__ */ define("Alumni Sans");
+export const AlumniSansCollegiateOne = /* @__PURE__ */ define("Alumni Sans Collegiate One");
+export const Alumni_Sans_Collegiate_One = /* @__PURE__ */ define("Alumni Sans Collegiate One");
+export const AlumniSansInlineOne = /* @__PURE__ */ define("Alumni Sans Inline One");
+export const Alumni_Sans_Inline_One = /* @__PURE__ */ define("Alumni Sans Inline One");
+export const AlumniSansPinstripe = /* @__PURE__ */ define("Alumni Sans Pinstripe");
+export const Alumni_Sans_Pinstripe = /* @__PURE__ */ define("Alumni Sans Pinstripe");
+export const AlumniSansSC = /* @__PURE__ */ define("Alumni Sans SC");
+export const AlumniSansSc = /* @__PURE__ */ define("Alumni Sans SC");
+export const Alumni_Sans_SC = /* @__PURE__ */ define("Alumni Sans SC");
+export const Alyamama = /* @__PURE__ */ define("Alyamama");
+export const Amarante = /* @__PURE__ */ define("Amarante");
+export const Amaranth = /* @__PURE__ */ define("Amaranth");
+export const Amarna = /* @__PURE__ */ define("Amarna");
+export const AmaticSC = /* @__PURE__ */ define("Amatic SC");
+export const AmaticSc = /* @__PURE__ */ define("Amatic SC");
+export const Amatic_SC = /* @__PURE__ */ define("Amatic SC");
+export const Amethysta = /* @__PURE__ */ define("Amethysta");
+export const Amiko = /* @__PURE__ */ define("Amiko");
+export const Amiri = /* @__PURE__ */ define("Amiri");
+export const AmiriQuran = /* @__PURE__ */ define("Amiri Quran");
+export const Amiri_Quran = /* @__PURE__ */ define("Amiri Quran");
+export const Amita = /* @__PURE__ */ define("Amita");
+export const Anaheim = /* @__PURE__ */ define("Anaheim");
+export const AncizarSans = /* @__PURE__ */ define("Ancizar Sans");
+export const Ancizar_Sans = /* @__PURE__ */ define("Ancizar Sans");
+export const AncizarSerif = /* @__PURE__ */ define("Ancizar Serif");
+export const Ancizar_Serif = /* @__PURE__ */ define("Ancizar Serif");
+export const AndadaPro = /* @__PURE__ */ define("Andada Pro");
+export const Andada_Pro = /* @__PURE__ */ define("Andada Pro");
+export const Andika = /* @__PURE__ */ define("Andika");
+export const AnekBangla = /* @__PURE__ */ define("Anek Bangla");
+export const Anek_Bangla = /* @__PURE__ */ define("Anek Bangla");
+export const AnekDevanagari = /* @__PURE__ */ define("Anek Devanagari");
+export const Anek_Devanagari = /* @__PURE__ */ define("Anek Devanagari");
+export const AnekGujarati = /* @__PURE__ */ define("Anek Gujarati");
+export const Anek_Gujarati = /* @__PURE__ */ define("Anek Gujarati");
+export const AnekGurmukhi = /* @__PURE__ */ define("Anek Gurmukhi");
+export const Anek_Gurmukhi = /* @__PURE__ */ define("Anek Gurmukhi");
+export const AnekKannada = /* @__PURE__ */ define("Anek Kannada");
+export const Anek_Kannada = /* @__PURE__ */ define("Anek Kannada");
+export const AnekLatin = /* @__PURE__ */ define("Anek Latin");
+export const Anek_Latin = /* @__PURE__ */ define("Anek Latin");
+export const AnekMalayalam = /* @__PURE__ */ define("Anek Malayalam");
+export const Anek_Malayalam = /* @__PURE__ */ define("Anek Malayalam");
+export const AnekOdia = /* @__PURE__ */ define("Anek Odia");
+export const Anek_Odia = /* @__PURE__ */ define("Anek Odia");
+export const AnekTamil = /* @__PURE__ */ define("Anek Tamil");
+export const Anek_Tamil = /* @__PURE__ */ define("Anek Tamil");
+export const AnekTelugu = /* @__PURE__ */ define("Anek Telugu");
+export const Anek_Telugu = /* @__PURE__ */ define("Anek Telugu");
+export const Angkor = /* @__PURE__ */ define("Angkor");
+export const AnnapurnaSIL = /* @__PURE__ */ define("Annapurna SIL");
+export const AnnapurnaSil = /* @__PURE__ */ define("Annapurna SIL");
+export const Annapurna_SIL = /* @__PURE__ */ define("Annapurna SIL");
+export const AnnieUseYourTelescope = /* @__PURE__ */ define("Annie Use Your Telescope");
+export const Annie_Use_Your_Telescope = /* @__PURE__ */ define("Annie Use Your Telescope");
+export const AnonymousPro = /* @__PURE__ */ define("Anonymous Pro");
+export const Anonymous_Pro = /* @__PURE__ */ define("Anonymous Pro");
+export const Anta = /* @__PURE__ */ define("Anta");
+export const Antic = /* @__PURE__ */ define("Antic");
+export const AnticDidone = /* @__PURE__ */ define("Antic Didone");
+export const Antic_Didone = /* @__PURE__ */ define("Antic Didone");
+export const AnticSlab = /* @__PURE__ */ define("Antic Slab");
+export const Antic_Slab = /* @__PURE__ */ define("Antic Slab");
+export const Anton = /* @__PURE__ */ define("Anton");
+export const AntonSC = /* @__PURE__ */ define("Anton SC");
+export const AntonSc = /* @__PURE__ */ define("Anton SC");
+export const Anton_SC = /* @__PURE__ */ define("Anton SC");
+export const Antonio = /* @__PURE__ */ define("Antonio");
+export const Anuphan = /* @__PURE__ */ define("Anuphan");
+export const Anybody = /* @__PURE__ */ define("Anybody");
+export const AoboshiOne = /* @__PURE__ */ define("Aoboshi One");
+export const Aoboshi_One = /* @__PURE__ */ define("Aoboshi One");
+export const AROneSans = /* @__PURE__ */ define("AR One Sans");
+export const AR_One_Sans = /* @__PURE__ */ define("AR One Sans");
+export const ArOneSans = /* @__PURE__ */ define("AR One Sans");
+export const Arapey = /* @__PURE__ */ define("Arapey");
+export const Arbutus = /* @__PURE__ */ define("Arbutus");
+export const ArbutusSlab = /* @__PURE__ */ define("Arbutus Slab");
+export const Arbutus_Slab = /* @__PURE__ */ define("Arbutus Slab");
+export const ArchitectsDaughter = /* @__PURE__ */ define("Architects Daughter");
+export const Architects_Daughter = /* @__PURE__ */ define("Architects Daughter");
+export const Archivo = /* @__PURE__ */ define("Archivo");
+export const ArchivoBlack = /* @__PURE__ */ define("Archivo Black");
+export const Archivo_Black = /* @__PURE__ */ define("Archivo Black");
+export const ArchivoNarrow = /* @__PURE__ */ define("Archivo Narrow");
+export const Archivo_Narrow = /* @__PURE__ */ define("Archivo Narrow");
+export const AreYouSerious = /* @__PURE__ */ define("Are You Serious");
+export const Are_You_Serious = /* @__PURE__ */ define("Are You Serious");
+export const ArefRuqaa = /* @__PURE__ */ define("Aref Ruqaa");
+export const Aref_Ruqaa = /* @__PURE__ */ define("Aref Ruqaa");
+export const ArefRuqaaInk = /* @__PURE__ */ define("Aref Ruqaa Ink");
+export const Aref_Ruqaa_Ink = /* @__PURE__ */ define("Aref Ruqaa Ink");
+export const Arima = /* @__PURE__ */ define("Arima");
+export const ArimaMadurai = /* @__PURE__ */ define("Arima Madurai");
+export const Arima_Madurai = /* @__PURE__ */ define("Arima Madurai");
+export const Arimo = /* @__PURE__ */ define("Arimo");
+export const Arizonia = /* @__PURE__ */ define("Arizonia");
+export const Armata = /* @__PURE__ */ define("Armata");
+export const Arsenal = /* @__PURE__ */ define("Arsenal");
+export const ArsenalSC = /* @__PURE__ */ define("Arsenal SC");
+export const ArsenalSc = /* @__PURE__ */ define("Arsenal SC");
+export const Arsenal_SC = /* @__PURE__ */ define("Arsenal SC");
+export const Artifika = /* @__PURE__ */ define("Artifika");
+export const Arvo = /* @__PURE__ */ define("Arvo");
+export const Arya = /* @__PURE__ */ define("Arya");
+export const Asap = /* @__PURE__ */ define("Asap");
+export const AsapCondensed = /* @__PURE__ */ define("Asap Condensed");
+export const Asap_Condensed = /* @__PURE__ */ define("Asap Condensed");
+export const AsapSharp = /* @__PURE__ */ define("Asap Sharp");
+export const Asap_Sharp = /* @__PURE__ */ define("Asap Sharp");
+export const Asar = /* @__PURE__ */ define("Asar");
+export const Asimovian = /* @__PURE__ */ define("Asimovian");
+export const Asset = /* @__PURE__ */ define("Asset");
+export const Assistant = /* @__PURE__ */ define("Assistant");
+export const AstaSans = /* @__PURE__ */ define("Asta Sans");
+export const Asta_Sans = /* @__PURE__ */ define("Asta Sans");
+export const Astloch = /* @__PURE__ */ define("Astloch");
+export const Asul = /* @__PURE__ */ define("Asul");
+export const Athiti = /* @__PURE__ */ define("Athiti");
+export const AtkinsonHyperlegible = /* @__PURE__ */ define("Atkinson Hyperlegible");
+export const Atkinson_Hyperlegible = /* @__PURE__ */ define("Atkinson Hyperlegible");
+export const AtkinsonHyperlegibleMono = /* @__PURE__ */ define("Atkinson Hyperlegible Mono");
+export const Atkinson_Hyperlegible_Mono = /* @__PURE__ */ define("Atkinson Hyperlegible Mono");
+export const AtkinsonHyperlegibleNext = /* @__PURE__ */ define("Atkinson Hyperlegible Next");
+export const Atkinson_Hyperlegible_Next = /* @__PURE__ */ define("Atkinson Hyperlegible Next");
+export const Atma = /* @__PURE__ */ define("Atma");
+export const AtomicAge = /* @__PURE__ */ define("Atomic Age");
+export const Atomic_Age = /* @__PURE__ */ define("Atomic Age");
+export const Aubrey = /* @__PURE__ */ define("Aubrey");
+export const Audiowide = /* @__PURE__ */ define("Audiowide");
+export const AutourOne = /* @__PURE__ */ define("Autour One");
+export const Autour_One = /* @__PURE__ */ define("Autour One");
+export const Average = /* @__PURE__ */ define("Average");
+export const AverageSans = /* @__PURE__ */ define("Average Sans");
+export const Average_Sans = /* @__PURE__ */ define("Average Sans");
+export const AveriaGruesaLibre = /* @__PURE__ */ define("Averia Gruesa Libre");
+export const Averia_Gruesa_Libre = /* @__PURE__ */ define("Averia Gruesa Libre");
+export const AveriaLibre = /* @__PURE__ */ define("Averia Libre");
+export const Averia_Libre = /* @__PURE__ */ define("Averia Libre");
+export const AveriaSansLibre = /* @__PURE__ */ define("Averia Sans Libre");
+export const Averia_Sans_Libre = /* @__PURE__ */ define("Averia Sans Libre");
+export const AveriaSerifLibre = /* @__PURE__ */ define("Averia Serif Libre");
+export const Averia_Serif_Libre = /* @__PURE__ */ define("Averia Serif Libre");
+export const AzeretMono = /* @__PURE__ */ define("Azeret Mono");
+export const Azeret_Mono = /* @__PURE__ */ define("Azeret Mono");
+export const B612 = /* @__PURE__ */ define("B612");
+export const B612Mono = /* @__PURE__ */ define("B612 Mono");
+export const B612_Mono = /* @__PURE__ */ define("B612 Mono");
+export const Babylonica = /* @__PURE__ */ define("Babylonica");
+export const BacasimeAntique = /* @__PURE__ */ define("Bacasime Antique");
+export const Bacasime_Antique = /* @__PURE__ */ define("Bacasime Antique");
+export const BadScript = /* @__PURE__ */ define("Bad Script");
+export const Bad_Script = /* @__PURE__ */ define("Bad Script");
+export const BadeenDisplay = /* @__PURE__ */ define("Badeen Display");
+export const Badeen_Display = /* @__PURE__ */ define("Badeen Display");
+export const BagelFatOne = /* @__PURE__ */ define("Bagel Fat One");
+export const Bagel_Fat_One = /* @__PURE__ */ define("Bagel Fat One");
+export const Bahiana = /* @__PURE__ */ define("Bahiana");
+export const Bahianita = /* @__PURE__ */ define("Bahianita");
+export const BaiJamjuree = /* @__PURE__ */ define("Bai Jamjuree");
+export const Bai_Jamjuree = /* @__PURE__ */ define("Bai Jamjuree");
+export const BakbakOne = /* @__PURE__ */ define("Bakbak One");
+export const Bakbak_One = /* @__PURE__ */ define("Bakbak One");
+export const Ballet = /* @__PURE__ */ define("Ballet");
+export const Baloo2 = /* @__PURE__ */ define("Baloo 2");
+export const Baloo_2 = /* @__PURE__ */ define("Baloo 2");
+export const BalooBhai2 = /* @__PURE__ */ define("Baloo Bhai 2");
+export const BalooBhai_2 = /* @__PURE__ */ define("Baloo Bhai 2");
+export const Baloo_Bhai_2 = /* @__PURE__ */ define("Baloo Bhai 2");
+export const BalooBhaijaan2 = /* @__PURE__ */ define("Baloo Bhaijaan 2");
+export const BalooBhaijaan_2 = /* @__PURE__ */ define("Baloo Bhaijaan 2");
+export const Baloo_Bhaijaan_2 = /* @__PURE__ */ define("Baloo Bhaijaan 2");
+export const BalooBhaina2 = /* @__PURE__ */ define("Baloo Bhaina 2");
+export const BalooBhaina_2 = /* @__PURE__ */ define("Baloo Bhaina 2");
+export const Baloo_Bhaina_2 = /* @__PURE__ */ define("Baloo Bhaina 2");
+export const BalooChettan2 = /* @__PURE__ */ define("Baloo Chettan 2");
+export const BalooChettan_2 = /* @__PURE__ */ define("Baloo Chettan 2");
+export const Baloo_Chettan_2 = /* @__PURE__ */ define("Baloo Chettan 2");
+export const BalooDa2 = /* @__PURE__ */ define("Baloo Da 2");
+export const BalooDa_2 = /* @__PURE__ */ define("Baloo Da 2");
+export const Baloo_Da_2 = /* @__PURE__ */ define("Baloo Da 2");
+export const BalooPaaji2 = /* @__PURE__ */ define("Baloo Paaji 2");
+export const BalooPaaji_2 = /* @__PURE__ */ define("Baloo Paaji 2");
+export const Baloo_Paaji_2 = /* @__PURE__ */ define("Baloo Paaji 2");
+export const BalooTamma2 = /* @__PURE__ */ define("Baloo Tamma 2");
+export const BalooTamma_2 = /* @__PURE__ */ define("Baloo Tamma 2");
+export const Baloo_Tamma_2 = /* @__PURE__ */ define("Baloo Tamma 2");
+export const BalooTammudu2 = /* @__PURE__ */ define("Baloo Tammudu 2");
+export const BalooTammudu_2 = /* @__PURE__ */ define("Baloo Tammudu 2");
+export const Baloo_Tammudu_2 = /* @__PURE__ */ define("Baloo Tammudu 2");
+export const BalooThambi2 = /* @__PURE__ */ define("Baloo Thambi 2");
+export const BalooThambi_2 = /* @__PURE__ */ define("Baloo Thambi 2");
+export const Baloo_Thambi_2 = /* @__PURE__ */ define("Baloo Thambi 2");
+export const BalsamiqSans = /* @__PURE__ */ define("Balsamiq Sans");
+export const Balsamiq_Sans = /* @__PURE__ */ define("Balsamiq Sans");
+export const Balthazar = /* @__PURE__ */ define("Balthazar");
+export const Bangers = /* @__PURE__ */ define("Bangers");
+export const Barlow = /* @__PURE__ */ define("Barlow");
+export const BarlowCondensed = /* @__PURE__ */ define("Barlow Condensed");
+export const Barlow_Condensed = /* @__PURE__ */ define("Barlow Condensed");
+export const BarlowSemiCondensed = /* @__PURE__ */ define("Barlow Semi Condensed");
+export const Barlow_Semi_Condensed = /* @__PURE__ */ define("Barlow Semi Condensed");
+export const Barriecito = /* @__PURE__ */ define("Barriecito");
+export const Barrio = /* @__PURE__ */ define("Barrio");
+export const Basic = /* @__PURE__ */ define("Basic");
+export const Baskervville = /* @__PURE__ */ define("Baskervville");
+export const BaskervvilleSC = /* @__PURE__ */ define("Baskervville SC");
+export const BaskervvilleSc = /* @__PURE__ */ define("Baskervville SC");
+export const Baskervville_SC = /* @__PURE__ */ define("Baskervville SC");
+export const Battambang = /* @__PURE__ */ define("Battambang");
+export const Baumans = /* @__PURE__ */ define("Baumans");
+export const Bayon = /* @__PURE__ */ define("Bayon");
+export const BBHBartle = /* @__PURE__ */ define("BBH Bartle");
+export const BBH_Bartle = /* @__PURE__ */ define("BBH Bartle");
+export const BbhBartle = /* @__PURE__ */ define("BBH Bartle");
+export const BBHBogle = /* @__PURE__ */ define("BBH Bogle");
+export const BBH_Bogle = /* @__PURE__ */ define("BBH Bogle");
+export const BbhBogle = /* @__PURE__ */ define("BBH Bogle");
+export const BBHHegarty = /* @__PURE__ */ define("BBH Hegarty");
+export const BBH_Hegarty = /* @__PURE__ */ define("BBH Hegarty");
+export const BbhHegarty = /* @__PURE__ */ define("BBH Hegarty");
+export const BBHSansBartle = /* @__PURE__ */ define("BBH Sans Bartle");
+export const BBH_Sans_Bartle = /* @__PURE__ */ define("BBH Sans Bartle");
+export const BbhSansBartle = /* @__PURE__ */ define("BBH Sans Bartle");
+export const BBHSansBogle = /* @__PURE__ */ define("BBH Sans Bogle");
+export const BBH_Sans_Bogle = /* @__PURE__ */ define("BBH Sans Bogle");
+export const BbhSansBogle = /* @__PURE__ */ define("BBH Sans Bogle");
+export const BBHSansHegarty = /* @__PURE__ */ define("BBH Sans Hegarty");
+export const BBH_Sans_Hegarty = /* @__PURE__ */ define("BBH Sans Hegarty");
+export const BbhSansHegarty = /* @__PURE__ */ define("BBH Sans Hegarty");
+export const BeVietnamPro = /* @__PURE__ */ define("Be Vietnam Pro");
+export const Be_Vietnam_Pro = /* @__PURE__ */ define("Be Vietnam Pro");
+export const BeauRivage = /* @__PURE__ */ define("Beau Rivage");
+export const Beau_Rivage = /* @__PURE__ */ define("Beau Rivage");
+export const BebasNeue = /* @__PURE__ */ define("Bebas Neue");
+export const Bebas_Neue = /* @__PURE__ */ define("Bebas Neue");
+export const Beiruti = /* @__PURE__ */ define("Beiruti");
+export const Belanosima = /* @__PURE__ */ define("Belanosima");
+export const Belgrano = /* @__PURE__ */ define("Belgrano");
+export const Bellefair = /* @__PURE__ */ define("Bellefair");
+export const Belleza = /* @__PURE__ */ define("Belleza");
+export const Bellota = /* @__PURE__ */ define("Bellota");
+export const BellotaText = /* @__PURE__ */ define("Bellota Text");
+export const Bellota_Text = /* @__PURE__ */ define("Bellota Text");
+export const BenchNine = /* @__PURE__ */ define("BenchNine");
+export const Benchnine = /* @__PURE__ */ define("BenchNine");
+export const Benne = /* @__PURE__ */ define("Benne");
+export const Bentham = /* @__PURE__ */ define("Bentham");
+export const BerkshireSwash = /* @__PURE__ */ define("Berkshire Swash");
+export const Berkshire_Swash = /* @__PURE__ */ define("Berkshire Swash");
+export const Besley = /* @__PURE__ */ define("Besley");
+export const BetaniaPatmos = /* @__PURE__ */ define("Betania Patmos");
+export const Betania_Patmos = /* @__PURE__ */ define("Betania Patmos");
+export const BetaniaPatmosGDL = /* @__PURE__ */ define("Betania Patmos GDL");
+export const BetaniaPatmosGdl = /* @__PURE__ */ define("Betania Patmos GDL");
+export const Betania_Patmos_GDL = /* @__PURE__ */ define("Betania Patmos GDL");
+export const BetaniaPatmosIn = /* @__PURE__ */ define("Betania Patmos In");
+export const Betania_Patmos_In = /* @__PURE__ */ define("Betania Patmos In");
+export const BetaniaPatmosInGDL = /* @__PURE__ */ define("Betania Patmos In GDL");
+export const BetaniaPatmosInGdl = /* @__PURE__ */ define("Betania Patmos In GDL");
+export const Betania_Patmos_In_GDL = /* @__PURE__ */ define("Betania Patmos In GDL");
+export const BethEllen = /* @__PURE__ */ define("Beth Ellen");
+export const Beth_Ellen = /* @__PURE__ */ define("Beth Ellen");
+export const Bevan = /* @__PURE__ */ define("Bevan");
+export const BhuTukaExpandedOne = /* @__PURE__ */ define("BhuTuka Expanded One");
+export const BhuTuka_Expanded_One = /* @__PURE__ */ define("BhuTuka Expanded One");
+export const BhutukaExpandedOne = /* @__PURE__ */ define("BhuTuka Expanded One");
+export const BigShoulders = /* @__PURE__ */ define("Big Shoulders");
+export const Big_Shoulders = /* @__PURE__ */ define("Big Shoulders");
+export const BigShouldersDisplay = /* @__PURE__ */ define("Big Shoulders Display");
+export const Big_Shoulders_Display = /* @__PURE__ */ define("Big Shoulders Display");
+export const BigShouldersInline = /* @__PURE__ */ define("Big Shoulders Inline");
+export const Big_Shoulders_Inline = /* @__PURE__ */ define("Big Shoulders Inline");
+export const BigShouldersInlineDisplay = /* @__PURE__ */ define("Big Shoulders Inline Display");
+export const Big_Shoulders_Inline_Display = /* @__PURE__ */ define("Big Shoulders Inline Display");
+export const BigShouldersInlineText = /* @__PURE__ */ define("Big Shoulders Inline Text");
+export const Big_Shoulders_Inline_Text = /* @__PURE__ */ define("Big Shoulders Inline Text");
+export const BigShouldersStencil = /* @__PURE__ */ define("Big Shoulders Stencil");
+export const Big_Shoulders_Stencil = /* @__PURE__ */ define("Big Shoulders Stencil");
+export const BigShouldersStencilDisplay = /* @__PURE__ */ define("Big Shoulders Stencil Display");
+export const Big_Shoulders_Stencil_Display = /* @__PURE__ */ define(
+  "Big Shoulders Stencil Display",
+);
+export const BigShouldersStencilText = /* @__PURE__ */ define("Big Shoulders Stencil Text");
+export const Big_Shoulders_Stencil_Text = /* @__PURE__ */ define("Big Shoulders Stencil Text");
+export const BigShouldersText = /* @__PURE__ */ define("Big Shoulders Text");
+export const Big_Shoulders_Text = /* @__PURE__ */ define("Big Shoulders Text");
+export const BigelowRules = /* @__PURE__ */ define("Bigelow Rules");
+export const Bigelow_Rules = /* @__PURE__ */ define("Bigelow Rules");
+export const BigshotOne = /* @__PURE__ */ define("Bigshot One");
+export const Bigshot_One = /* @__PURE__ */ define("Bigshot One");
+export const Bilbo = /* @__PURE__ */ define("Bilbo");
+export const BilboSwashCaps = /* @__PURE__ */ define("Bilbo Swash Caps");
+export const Bilbo_Swash_Caps = /* @__PURE__ */ define("Bilbo Swash Caps");
+export const BioRhyme = /* @__PURE__ */ define("BioRhyme");
+export const Biorhyme = /* @__PURE__ */ define("BioRhyme");
+export const BioRhymeExpanded = /* @__PURE__ */ define("BioRhyme Expanded");
+export const BioRhyme_Expanded = /* @__PURE__ */ define("BioRhyme Expanded");
+export const BiorhymeExpanded = /* @__PURE__ */ define("BioRhyme Expanded");
+export const Birthstone = /* @__PURE__ */ define("Birthstone");
+export const BirthstoneBounce = /* @__PURE__ */ define("Birthstone Bounce");
+export const Birthstone_Bounce = /* @__PURE__ */ define("Birthstone Bounce");
+export const Biryani = /* @__PURE__ */ define("Biryani");
+export const Bitcount = /* @__PURE__ */ define("Bitcount");
+export const BitcountGridDouble = /* @__PURE__ */ define("Bitcount Grid Double");
+export const Bitcount_Grid_Double = /* @__PURE__ */ define("Bitcount Grid Double");
+export const BitcountGridDoubleInk = /* @__PURE__ */ define("Bitcount Grid Double Ink");
+export const Bitcount_Grid_Double_Ink = /* @__PURE__ */ define("Bitcount Grid Double Ink");
+export const BitcountGridSingle = /* @__PURE__ */ define("Bitcount Grid Single");
+export const Bitcount_Grid_Single = /* @__PURE__ */ define("Bitcount Grid Single");
+export const BitcountGridSingleInk = /* @__PURE__ */ define("Bitcount Grid Single Ink");
+export const Bitcount_Grid_Single_Ink = /* @__PURE__ */ define("Bitcount Grid Single Ink");
+export const BitcountInk = /* @__PURE__ */ define("Bitcount Ink");
+export const Bitcount_Ink = /* @__PURE__ */ define("Bitcount Ink");
+export const BitcountPropDouble = /* @__PURE__ */ define("Bitcount Prop Double");
+export const Bitcount_Prop_Double = /* @__PURE__ */ define("Bitcount Prop Double");
+export const BitcountPropDoubleInk = /* @__PURE__ */ define("Bitcount Prop Double Ink");
+export const Bitcount_Prop_Double_Ink = /* @__PURE__ */ define("Bitcount Prop Double Ink");
+export const BitcountPropSingle = /* @__PURE__ */ define("Bitcount Prop Single");
+export const Bitcount_Prop_Single = /* @__PURE__ */ define("Bitcount Prop Single");
+export const BitcountPropSingleInk = /* @__PURE__ */ define("Bitcount Prop Single Ink");
+export const Bitcount_Prop_Single_Ink = /* @__PURE__ */ define("Bitcount Prop Single Ink");
+export const BitcountSingle = /* @__PURE__ */ define("Bitcount Single");
+export const Bitcount_Single = /* @__PURE__ */ define("Bitcount Single");
+export const BitcountSingleInk = /* @__PURE__ */ define("Bitcount Single Ink");
+export const Bitcount_Single_Ink = /* @__PURE__ */ define("Bitcount Single Ink");
+export const Bitter = /* @__PURE__ */ define("Bitter");
+export const BIZUDGothic = /* @__PURE__ */ define("BIZ UDGothic");
+export const BIZ_UDGothic = /* @__PURE__ */ define("BIZ UDGothic");
+export const BizUdgothic = /* @__PURE__ */ define("BIZ UDGothic");
+export const BIZUDMincho = /* @__PURE__ */ define("BIZ UDMincho");
+export const BIZ_UDMincho = /* @__PURE__ */ define("BIZ UDMincho");
+export const BizUdmincho = /* @__PURE__ */ define("BIZ UDMincho");
+export const BIZUDPGothic = /* @__PURE__ */ define("BIZ UDPGothic");
+export const BIZ_UDPGothic = /* @__PURE__ */ define("BIZ UDPGothic");
+export const BizUdpgothic = /* @__PURE__ */ define("BIZ UDPGothic");
+export const BIZUDPMincho = /* @__PURE__ */ define("BIZ UDPMincho");
+export const BIZ_UDPMincho = /* @__PURE__ */ define("BIZ UDPMincho");
+export const BizUdpmincho = /* @__PURE__ */ define("BIZ UDPMincho");
+export const BJ_Cree = /* @__PURE__ */ define("BJ Cree");
+export const BjCree = /* @__PURE__ */ define("BJ Cree");
+export const BJCree = /* @__PURE__ */ define("BJCree");
+export const Bjcree = /* @__PURE__ */ define("BJCree");
+export const BlackAndWhitePicture = /* @__PURE__ */ define("Black And White Picture");
+export const Black_And_White_Picture = /* @__PURE__ */ define("Black And White Picture");
+export const BlackHanSans = /* @__PURE__ */ define("Black Han Sans");
+export const Black_Han_Sans = /* @__PURE__ */ define("Black Han Sans");
+export const BlackOpsOne = /* @__PURE__ */ define("Black Ops One");
+export const Black_Ops_One = /* @__PURE__ */ define("Black Ops One");
+export const Blaka = /* @__PURE__ */ define("Blaka");
+export const BlakaHollow = /* @__PURE__ */ define("Blaka Hollow");
+export const Blaka_Hollow = /* @__PURE__ */ define("Blaka Hollow");
+export const BlakaInk = /* @__PURE__ */ define("Blaka Ink");
+export const Blaka_Ink = /* @__PURE__ */ define("Blaka Ink");
+export const Blinker = /* @__PURE__ */ define("Blinker");
+export const BodoniModa = /* @__PURE__ */ define("Bodoni Moda");
+export const Bodoni_Moda = /* @__PURE__ */ define("Bodoni Moda");
+export const BodoniModaSC = /* @__PURE__ */ define("Bodoni Moda SC");
+export const BodoniModaSc = /* @__PURE__ */ define("Bodoni Moda SC");
+export const Bodoni_Moda_SC = /* @__PURE__ */ define("Bodoni Moda SC");
+export const Bokor = /* @__PURE__ */ define("Bokor");
+export const Boldonse = /* @__PURE__ */ define("Boldonse");
+export const BonaNova = /* @__PURE__ */ define("Bona Nova");
+export const Bona_Nova = /* @__PURE__ */ define("Bona Nova");
+export const BonaNovaSC = /* @__PURE__ */ define("Bona Nova SC");
+export const BonaNovaSc = /* @__PURE__ */ define("Bona Nova SC");
+export const Bona_Nova_SC = /* @__PURE__ */ define("Bona Nova SC");
+export const Bonbon = /* @__PURE__ */ define("Bonbon");
+export const BonheurRoyale = /* @__PURE__ */ define("Bonheur Royale");
+export const Bonheur_Royale = /* @__PURE__ */ define("Bonheur Royale");
+export const Boogaloo = /* @__PURE__ */ define("Boogaloo");
+export const Borel = /* @__PURE__ */ define("Borel");
+export const BowlbyOne = /* @__PURE__ */ define("Bowlby One");
+export const Bowlby_One = /* @__PURE__ */ define("Bowlby One");
+export const BowlbyOneSC = /* @__PURE__ */ define("Bowlby One SC");
+export const BowlbyOneSc = /* @__PURE__ */ define("Bowlby One SC");
+export const Bowlby_One_SC = /* @__PURE__ */ define("Bowlby One SC");
+export const BpmfHuninn = /* @__PURE__ */ define("Bpmf Huninn");
+export const Bpmf_Huninn = /* @__PURE__ */ define("Bpmf Huninn");
+export const BpmfIansui = /* @__PURE__ */ define("Bpmf Iansui");
+export const Bpmf_Iansui = /* @__PURE__ */ define("Bpmf Iansui");
+export const BpmfZihiKaiStd = /* @__PURE__ */ define("Bpmf Zihi Kai Std");
+export const Bpmf_Zihi_Kai_Std = /* @__PURE__ */ define("Bpmf Zihi Kai Std");
+export const BraahOne = /* @__PURE__ */ define("Braah One");
+export const Braah_One = /* @__PURE__ */ define("Braah One");
+export const Brawler = /* @__PURE__ */ define("Brawler");
+export const BreeSerif = /* @__PURE__ */ define("Bree Serif");
+export const Bree_Serif = /* @__PURE__ */ define("Bree Serif");
+export const BricolageGrotesque = /* @__PURE__ */ define("Bricolage Grotesque");
+export const Bricolage_Grotesque = /* @__PURE__ */ define("Bricolage Grotesque");
+export const BriemHand = /* @__PURE__ */ define("Briem Hand");
+export const Briem_Hand = /* @__PURE__ */ define("Briem Hand");
+export const BrunoAce = /* @__PURE__ */ define("Bruno Ace");
+export const Bruno_Ace = /* @__PURE__ */ define("Bruno Ace");
+export const BrunoAceSC = /* @__PURE__ */ define("Bruno Ace SC");
+export const BrunoAceSc = /* @__PURE__ */ define("Bruno Ace SC");
+export const Bruno_Ace_SC = /* @__PURE__ */ define("Bruno Ace SC");
+export const Brygada1918 = /* @__PURE__ */ define("Brygada 1918");
+export const Brygada_1918 = /* @__PURE__ */ define("Brygada 1918");
+export const BubblegumSans = /* @__PURE__ */ define("Bubblegum Sans");
+export const Bubblegum_Sans = /* @__PURE__ */ define("Bubblegum Sans");
+export const BubblerOne = /* @__PURE__ */ define("Bubbler One");
+export const Bubbler_One = /* @__PURE__ */ define("Bubbler One");
+export const Buda = /* @__PURE__ */ define("Buda");
+export const Buenard = /* @__PURE__ */ define("Buenard");
+export const Bungee = /* @__PURE__ */ define("Bungee");
+export const BungeeHairline = /* @__PURE__ */ define("Bungee Hairline");
+export const Bungee_Hairline = /* @__PURE__ */ define("Bungee Hairline");
+export const BungeeInline = /* @__PURE__ */ define("Bungee Inline");
+export const Bungee_Inline = /* @__PURE__ */ define("Bungee Inline");
+export const BungeeOutline = /* @__PURE__ */ define("Bungee Outline");
+export const Bungee_Outline = /* @__PURE__ */ define("Bungee Outline");
+export const BungeeShade = /* @__PURE__ */ define("Bungee Shade");
+export const Bungee_Shade = /* @__PURE__ */ define("Bungee Shade");
+export const BungeeSpice = /* @__PURE__ */ define("Bungee Spice");
+export const Bungee_Spice = /* @__PURE__ */ define("Bungee Spice");
+export const BungeeTint = /* @__PURE__ */ define("Bungee Tint");
+export const Bungee_Tint = /* @__PURE__ */ define("Bungee Tint");
+export const Butcherman = /* @__PURE__ */ define("Butcherman");
+export const ButterflyKids = /* @__PURE__ */ define("Butterfly Kids");
+export const Butterfly_Kids = /* @__PURE__ */ define("Butterfly Kids");
+export const Bytesized = /* @__PURE__ */ define("Bytesized");
+export const CaacupeOne = /* @__PURE__ */ define("Caacupe One");
+export const Caacupe_One = /* @__PURE__ */ define("Caacupe One");
+export const Cabin = /* @__PURE__ */ define("Cabin");
+export const CabinCondensed = /* @__PURE__ */ define("Cabin Condensed");
+export const Cabin_Condensed = /* @__PURE__ */ define("Cabin Condensed");
+export const CabinSketch = /* @__PURE__ */ define("Cabin Sketch");
+export const Cabin_Sketch = /* @__PURE__ */ define("Cabin Sketch");
+export const CactusClassicalSerif = /* @__PURE__ */ define("Cactus Classical Serif");
+export const Cactus_Classical_Serif = /* @__PURE__ */ define("Cactus Classical Serif");
+export const CaesarDressing = /* @__PURE__ */ define("Caesar Dressing");
+export const Caesar_Dressing = /* @__PURE__ */ define("Caesar Dressing");
+export const Cagliostro = /* @__PURE__ */ define("Cagliostro");
+export const Cairo = /* @__PURE__ */ define("Cairo");
+export const CairoPlay = /* @__PURE__ */ define("Cairo Play");
+export const Cairo_Play = /* @__PURE__ */ define("Cairo Play");
+export const CalSans = /* @__PURE__ */ define("Cal Sans");
+export const Cal_Sans = /* @__PURE__ */ define("Cal Sans");
+export const Caladea = /* @__PURE__ */ define("Caladea");
+export const Calistoga = /* @__PURE__ */ define("Calistoga");
+export const Calligraffitti = /* @__PURE__ */ define("Calligraffitti");
+export const Cambay = /* @__PURE__ */ define("Cambay");
+export const Cambo = /* @__PURE__ */ define("Cambo");
+export const Candal = /* @__PURE__ */ define("Candal");
+export const Cantarell = /* @__PURE__ */ define("Cantarell");
+export const CantataOne = /* @__PURE__ */ define("Cantata One");
+export const Cantata_One = /* @__PURE__ */ define("Cantata One");
+export const CantoraOne = /* @__PURE__ */ define("Cantora One");
+export const Cantora_One = /* @__PURE__ */ define("Cantora One");
+export const Caprasimo = /* @__PURE__ */ define("Caprasimo");
+export const Capriola = /* @__PURE__ */ define("Capriola");
+export const Caramel = /* @__PURE__ */ define("Caramel");
+export const Carattere = /* @__PURE__ */ define("Carattere");
+export const Cardo = /* @__PURE__ */ define("Cardo");
+export const Carlito = /* @__PURE__ */ define("Carlito");
+export const Carme = /* @__PURE__ */ define("Carme");
+export const CarroisGothic = /* @__PURE__ */ define("Carrois Gothic");
+export const Carrois_Gothic = /* @__PURE__ */ define("Carrois Gothic");
+export const CarroisGothicSC = /* @__PURE__ */ define("Carrois Gothic SC");
+export const CarroisGothicSc = /* @__PURE__ */ define("Carrois Gothic SC");
+export const Carrois_Gothic_SC = /* @__PURE__ */ define("Carrois Gothic SC");
+export const CarterOne = /* @__PURE__ */ define("Carter One");
+export const Carter_One = /* @__PURE__ */ define("Carter One");
+export const CascadiaCode = /* @__PURE__ */ define("Cascadia Code");
+export const Cascadia_Code = /* @__PURE__ */ define("Cascadia Code");
+export const CascadiaMono = /* @__PURE__ */ define("Cascadia Mono");
+export const Cascadia_Mono = /* @__PURE__ */ define("Cascadia Mono");
+export const Castoro = /* @__PURE__ */ define("Castoro");
+export const CastoroTitling = /* @__PURE__ */ define("Castoro Titling");
+export const Castoro_Titling = /* @__PURE__ */ define("Castoro Titling");
+export const Catamaran = /* @__PURE__ */ define("Catamaran");
+export const Caudex = /* @__PURE__ */ define("Caudex");
+export const Cause = /* @__PURE__ */ define("Cause");
+export const Caveat = /* @__PURE__ */ define("Caveat");
+export const CaveatBrush = /* @__PURE__ */ define("Caveat Brush");
+export const Caveat_Brush = /* @__PURE__ */ define("Caveat Brush");
+export const CedarvilleCursive = /* @__PURE__ */ define("Cedarville Cursive");
+export const Cedarville_Cursive = /* @__PURE__ */ define("Cedarville Cursive");
+export const CevicheOne = /* @__PURE__ */ define("Ceviche One");
+export const Ceviche_One = /* @__PURE__ */ define("Ceviche One");
+export const ChakraPetch = /* @__PURE__ */ define("Chakra Petch");
+export const Chakra_Petch = /* @__PURE__ */ define("Chakra Petch");
+export const Changa = /* @__PURE__ */ define("Changa");
+export const ChangaOne = /* @__PURE__ */ define("Changa One");
+export const Changa_One = /* @__PURE__ */ define("Changa One");
+export const Chango = /* @__PURE__ */ define("Chango");
+export const CharisSIL = /* @__PURE__ */ define("Charis SIL");
+export const CharisSil = /* @__PURE__ */ define("Charis SIL");
+export const Charis_SIL = /* @__PURE__ */ define("Charis SIL");
+export const Charm = /* @__PURE__ */ define("Charm");
+export const Charmonman = /* @__PURE__ */ define("Charmonman");
+export const Chathura = /* @__PURE__ */ define("Chathura");
+export const ChauPhilomeneOne = /* @__PURE__ */ define("Chau Philomene One");
+export const Chau_Philomene_One = /* @__PURE__ */ define("Chau Philomene One");
+export const ChelaOne = /* @__PURE__ */ define("Chela One");
+export const Chela_One = /* @__PURE__ */ define("Chela One");
+export const ChelseaMarket = /* @__PURE__ */ define("Chelsea Market");
+export const Chelsea_Market = /* @__PURE__ */ define("Chelsea Market");
+export const Chenla = /* @__PURE__ */ define("Chenla");
+export const Cherish = /* @__PURE__ */ define("Cherish");
+export const CherryBombOne = /* @__PURE__ */ define("Cherry Bomb One");
+export const Cherry_Bomb_One = /* @__PURE__ */ define("Cherry Bomb One");
+export const CherryCreamSoda = /* @__PURE__ */ define("Cherry Cream Soda");
+export const Cherry_Cream_Soda = /* @__PURE__ */ define("Cherry Cream Soda");
+export const CherrySwash = /* @__PURE__ */ define("Cherry Swash");
+export const Cherry_Swash = /* @__PURE__ */ define("Cherry Swash");
+export const Chewy = /* @__PURE__ */ define("Chewy");
+export const Chicle = /* @__PURE__ */ define("Chicle");
+export const Chilanka = /* @__PURE__ */ define("Chilanka");
+export const ChironGoRoundTC = /* @__PURE__ */ define("Chiron GoRound TC");
+export const ChironGoroundTc = /* @__PURE__ */ define("Chiron GoRound TC");
+export const Chiron_GoRound_TC = /* @__PURE__ */ define("Chiron GoRound TC");
+export const ChironHeiHK = /* @__PURE__ */ define("Chiron Hei HK");
+export const ChironHeiHk = /* @__PURE__ */ define("Chiron Hei HK");
+export const Chiron_Hei_HK = /* @__PURE__ */ define("Chiron Hei HK");
+export const ChironSungHK = /* @__PURE__ */ define("Chiron Sung HK");
+export const ChironSungHk = /* @__PURE__ */ define("Chiron Sung HK");
+export const Chiron_Sung_HK = /* @__PURE__ */ define("Chiron Sung HK");
+export const Chivo = /* @__PURE__ */ define("Chivo");
+export const ChivoMono = /* @__PURE__ */ define("Chivo Mono");
+export const Chivo_Mono = /* @__PURE__ */ define("Chivo Mono");
+export const ChocolateClassicalSans = /* @__PURE__ */ define("Chocolate Classical Sans");
+export const Chocolate_Classical_Sans = /* @__PURE__ */ define("Chocolate Classical Sans");
+export const Chokokutai = /* @__PURE__ */ define("Chokokutai");
+export const Chonburi = /* @__PURE__ */ define("Chonburi");
+export const Cinzel = /* @__PURE__ */ define("Cinzel");
+export const CinzelDecorative = /* @__PURE__ */ define("Cinzel Decorative");
+export const Cinzel_Decorative = /* @__PURE__ */ define("Cinzel Decorative");
+export const ClarityCity = /* @__PURE__ */ define("Clarity City");
+export const Clarity_City = /* @__PURE__ */ define("Clarity City");
+export const ClickerScript = /* @__PURE__ */ define("Clicker Script");
+export const Clicker_Script = /* @__PURE__ */ define("Clicker Script");
+export const ClimateCrisis = /* @__PURE__ */ define("Climate Crisis");
+export const Climate_Crisis = /* @__PURE__ */ define("Climate Crisis");
+export const Coda = /* @__PURE__ */ define("Coda");
+export const Codystar = /* @__PURE__ */ define("Codystar");
+export const Coiny = /* @__PURE__ */ define("Coiny");
+export const Combo = /* @__PURE__ */ define("Combo");
+export const Comfortaa = /* @__PURE__ */ define("Comfortaa");
+export const Comforter = /* @__PURE__ */ define("Comforter");
+export const ComforterBrush = /* @__PURE__ */ define("Comforter Brush");
+export const Comforter_Brush = /* @__PURE__ */ define("Comforter Brush");
+export const ComicNeue = /* @__PURE__ */ define("Comic Neue");
+export const Comic_Neue = /* @__PURE__ */ define("Comic Neue");
+export const ComicRelief = /* @__PURE__ */ define("Comic Relief");
+export const Comic_Relief = /* @__PURE__ */ define("Comic Relief");
+export const ComingSoon = /* @__PURE__ */ define("Coming Soon");
+export const Coming_Soon = /* @__PURE__ */ define("Coming Soon");
+export const Comme = /* @__PURE__ */ define("Comme");
+export const Commissioner = /* @__PURE__ */ define("Commissioner");
+export const ConcertOne = /* @__PURE__ */ define("Concert One");
+export const Concert_One = /* @__PURE__ */ define("Concert One");
+export const Condiment = /* @__PURE__ */ define("Condiment");
+export const Content = /* @__PURE__ */ define("Content");
+export const ContrailOne = /* @__PURE__ */ define("Contrail One");
+export const Contrail_One = /* @__PURE__ */ define("Contrail One");
+export const Convergence = /* @__PURE__ */ define("Convergence");
+export const Cookie = /* @__PURE__ */ define("Cookie");
+export const Copse = /* @__PURE__ */ define("Copse");
+export const CoralPixels = /* @__PURE__ */ define("Coral Pixels");
+export const Coral_Pixels = /* @__PURE__ */ define("Coral Pixels");
+export const Corben = /* @__PURE__ */ define("Corben");
+export const Corinthia = /* @__PURE__ */ define("Corinthia");
+export const Cormorant = /* @__PURE__ */ define("Cormorant");
+export const CormorantGaramond = /* @__PURE__ */ define("Cormorant Garamond");
+export const Cormorant_Garamond = /* @__PURE__ */ define("Cormorant Garamond");
+export const CormorantInfant = /* @__PURE__ */ define("Cormorant Infant");
+export const Cormorant_Infant = /* @__PURE__ */ define("Cormorant Infant");
+export const CormorantSC = /* @__PURE__ */ define("Cormorant SC");
+export const CormorantSc = /* @__PURE__ */ define("Cormorant SC");
+export const Cormorant_SC = /* @__PURE__ */ define("Cormorant SC");
+export const CormorantUnicase = /* @__PURE__ */ define("Cormorant Unicase");
+export const Cormorant_Unicase = /* @__PURE__ */ define("Cormorant Unicase");
+export const CormorantUpright = /* @__PURE__ */ define("Cormorant Upright");
+export const Cormorant_Upright = /* @__PURE__ */ define("Cormorant Upright");
+export const CossetteTexte = /* @__PURE__ */ define("Cossette Texte");
+export const Cossette_Texte = /* @__PURE__ */ define("Cossette Texte");
+export const CossetteTitre = /* @__PURE__ */ define("Cossette Titre");
+export const Cossette_Titre = /* @__PURE__ */ define("Cossette Titre");
+export const Courgette = /* @__PURE__ */ define("Courgette");
+export const CourierPrime = /* @__PURE__ */ define("Courier Prime");
+export const Courier_Prime = /* @__PURE__ */ define("Courier Prime");
+export const Cousine = /* @__PURE__ */ define("Cousine");
+export const Coustard = /* @__PURE__ */ define("Coustard");
+export const CoveredByYourGrace = /* @__PURE__ */ define("Covered By Your Grace");
+export const Covered_By_Your_Grace = /* @__PURE__ */ define("Covered By Your Grace");
+export const CraftyGirls = /* @__PURE__ */ define("Crafty Girls");
+export const Crafty_Girls = /* @__PURE__ */ define("Crafty Girls");
+export const Creepster = /* @__PURE__ */ define("Creepster");
+export const CreteRound = /* @__PURE__ */ define("Crete Round");
+export const Crete_Round = /* @__PURE__ */ define("Crete Round");
+export const CrimsonPro = /* @__PURE__ */ define("Crimson Pro");
+export const Crimson_Pro = /* @__PURE__ */ define("Crimson Pro");
+export const CrimsonText = /* @__PURE__ */ define("Crimson Text");
+export const Crimson_Text = /* @__PURE__ */ define("Crimson Text");
+export const CroissantOne = /* @__PURE__ */ define("Croissant One");
+export const Croissant_One = /* @__PURE__ */ define("Croissant One");
+export const Crushed = /* @__PURE__ */ define("Crushed");
+export const Cuprum = /* @__PURE__ */ define("Cuprum");
+export const CuteFont = /* @__PURE__ */ define("Cute Font");
+export const Cute_Font = /* @__PURE__ */ define("Cute Font");
+export const Cutive = /* @__PURE__ */ define("Cutive");
+export const CutiveMono = /* @__PURE__ */ define("Cutive Mono");
+export const Cutive_Mono = /* @__PURE__ */ define("Cutive Mono");
+export const DaiBannaSIL = /* @__PURE__ */ define("Dai Banna SIL");
+export const DaiBannaSil = /* @__PURE__ */ define("Dai Banna SIL");
+export const Dai_Banna_SIL = /* @__PURE__ */ define("Dai Banna SIL");
+export const Damion = /* @__PURE__ */ define("Damion");
+export const DancingScript = /* @__PURE__ */ define("Dancing Script");
+export const Dancing_Script = /* @__PURE__ */ define("Dancing Script");
+export const Danfo = /* @__PURE__ */ define("Danfo");
+export const Dangrek = /* @__PURE__ */ define("Dangrek");
+export const DarkerGrotesque = /* @__PURE__ */ define("Darker Grotesque");
+export const Darker_Grotesque = /* @__PURE__ */ define("Darker Grotesque");
+export const DarumadropOne = /* @__PURE__ */ define("Darumadrop One");
+export const Darumadrop_One = /* @__PURE__ */ define("Darumadrop One");
+export const Datatype = /* @__PURE__ */ define("Datatype");
+export const DavidLibre = /* @__PURE__ */ define("David Libre");
+export const David_Libre = /* @__PURE__ */ define("David Libre");
+export const DawningOfANewDay = /* @__PURE__ */ define("Dawning of a New Day");
+export const Dawning_of_a_New_Day = /* @__PURE__ */ define("Dawning of a New Day");
+export const DaysOne = /* @__PURE__ */ define("Days One");
+export const Days_One = /* @__PURE__ */ define("Days One");
+export const Dekko = /* @__PURE__ */ define("Dekko");
+export const DelaGothicOne = /* @__PURE__ */ define("Dela Gothic One");
+export const Dela_Gothic_One = /* @__PURE__ */ define("Dela Gothic One");
+export const DeliciousHandrawn = /* @__PURE__ */ define("Delicious Handrawn");
+export const Delicious_Handrawn = /* @__PURE__ */ define("Delicious Handrawn");
+export const Delius = /* @__PURE__ */ define("Delius");
+export const DeliusSwashCaps = /* @__PURE__ */ define("Delius Swash Caps");
+export const Delius_Swash_Caps = /* @__PURE__ */ define("Delius Swash Caps");
+export const DeliusUnicase = /* @__PURE__ */ define("Delius Unicase");
+export const Delius_Unicase = /* @__PURE__ */ define("Delius Unicase");
+export const DellaRespira = /* @__PURE__ */ define("Della Respira");
+export const Della_Respira = /* @__PURE__ */ define("Della Respira");
+export const DenkOne = /* @__PURE__ */ define("Denk One");
+export const Denk_One = /* @__PURE__ */ define("Denk One");
+export const Devonshire = /* @__PURE__ */ define("Devonshire");
+export const Dhurjati = /* @__PURE__ */ define("Dhurjati");
+export const DidactGothic = /* @__PURE__ */ define("Didact Gothic");
+export const Didact_Gothic = /* @__PURE__ */ define("Didact Gothic");
+export const Diphylleia = /* @__PURE__ */ define("Diphylleia");
+export const Diplomata = /* @__PURE__ */ define("Diplomata");
+export const DiplomataSC = /* @__PURE__ */ define("Diplomata SC");
+export const DiplomataSc = /* @__PURE__ */ define("Diplomata SC");
+export const Diplomata_SC = /* @__PURE__ */ define("Diplomata SC");
+export const DMMono = /* @__PURE__ */ define("DM Mono");
+export const DM_Mono = /* @__PURE__ */ define("DM Mono");
+export const DmMono = /* @__PURE__ */ define("DM Mono");
+export const DMSans = /* @__PURE__ */ define("DM Sans");
+export const DM_Sans = /* @__PURE__ */ define("DM Sans");
+export const DmSans = /* @__PURE__ */ define("DM Sans");
+export const DMSerifDisplay = /* @__PURE__ */ define("DM Serif Display");
+export const DM_Serif_Display = /* @__PURE__ */ define("DM Serif Display");
+export const DmSerifDisplay = /* @__PURE__ */ define("DM Serif Display");
+export const DMSerifText = /* @__PURE__ */ define("DM Serif Text");
+export const DM_Serif_Text = /* @__PURE__ */ define("DM Serif Text");
+export const DmSerifText = /* @__PURE__ */ define("DM Serif Text");
+export const DoHyeon = /* @__PURE__ */ define("Do Hyeon");
+export const Do_Hyeon = /* @__PURE__ */ define("Do Hyeon");
+export const Dokdo = /* @__PURE__ */ define("Dokdo");
+export const Domine = /* @__PURE__ */ define("Domine");
+export const DonegalOne = /* @__PURE__ */ define("Donegal One");
+export const Donegal_One = /* @__PURE__ */ define("Donegal One");
+export const Dongle = /* @__PURE__ */ define("Dongle");
+export const DoppioOne = /* @__PURE__ */ define("Doppio One");
+export const Doppio_One = /* @__PURE__ */ define("Doppio One");
+export const Dorsa = /* @__PURE__ */ define("Dorsa");
+export const Dosis = /* @__PURE__ */ define("Dosis");
+export const DotGothic16 = /* @__PURE__ */ define("DotGothic16");
+export const Dotgothic16 = /* @__PURE__ */ define("DotGothic16");
+export const Doto = /* @__PURE__ */ define("Doto");
+export const DrSugiyama = /* @__PURE__ */ define("Dr Sugiyama");
+export const Dr_Sugiyama = /* @__PURE__ */ define("Dr Sugiyama");
+export const DuruSans = /* @__PURE__ */ define("Duru Sans");
+export const Duru_Sans = /* @__PURE__ */ define("Duru Sans");
+export const Dynalight = /* @__PURE__ */ define("Dynalight");
+export const DynaPuff = /* @__PURE__ */ define("DynaPuff");
+export const Dynapuff = /* @__PURE__ */ define("DynaPuff");
+export const EagleLake = /* @__PURE__ */ define("Eagle Lake");
+export const Eagle_Lake = /* @__PURE__ */ define("Eagle Lake");
+export const EastSeaDokdo = /* @__PURE__ */ define("East Sea Dokdo");
+export const East_Sea_Dokdo = /* @__PURE__ */ define("East Sea Dokdo");
+export const Eater = /* @__PURE__ */ define("Eater");
+export const EBGaramond = /* @__PURE__ */ define("EB Garamond");
+export const EB_Garamond = /* @__PURE__ */ define("EB Garamond");
+export const EbGaramond = /* @__PURE__ */ define("EB Garamond");
+export const Economica = /* @__PURE__ */ define("Economica");
+export const Eczar = /* @__PURE__ */ define("Eczar");
+export const EduAUVICWANTArrows = /* @__PURE__ */ define("Edu AU VIC WA NT Arrows");
+export const EduAuVicWaNtArrows = /* @__PURE__ */ define("Edu AU VIC WA NT Arrows");
+export const Edu_AU_VIC_WA_NT_Arrows = /* @__PURE__ */ define("Edu AU VIC WA NT Arrows");
+export const EduAUVICWANTDots = /* @__PURE__ */ define("Edu AU VIC WA NT Dots");
+export const EduAuVicWaNtDots = /* @__PURE__ */ define("Edu AU VIC WA NT Dots");
+export const Edu_AU_VIC_WA_NT_Dots = /* @__PURE__ */ define("Edu AU VIC WA NT Dots");
+export const EduAUVICWANTGuides = /* @__PURE__ */ define("Edu AU VIC WA NT Guides");
+export const EduAuVicWaNtGuides = /* @__PURE__ */ define("Edu AU VIC WA NT Guides");
+export const Edu_AU_VIC_WA_NT_Guides = /* @__PURE__ */ define("Edu AU VIC WA NT Guides");
+export const EduAUVICWANTHand = /* @__PURE__ */ define("Edu AU VIC WA NT Hand");
+export const EduAuVicWaNtHand = /* @__PURE__ */ define("Edu AU VIC WA NT Hand");
+export const Edu_AU_VIC_WA_NT_Hand = /* @__PURE__ */ define("Edu AU VIC WA NT Hand");
+export const EduAUVICWANTPre = /* @__PURE__ */ define("Edu AU VIC WA NT Pre");
+export const EduAuVicWaNtPre = /* @__PURE__ */ define("Edu AU VIC WA NT Pre");
+export const Edu_AU_VIC_WA_NT_Pre = /* @__PURE__ */ define("Edu AU VIC WA NT Pre");
+export const EduNSWACTCursive = /* @__PURE__ */ define("Edu NSW ACT Cursive");
+export const EduNswActCursive = /* @__PURE__ */ define("Edu NSW ACT Cursive");
+export const Edu_NSW_ACT_Cursive = /* @__PURE__ */ define("Edu NSW ACT Cursive");
+export const EduNSWACTFoundation = /* @__PURE__ */ define("Edu NSW ACT Foundation");
+export const EduNswActFoundation = /* @__PURE__ */ define("Edu NSW ACT Foundation");
+export const Edu_NSW_ACT_Foundation = /* @__PURE__ */ define("Edu NSW ACT Foundation");
+export const EduNSWACTHandPre = /* @__PURE__ */ define("Edu NSW ACT Hand Pre");
+export const EduNswActHandPre = /* @__PURE__ */ define("Edu NSW ACT Hand Pre");
+export const Edu_NSW_ACT_Hand_Pre = /* @__PURE__ */ define("Edu NSW ACT Hand Pre");
+export const EduQLDBeginner = /* @__PURE__ */ define("Edu QLD Beginner");
+export const EduQldBeginner = /* @__PURE__ */ define("Edu QLD Beginner");
+export const Edu_QLD_Beginner = /* @__PURE__ */ define("Edu QLD Beginner");
+export const EduQLDHand = /* @__PURE__ */ define("Edu QLD Hand");
+export const EduQldHand = /* @__PURE__ */ define("Edu QLD Hand");
+export const Edu_QLD_Hand = /* @__PURE__ */ define("Edu QLD Hand");
+export const EduSABeginner = /* @__PURE__ */ define("Edu SA Beginner");
+export const EduSaBeginner = /* @__PURE__ */ define("Edu SA Beginner");
+export const Edu_SA_Beginner = /* @__PURE__ */ define("Edu SA Beginner");
+export const EduSAHand = /* @__PURE__ */ define("Edu SA Hand");
+export const EduSaHand = /* @__PURE__ */ define("Edu SA Hand");
+export const Edu_SA_Hand = /* @__PURE__ */ define("Edu SA Hand");
+export const EduTASBeginner = /* @__PURE__ */ define("Edu TAS Beginner");
+export const EduTasBeginner = /* @__PURE__ */ define("Edu TAS Beginner");
+export const Edu_TAS_Beginner = /* @__PURE__ */ define("Edu TAS Beginner");
+export const EduVICWANTBeginner = /* @__PURE__ */ define("Edu VIC WA NT Beginner");
+export const EduVicWaNtBeginner = /* @__PURE__ */ define("Edu VIC WA NT Beginner");
+export const Edu_VIC_WA_NT_Beginner = /* @__PURE__ */ define("Edu VIC WA NT Beginner");
+export const EduVICWANTHand = /* @__PURE__ */ define("Edu VIC WA NT Hand");
+export const EduVicWaNtHand = /* @__PURE__ */ define("Edu VIC WA NT Hand");
+export const Edu_VIC_WA_NT_Hand = /* @__PURE__ */ define("Edu VIC WA NT Hand");
+export const EduVICWANTHandPre = /* @__PURE__ */ define("Edu VIC WA NT Hand Pre");
+export const EduVicWaNtHandPre = /* @__PURE__ */ define("Edu VIC WA NT Hand Pre");
+export const Edu_VIC_WA_NT_Hand_Pre = /* @__PURE__ */ define("Edu VIC WA NT Hand Pre");
+export const ElMessiri = /* @__PURE__ */ define("El Messiri");
+export const El_Messiri = /* @__PURE__ */ define("El Messiri");
+export const Electrolize = /* @__PURE__ */ define("Electrolize");
+export const ElmsSans = /* @__PURE__ */ define("Elms Sans");
+export const Elms_Sans = /* @__PURE__ */ define("Elms Sans");
+export const Elsie = /* @__PURE__ */ define("Elsie");
+export const ElsieSwashCaps = /* @__PURE__ */ define("Elsie Swash Caps");
+export const Elsie_Swash_Caps = /* @__PURE__ */ define("Elsie Swash Caps");
+export const EmblemaOne = /* @__PURE__ */ define("Emblema One");
+export const Emblema_One = /* @__PURE__ */ define("Emblema One");
+export const EmilysCandy = /* @__PURE__ */ define("Emilys Candy");
+export const Emilys_Candy = /* @__PURE__ */ define("Emilys Candy");
+export const EncodeSans = /* @__PURE__ */ define("Encode Sans");
+export const Encode_Sans = /* @__PURE__ */ define("Encode Sans");
+export const EncodeSansCondensed = /* @__PURE__ */ define("Encode Sans Condensed");
+export const Encode_Sans_Condensed = /* @__PURE__ */ define("Encode Sans Condensed");
+export const EncodeSansExpanded = /* @__PURE__ */ define("Encode Sans Expanded");
+export const Encode_Sans_Expanded = /* @__PURE__ */ define("Encode Sans Expanded");
+export const EncodeSansSC = /* @__PURE__ */ define("Encode Sans SC");
+export const EncodeSansSc = /* @__PURE__ */ define("Encode Sans SC");
+export const Encode_Sans_SC = /* @__PURE__ */ define("Encode Sans SC");
+export const EncodeSansSemiCondensed = /* @__PURE__ */ define("Encode Sans Semi Condensed");
+export const Encode_Sans_Semi_Condensed = /* @__PURE__ */ define("Encode Sans Semi Condensed");
+export const EncodeSansSemiExpanded = /* @__PURE__ */ define("Encode Sans Semi Expanded");
+export const Encode_Sans_Semi_Expanded = /* @__PURE__ */ define("Encode Sans Semi Expanded");
+export const Engagement = /* @__PURE__ */ define("Engagement");
+export const Englebert = /* @__PURE__ */ define("Englebert");
+export const Enriqueta = /* @__PURE__ */ define("Enriqueta");
+export const Ephesis = /* @__PURE__ */ define("Ephesis");
+export const Epilogue = /* @__PURE__ */ define("Epilogue");
+export const EpundaSans = /* @__PURE__ */ define("Epunda Sans");
+export const Epunda_Sans = /* @__PURE__ */ define("Epunda Sans");
+export const EpundaSlab = /* @__PURE__ */ define("Epunda Slab");
+export const Epunda_Slab = /* @__PURE__ */ define("Epunda Slab");
+export const EricaOne = /* @__PURE__ */ define("Erica One");
+export const Erica_One = /* @__PURE__ */ define("Erica One");
+export const Esteban = /* @__PURE__ */ define("Esteban");
+export const Estedad = /* @__PURE__ */ define("Estedad");
+export const Estonia = /* @__PURE__ */ define("Estonia");
+export const EuphoriaScript = /* @__PURE__ */ define("Euphoria Script");
+export const Euphoria_Script = /* @__PURE__ */ define("Euphoria Script");
+export const Ewert = /* @__PURE__ */ define("Ewert");
+export const Exile = /* @__PURE__ */ define("Exile");
+export const Exo = /* @__PURE__ */ define("Exo");
+export const Exo2 = /* @__PURE__ */ define("Exo 2");
+export const Exo_2 = /* @__PURE__ */ define("Exo 2");
+export const ExpletusSans = /* @__PURE__ */ define("Expletus Sans");
+export const Expletus_Sans = /* @__PURE__ */ define("Expletus Sans");
+export const Explora = /* @__PURE__ */ define("Explora");
+export const FacultyGlyphic = /* @__PURE__ */ define("Faculty Glyphic");
+export const Faculty_Glyphic = /* @__PURE__ */ define("Faculty Glyphic");
+export const Fahkwang = /* @__PURE__ */ define("Fahkwang");
+export const FamiljenGrotesk = /* @__PURE__ */ define("Familjen Grotesk");
+export const Familjen_Grotesk = /* @__PURE__ */ define("Familjen Grotesk");
+export const FanwoodText = /* @__PURE__ */ define("Fanwood Text");
+export const Fanwood_Text = /* @__PURE__ */ define("Fanwood Text");
+export const Farro = /* @__PURE__ */ define("Farro");
+export const Farsan = /* @__PURE__ */ define("Farsan");
+export const Fascinate = /* @__PURE__ */ define("Fascinate");
+export const FascinateInline = /* @__PURE__ */ define("Fascinate Inline");
+export const Fascinate_Inline = /* @__PURE__ */ define("Fascinate Inline");
+export const FasterOne = /* @__PURE__ */ define("Faster One");
+export const Faster_One = /* @__PURE__ */ define("Faster One");
+export const Fasthand = /* @__PURE__ */ define("Fasthand");
+export const FaunaOne = /* @__PURE__ */ define("Fauna One");
+export const Fauna_One = /* @__PURE__ */ define("Fauna One");
+export const Faustina = /* @__PURE__ */ define("Faustina");
+export const Federant = /* @__PURE__ */ define("Federant");
+export const Federo = /* @__PURE__ */ define("Federo");
+export const Felipa = /* @__PURE__ */ define("Felipa");
+export const Fenix = /* @__PURE__ */ define("Fenix");
+export const Festive = /* @__PURE__ */ define("Festive");
+export const Figtree = /* @__PURE__ */ define("Figtree");
+export const FingerPaint = /* @__PURE__ */ define("Finger Paint");
+export const Finger_Paint = /* @__PURE__ */ define("Finger Paint");
+export const Finlandica = /* @__PURE__ */ define("Finlandica");
+export const FinlandicaHeadline = /* @__PURE__ */ define("Finlandica Headline");
+export const Finlandica_Headline = /* @__PURE__ */ define("Finlandica Headline");
+export const FinlandicaText = /* @__PURE__ */ define("Finlandica Text");
+export const Finlandica_Text = /* @__PURE__ */ define("Finlandica Text");
+export const FiraCode = /* @__PURE__ */ define("Fira Code");
+export const Fira_Code = /* @__PURE__ */ define("Fira Code");
+export const FiraMono = /* @__PURE__ */ define("Fira Mono");
+export const Fira_Mono = /* @__PURE__ */ define("Fira Mono");
+export const FiraSans = /* @__PURE__ */ define("Fira Sans");
+export const Fira_Sans = /* @__PURE__ */ define("Fira Sans");
+export const FiraSansCondensed = /* @__PURE__ */ define("Fira Sans Condensed");
+export const Fira_Sans_Condensed = /* @__PURE__ */ define("Fira Sans Condensed");
+export const FiraSansExtraCondensed = /* @__PURE__ */ define("Fira Sans Extra Condensed");
+export const Fira_Sans_Extra_Condensed = /* @__PURE__ */ define("Fira Sans Extra Condensed");
+export const Firjar = /* @__PURE__ */ define("Firjar");
+export const FjallaOne = /* @__PURE__ */ define("Fjalla One");
+export const Fjalla_One = /* @__PURE__ */ define("Fjalla One");
+export const FjordOne = /* @__PURE__ */ define("Fjord One");
+export const Fjord_One = /* @__PURE__ */ define("Fjord One");
+export const Flamenco = /* @__PURE__ */ define("Flamenco");
+export const Flavors = /* @__PURE__ */ define("Flavors");
+export const FleurDeLeah = /* @__PURE__ */ define("Fleur De Leah");
+export const Fleur_De_Leah = /* @__PURE__ */ define("Fleur De Leah");
+export const FlowBlock = /* @__PURE__ */ define("Flow Block");
+export const Flow_Block = /* @__PURE__ */ define("Flow Block");
+export const FlowCircular = /* @__PURE__ */ define("Flow Circular");
+export const Flow_Circular = /* @__PURE__ */ define("Flow Circular");
+export const FlowRounded = /* @__PURE__ */ define("Flow Rounded");
+export const Flow_Rounded = /* @__PURE__ */ define("Flow Rounded");
+export const Foldit = /* @__PURE__ */ define("Foldit");
+export const Fondamento = /* @__PURE__ */ define("Fondamento");
+export const FontdinerSwanky = /* @__PURE__ */ define("Fontdiner Swanky");
+export const Fontdiner_Swanky = /* @__PURE__ */ define("Fontdiner Swanky");
+export const Forum = /* @__PURE__ */ define("Forum");
+export const FragmentMono = /* @__PURE__ */ define("Fragment Mono");
+export const Fragment_Mono = /* @__PURE__ */ define("Fragment Mono");
+export const FrancoisOne = /* @__PURE__ */ define("Francois One");
+export const Francois_One = /* @__PURE__ */ define("Francois One");
+export const FrankRuhlLibre = /* @__PURE__ */ define("Frank Ruhl Libre");
+export const Frank_Ruhl_Libre = /* @__PURE__ */ define("Frank Ruhl Libre");
+export const Fraunces = /* @__PURE__ */ define("Fraunces");
+export const FreckleFace = /* @__PURE__ */ define("Freckle Face");
+export const Freckle_Face = /* @__PURE__ */ define("Freckle Face");
+export const FrederickaTheGreat = /* @__PURE__ */ define("Fredericka the Great");
+export const Fredericka_the_Great = /* @__PURE__ */ define("Fredericka the Great");
+export const Fredoka = /* @__PURE__ */ define("Fredoka");
+export const FredokaOne = /* @__PURE__ */ define("Fredoka One");
+export const Fredoka_One = /* @__PURE__ */ define("Fredoka One");
+export const Freehand = /* @__PURE__ */ define("Freehand");
+export const Freeman = /* @__PURE__ */ define("Freeman");
+export const Fresca = /* @__PURE__ */ define("Fresca");
+export const Frijole = /* @__PURE__ */ define("Frijole");
+export const Fruktur = /* @__PURE__ */ define("Fruktur");
+export const FugazOne = /* @__PURE__ */ define("Fugaz One");
+export const Fugaz_One = /* @__PURE__ */ define("Fugaz One");
+export const Fuggles = /* @__PURE__ */ define("Fuggles");
+export const FunnelDisplay = /* @__PURE__ */ define("Funnel Display");
+export const Funnel_Display = /* @__PURE__ */ define("Funnel Display");
+export const FunnelSans = /* @__PURE__ */ define("Funnel Sans");
+export const Funnel_Sans = /* @__PURE__ */ define("Funnel Sans");
+export const Fustat = /* @__PURE__ */ define("Fustat");
+export const FuzzyBubbles = /* @__PURE__ */ define("Fuzzy Bubbles");
+export const Fuzzy_Bubbles = /* @__PURE__ */ define("Fuzzy Bubbles");
+export const GaMaamli = /* @__PURE__ */ define("Ga Maamli");
+export const Ga_Maamli = /* @__PURE__ */ define("Ga Maamli");
+export const Gabarito = /* @__PURE__ */ define("Gabarito");
+export const Gabriela = /* @__PURE__ */ define("Gabriela");
+export const Gaegu = /* @__PURE__ */ define("Gaegu");
+export const Gafata = /* @__PURE__ */ define("Gafata");
+export const GajrajOne = /* @__PURE__ */ define("Gajraj One");
+export const Gajraj_One = /* @__PURE__ */ define("Gajraj One");
+export const Galada = /* @__PURE__ */ define("Galada");
+export const Galdeano = /* @__PURE__ */ define("Galdeano");
+export const Galindo = /* @__PURE__ */ define("Galindo");
+export const GamjaFlower = /* @__PURE__ */ define("Gamja Flower");
+export const Gamja_Flower = /* @__PURE__ */ define("Gamja Flower");
+export const Gantari = /* @__PURE__ */ define("Gantari");
+export const GasoekOne = /* @__PURE__ */ define("Gasoek One");
+export const Gasoek_One = /* @__PURE__ */ define("Gasoek One");
+export const Gayathri = /* @__PURE__ */ define("Gayathri");
+export const Geist = /* @__PURE__ */ define("Geist");
+export const GeistMono = /* @__PURE__ */ define("Geist Mono");
+export const Geist_Mono = /* @__PURE__ */ define("Geist Mono");
+export const GeistPixel = /* @__PURE__ */ define("Geist Pixel");
+export const Geist_Pixel = /* @__PURE__ */ define("Geist Pixel");
+export const Gelasio = /* @__PURE__ */ define("Gelasio");
+export const GemunuLibre = /* @__PURE__ */ define("Gemunu Libre");
+export const Gemunu_Libre = /* @__PURE__ */ define("Gemunu Libre");
+export const Genos = /* @__PURE__ */ define("Genos");
+export const GentiumBookBasic = /* @__PURE__ */ define("Gentium Book Basic");
+export const Gentium_Book_Basic = /* @__PURE__ */ define("Gentium Book Basic");
+export const GentiumBookPlus = /* @__PURE__ */ define("Gentium Book Plus");
+export const Gentium_Book_Plus = /* @__PURE__ */ define("Gentium Book Plus");
+export const GentiumPlus = /* @__PURE__ */ define("Gentium Plus");
+export const Gentium_Plus = /* @__PURE__ */ define("Gentium Plus");
+export const Geo = /* @__PURE__ */ define("Geo");
+export const Geologica = /* @__PURE__ */ define("Geologica");
+export const Geom = /* @__PURE__ */ define("Geom");
+export const Geomini = /* @__PURE__ */ define("Geomini");
+export const Georama = /* @__PURE__ */ define("Georama");
+export const Geostar = /* @__PURE__ */ define("Geostar");
+export const GeostarFill = /* @__PURE__ */ define("Geostar Fill");
+export const Geostar_Fill = /* @__PURE__ */ define("Geostar Fill");
+export const GermaniaOne = /* @__PURE__ */ define("Germania One");
+export const Germania_One = /* @__PURE__ */ define("Germania One");
+export const GFSDidot = /* @__PURE__ */ define("GFS Didot");
+export const GFS_Didot = /* @__PURE__ */ define("GFS Didot");
+export const GfsDidot = /* @__PURE__ */ define("GFS Didot");
+export const GFSNeohellenic = /* @__PURE__ */ define("GFS Neohellenic");
+export const GFS_Neohellenic = /* @__PURE__ */ define("GFS Neohellenic");
+export const GfsNeohellenic = /* @__PURE__ */ define("GFS Neohellenic");
+export const GideonRoman = /* @__PURE__ */ define("Gideon Roman");
+export const Gideon_Roman = /* @__PURE__ */ define("Gideon Roman");
+export const Gidole = /* @__PURE__ */ define("Gidole");
+export const Gidugu = /* @__PURE__ */ define("Gidugu");
+export const GildaDisplay = /* @__PURE__ */ define("Gilda Display");
+export const Gilda_Display = /* @__PURE__ */ define("Gilda Display");
+export const Girassol = /* @__PURE__ */ define("Girassol");
+export const GiveYouGlory = /* @__PURE__ */ define("Give You Glory");
+export const Give_You_Glory = /* @__PURE__ */ define("Give You Glory");
+export const GlassAntiqua = /* @__PURE__ */ define("Glass Antiqua");
+export const Glass_Antiqua = /* @__PURE__ */ define("Glass Antiqua");
+export const Glegoo = /* @__PURE__ */ define("Glegoo");
+export const Gloock = /* @__PURE__ */ define("Gloock");
+export const GloriaHallelujah = /* @__PURE__ */ define("Gloria Hallelujah");
+export const Gloria_Hallelujah = /* @__PURE__ */ define("Gloria Hallelujah");
+export const Glory = /* @__PURE__ */ define("Glory");
+export const Gluten = /* @__PURE__ */ define("Gluten");
+export const GoblinOne = /* @__PURE__ */ define("Goblin One");
+export const Goblin_One = /* @__PURE__ */ define("Goblin One");
+export const GochiHand = /* @__PURE__ */ define("Gochi Hand");
+export const Gochi_Hand = /* @__PURE__ */ define("Gochi Hand");
+export const Goldman = /* @__PURE__ */ define("Goldman");
+export const GolosText = /* @__PURE__ */ define("Golos Text");
+export const Golos_Text = /* @__PURE__ */ define("Golos Text");
+export const GoogleSans = /* @__PURE__ */ define("Google Sans");
+export const Google_Sans = /* @__PURE__ */ define("Google Sans");
+export const GoogleSansCode = /* @__PURE__ */ define("Google Sans Code");
+export const Google_Sans_Code = /* @__PURE__ */ define("Google Sans Code");
+export const GoogleSansFlex = /* @__PURE__ */ define("Google Sans Flex");
+export const Google_Sans_Flex = /* @__PURE__ */ define("Google Sans Flex");
+export const Gorditas = /* @__PURE__ */ define("Gorditas");
+export const GothicA1 = /* @__PURE__ */ define("Gothic A1");
+export const Gothic_A1 = /* @__PURE__ */ define("Gothic A1");
+export const Gotu = /* @__PURE__ */ define("Gotu");
+export const GoudyBookletter1911 = /* @__PURE__ */ define("Goudy Bookletter 1911");
+export const GoudyBookletter_1911 = /* @__PURE__ */ define("Goudy Bookletter 1911");
+export const Goudy_Bookletter_1911 = /* @__PURE__ */ define("Goudy Bookletter 1911");
+export const GowunBatang = /* @__PURE__ */ define("Gowun Batang");
+export const Gowun_Batang = /* @__PURE__ */ define("Gowun Batang");
+export const GowunDodum = /* @__PURE__ */ define("Gowun Dodum");
+export const Gowun_Dodum = /* @__PURE__ */ define("Gowun Dodum");
+export const Graduate = /* @__PURE__ */ define("Graduate");
+export const GrandHotel = /* @__PURE__ */ define("Grand Hotel");
+export const Grand_Hotel = /* @__PURE__ */ define("Grand Hotel");
+export const GrandifloraOne = /* @__PURE__ */ define("Grandiflora One");
+export const Grandiflora_One = /* @__PURE__ */ define("Grandiflora One");
+export const Grandstander = /* @__PURE__ */ define("Grandstander");
+export const GrapeNuts = /* @__PURE__ */ define("Grape Nuts");
+export const Grape_Nuts = /* @__PURE__ */ define("Grape Nuts");
+export const GravitasOne = /* @__PURE__ */ define("Gravitas One");
+export const Gravitas_One = /* @__PURE__ */ define("Gravitas One");
+export const GreatVibes = /* @__PURE__ */ define("Great Vibes");
+export const Great_Vibes = /* @__PURE__ */ define("Great Vibes");
+export const GrechenFuemen = /* @__PURE__ */ define("Grechen Fuemen");
+export const Grechen_Fuemen = /* @__PURE__ */ define("Grechen Fuemen");
+export const Grenze = /* @__PURE__ */ define("Grenze");
+export const GrenzeGotisch = /* @__PURE__ */ define("Grenze Gotisch");
+export const Grenze_Gotisch = /* @__PURE__ */ define("Grenze Gotisch");
+export const GreyQo = /* @__PURE__ */ define("Grey Qo");
+export const Grey_Qo = /* @__PURE__ */ define("Grey Qo");
+export const Griffy = /* @__PURE__ */ define("Griffy");
+export const Gruppo = /* @__PURE__ */ define("Gruppo");
+export const Gudea = /* @__PURE__ */ define("Gudea");
+export const Gugi = /* @__PURE__ */ define("Gugi");
+export const Gulzar = /* @__PURE__ */ define("Gulzar");
+export const Gupter = /* @__PURE__ */ define("Gupter");
+export const Gurajada = /* @__PURE__ */ define("Gurajada");
+export const GveretLevin = /* @__PURE__ */ define("Gveret Levin");
+export const Gveret_Levin = /* @__PURE__ */ define("Gveret Levin");
+export const Gwendolyn = /* @__PURE__ */ define("Gwendolyn");
+export const Habibi = /* @__PURE__ */ define("Habibi");
+export const HachiMaruPop = /* @__PURE__ */ define("Hachi Maru Pop");
+export const Hachi_Maru_Pop = /* @__PURE__ */ define("Hachi Maru Pop");
+export const Hahmlet = /* @__PURE__ */ define("Hahmlet");
+export const Halant = /* @__PURE__ */ define("Halant");
+export const HammersmithOne = /* @__PURE__ */ define("Hammersmith One");
+export const Hammersmith_One = /* @__PURE__ */ define("Hammersmith One");
+export const Hanalei = /* @__PURE__ */ define("Hanalei");
+export const HanaleiFill = /* @__PURE__ */ define("Hanalei Fill");
+export const Hanalei_Fill = /* @__PURE__ */ define("Hanalei Fill");
+export const Handjet = /* @__PURE__ */ define("Handjet");
+export const Handlee = /* @__PURE__ */ define("Handlee");
+export const HankenGrotesk = /* @__PURE__ */ define("Hanken Grotesk");
+export const Hanken_Grotesk = /* @__PURE__ */ define("Hanken Grotesk");
+export const Hanuman = /* @__PURE__ */ define("Hanuman");
+export const HappyMonkey = /* @__PURE__ */ define("Happy Monkey");
+export const Happy_Monkey = /* @__PURE__ */ define("Happy Monkey");
+export const Harmattan = /* @__PURE__ */ define("Harmattan");
+export const HeadlandOne = /* @__PURE__ */ define("Headland One");
+export const Headland_One = /* @__PURE__ */ define("Headland One");
+export const HedvigLettersSans = /* @__PURE__ */ define("Hedvig Letters Sans");
+export const Hedvig_Letters_Sans = /* @__PURE__ */ define("Hedvig Letters Sans");
+export const HedvigLettersSerif = /* @__PURE__ */ define("Hedvig Letters Serif");
+export const Hedvig_Letters_Serif = /* @__PURE__ */ define("Hedvig Letters Serif");
+export const Heebo = /* @__PURE__ */ define("Heebo");
+export const HennyPenny = /* @__PURE__ */ define("Henny Penny");
+export const Henny_Penny = /* @__PURE__ */ define("Henny Penny");
+export const HeptaSlab = /* @__PURE__ */ define("Hepta Slab");
+export const Hepta_Slab = /* @__PURE__ */ define("Hepta Slab");
+export const HerrVonMuellerhoff = /* @__PURE__ */ define("Herr Von Muellerhoff");
+export const Herr_Von_Muellerhoff = /* @__PURE__ */ define("Herr Von Muellerhoff");
+export const HiMelody = /* @__PURE__ */ define("Hi Melody");
+export const Hi_Melody = /* @__PURE__ */ define("Hi Melody");
+export const HiburMono = /* @__PURE__ */ define("Hibur Mono");
+export const Hibur_Mono = /* @__PURE__ */ define("Hibur Mono");
+export const HinaMincho = /* @__PURE__ */ define("Hina Mincho");
+export const Hina_Mincho = /* @__PURE__ */ define("Hina Mincho");
+export const Hind = /* @__PURE__ */ define("Hind");
+export const HindGuntur = /* @__PURE__ */ define("Hind Guntur");
+export const Hind_Guntur = /* @__PURE__ */ define("Hind Guntur");
+export const HindMadurai = /* @__PURE__ */ define("Hind Madurai");
+export const Hind_Madurai = /* @__PURE__ */ define("Hind Madurai");
+export const HindMysuru = /* @__PURE__ */ define("Hind Mysuru");
+export const Hind_Mysuru = /* @__PURE__ */ define("Hind Mysuru");
+export const HindSiliguri = /* @__PURE__ */ define("Hind Siliguri");
+export const Hind_Siliguri = /* @__PURE__ */ define("Hind Siliguri");
+export const HindVadodara = /* @__PURE__ */ define("Hind Vadodara");
+export const Hind_Vadodara = /* @__PURE__ */ define("Hind Vadodara");
+export const HoltwoodOneSC = /* @__PURE__ */ define("Holtwood One SC");
+export const HoltwoodOneSc = /* @__PURE__ */ define("Holtwood One SC");
+export const Holtwood_One_SC = /* @__PURE__ */ define("Holtwood One SC");
+export const HomemadeApple = /* @__PURE__ */ define("Homemade Apple");
+export const Homemade_Apple = /* @__PURE__ */ define("Homemade Apple");
+export const Homenaje = /* @__PURE__ */ define("Homenaje");
+export const Honk = /* @__PURE__ */ define("Honk");
+export const HostGrotesk = /* @__PURE__ */ define("Host Grotesk");
+export const Host_Grotesk = /* @__PURE__ */ define("Host Grotesk");
+export const Hubballi = /* @__PURE__ */ define("Hubballi");
+export const HubotSans = /* @__PURE__ */ define("Hubot Sans");
+export const Hubot_Sans = /* @__PURE__ */ define("Hubot Sans");
+export const Huninn = /* @__PURE__ */ define("Huninn");
+export const Hurricane = /* @__PURE__ */ define("Hurricane");
+export const Iansui = /* @__PURE__ */ define("Iansui");
+export const IbarraRealNova = /* @__PURE__ */ define("Ibarra Real Nova");
+export const Ibarra_Real_Nova = /* @__PURE__ */ define("Ibarra Real Nova");
+export const IBMPlexMono = /* @__PURE__ */ define("IBM Plex Mono");
+export const IBM_Plex_Mono = /* @__PURE__ */ define("IBM Plex Mono");
+export const IbmPlexMono = /* @__PURE__ */ define("IBM Plex Mono");
+export const IBMPlexSans = /* @__PURE__ */ define("IBM Plex Sans");
+export const IBM_Plex_Sans = /* @__PURE__ */ define("IBM Plex Sans");
+export const IbmPlexSans = /* @__PURE__ */ define("IBM Plex Sans");
+export const IBMPlexSansArabic = /* @__PURE__ */ define("IBM Plex Sans Arabic");
+export const IBM_Plex_Sans_Arabic = /* @__PURE__ */ define("IBM Plex Sans Arabic");
+export const IbmPlexSansArabic = /* @__PURE__ */ define("IBM Plex Sans Arabic");
+export const IBMPlexSansCondensed = /* @__PURE__ */ define("IBM Plex Sans Condensed");
+export const IBM_Plex_Sans_Condensed = /* @__PURE__ */ define("IBM Plex Sans Condensed");
+export const IbmPlexSansCondensed = /* @__PURE__ */ define("IBM Plex Sans Condensed");
+export const IBMPlexSansDevanagari = /* @__PURE__ */ define("IBM Plex Sans Devanagari");
+export const IBM_Plex_Sans_Devanagari = /* @__PURE__ */ define("IBM Plex Sans Devanagari");
+export const IbmPlexSansDevanagari = /* @__PURE__ */ define("IBM Plex Sans Devanagari");
+export const IBMPlexSansHebrew = /* @__PURE__ */ define("IBM Plex Sans Hebrew");
+export const IBM_Plex_Sans_Hebrew = /* @__PURE__ */ define("IBM Plex Sans Hebrew");
+export const IbmPlexSansHebrew = /* @__PURE__ */ define("IBM Plex Sans Hebrew");
+export const IBMPlexSansJP = /* @__PURE__ */ define("IBM Plex Sans JP");
+export const IBM_Plex_Sans_JP = /* @__PURE__ */ define("IBM Plex Sans JP");
+export const IbmPlexSansJp = /* @__PURE__ */ define("IBM Plex Sans JP");
+export const IBMPlexSansKR = /* @__PURE__ */ define("IBM Plex Sans KR");
+export const IBM_Plex_Sans_KR = /* @__PURE__ */ define("IBM Plex Sans KR");
+export const IbmPlexSansKr = /* @__PURE__ */ define("IBM Plex Sans KR");
+export const IBMPlexSansThai = /* @__PURE__ */ define("IBM Plex Sans Thai");
+export const IBM_Plex_Sans_Thai = /* @__PURE__ */ define("IBM Plex Sans Thai");
+export const IbmPlexSansThai = /* @__PURE__ */ define("IBM Plex Sans Thai");
+export const IBMPlexSansThaiLooped = /* @__PURE__ */ define("IBM Plex Sans Thai Looped");
+export const IBM_Plex_Sans_Thai_Looped = /* @__PURE__ */ define("IBM Plex Sans Thai Looped");
+export const IbmPlexSansThaiLooped = /* @__PURE__ */ define("IBM Plex Sans Thai Looped");
+export const IBMPlexSerif = /* @__PURE__ */ define("IBM Plex Serif");
+export const IBM_Plex_Serif = /* @__PURE__ */ define("IBM Plex Serif");
+export const IbmPlexSerif = /* @__PURE__ */ define("IBM Plex Serif");
+export const Iceberg = /* @__PURE__ */ define("Iceberg");
+export const Iceland = /* @__PURE__ */ define("Iceland");
+export const Idiqlat = /* @__PURE__ */ define("Idiqlat");
+export const IMFellDoublePica = /* @__PURE__ */ define("IM Fell Double Pica");
+export const IM_Fell_Double_Pica = /* @__PURE__ */ define("IM Fell Double Pica");
+export const ImFellDoublePica = /* @__PURE__ */ define("IM Fell Double Pica");
+export const IMFellDoublePicaSC = /* @__PURE__ */ define("IM Fell Double Pica SC");
+export const IM_Fell_Double_Pica_SC = /* @__PURE__ */ define("IM Fell Double Pica SC");
+export const ImFellDoublePicaSc = /* @__PURE__ */ define("IM Fell Double Pica SC");
+export const IMFellDWPica = /* @__PURE__ */ define("IM Fell DW Pica");
+export const IM_Fell_DW_Pica = /* @__PURE__ */ define("IM Fell DW Pica");
+export const ImFellDwPica = /* @__PURE__ */ define("IM Fell DW Pica");
+export const IMFellDWPicaSC = /* @__PURE__ */ define("IM Fell DW Pica SC");
+export const IM_Fell_DW_Pica_SC = /* @__PURE__ */ define("IM Fell DW Pica SC");
+export const ImFellDwPicaSc = /* @__PURE__ */ define("IM Fell DW Pica SC");
+export const IMFellEnglish = /* @__PURE__ */ define("IM Fell English");
+export const IM_Fell_English = /* @__PURE__ */ define("IM Fell English");
+export const ImFellEnglish = /* @__PURE__ */ define("IM Fell English");
+export const IMFellEnglishSC = /* @__PURE__ */ define("IM Fell English SC");
+export const IM_Fell_English_SC = /* @__PURE__ */ define("IM Fell English SC");
+export const ImFellEnglishSc = /* @__PURE__ */ define("IM Fell English SC");
+export const IMFellFrenchCanon = /* @__PURE__ */ define("IM Fell French Canon");
+export const IM_Fell_French_Canon = /* @__PURE__ */ define("IM Fell French Canon");
+export const ImFellFrenchCanon = /* @__PURE__ */ define("IM Fell French Canon");
+export const IMFellFrenchCanonSC = /* @__PURE__ */ define("IM Fell French Canon SC");
+export const IM_Fell_French_Canon_SC = /* @__PURE__ */ define("IM Fell French Canon SC");
+export const ImFellFrenchCanonSc = /* @__PURE__ */ define("IM Fell French Canon SC");
+export const IMFellGreatPrimer = /* @__PURE__ */ define("IM Fell Great Primer");
+export const IM_Fell_Great_Primer = /* @__PURE__ */ define("IM Fell Great Primer");
+export const ImFellGreatPrimer = /* @__PURE__ */ define("IM Fell Great Primer");
+export const IMFellGreatPrimerSC = /* @__PURE__ */ define("IM Fell Great Primer SC");
+export const IM_Fell_Great_Primer_SC = /* @__PURE__ */ define("IM Fell Great Primer SC");
+export const ImFellGreatPrimerSc = /* @__PURE__ */ define("IM Fell Great Primer SC");
+export const Imbue = /* @__PURE__ */ define("Imbue");
+export const ImperialScript = /* @__PURE__ */ define("Imperial Script");
+export const Imperial_Script = /* @__PURE__ */ define("Imperial Script");
+export const Imprima = /* @__PURE__ */ define("Imprima");
+export const InclusiveSans = /* @__PURE__ */ define("Inclusive Sans");
+export const Inclusive_Sans = /* @__PURE__ */ define("Inclusive Sans");
+export const Inconsolata = /* @__PURE__ */ define("Inconsolata");
+export const Inder = /* @__PURE__ */ define("Inder");
+export const IndieFlower = /* @__PURE__ */ define("Indie Flower");
+export const Indie_Flower = /* @__PURE__ */ define("Indie Flower");
+export const IngridDarling = /* @__PURE__ */ define("Ingrid Darling");
+export const Ingrid_Darling = /* @__PURE__ */ define("Ingrid Darling");
+export const Inika = /* @__PURE__ */ define("Inika");
+export const InknutAntiqua = /* @__PURE__ */ define("Inknut Antiqua");
+export const Inknut_Antiqua = /* @__PURE__ */ define("Inknut Antiqua");
+export const InriaSans = /* @__PURE__ */ define("Inria Sans");
+export const Inria_Sans = /* @__PURE__ */ define("Inria Sans");
+export const InriaSerif = /* @__PURE__ */ define("Inria Serif");
+export const Inria_Serif = /* @__PURE__ */ define("Inria Serif");
+export const Inspiration = /* @__PURE__ */ define("Inspiration");
+export const InstrumentSans = /* @__PURE__ */ define("Instrument Sans");
+export const Instrument_Sans = /* @__PURE__ */ define("Instrument Sans");
+export const InstrumentSerif = /* @__PURE__ */ define("Instrument Serif");
+export const Instrument_Serif = /* @__PURE__ */ define("Instrument Serif");
+export const IntelOneMono = /* @__PURE__ */ define("Intel One Mono");
+export const Intel_One_Mono = /* @__PURE__ */ define("Intel One Mono");
+export const Inter = /* @__PURE__ */ define("Inter");
+export const InterTight = /* @__PURE__ */ define("Inter Tight");
+export const Inter_Tight = /* @__PURE__ */ define("Inter Tight");
+export const IosevkaCharon = /* @__PURE__ */ define("Iosevka Charon");
+export const Iosevka_Charon = /* @__PURE__ */ define("Iosevka Charon");
+export const IosevkaCharonMono = /* @__PURE__ */ define("Iosevka Charon Mono");
+export const Iosevka_Charon_Mono = /* @__PURE__ */ define("Iosevka Charon Mono");
+export const IrishGrover = /* @__PURE__ */ define("Irish Grover");
+export const Irish_Grover = /* @__PURE__ */ define("Irish Grover");
+export const IslandMoments = /* @__PURE__ */ define("Island Moments");
+export const Island_Moments = /* @__PURE__ */ define("Island Moments");
+export const Isometra = /* @__PURE__ */ define("Isometra");
+export const IstokWeb = /* @__PURE__ */ define("Istok Web");
+export const Istok_Web = /* @__PURE__ */ define("Istok Web");
+export const Italiana = /* @__PURE__ */ define("Italiana");
+export const Italianno = /* @__PURE__ */ define("Italianno");
+export const Itim = /* @__PURE__ */ define("Itim");
+export const Jacquard12 = /* @__PURE__ */ define("Jacquard 12");
+export const Jacquard_12 = /* @__PURE__ */ define("Jacquard 12");
+export const Jacquard12Charted = /* @__PURE__ */ define("Jacquard 12 Charted");
+export const Jacquard_12Charted = /* @__PURE__ */ define("Jacquard 12 Charted");
+export const Jacquard_12_Charted = /* @__PURE__ */ define("Jacquard 12 Charted");
+export const Jacquard24 = /* @__PURE__ */ define("Jacquard 24");
+export const Jacquard_24 = /* @__PURE__ */ define("Jacquard 24");
+export const Jacquard24Charted = /* @__PURE__ */ define("Jacquard 24 Charted");
+export const Jacquard_24Charted = /* @__PURE__ */ define("Jacquard 24 Charted");
+export const Jacquard_24_Charted = /* @__PURE__ */ define("Jacquard 24 Charted");
+export const JacquardaBastarda9 = /* @__PURE__ */ define("Jacquarda Bastarda 9");
+export const JacquardaBastarda_9 = /* @__PURE__ */ define("Jacquarda Bastarda 9");
+export const Jacquarda_Bastarda_9 = /* @__PURE__ */ define("Jacquarda Bastarda 9");
+export const JacquardaBastarda9Charted = /* @__PURE__ */ define("Jacquarda Bastarda 9 Charted");
+export const JacquardaBastarda_9Charted = /* @__PURE__ */ define("Jacquarda Bastarda 9 Charted");
+export const Jacquarda_Bastarda_9_Charted = /* @__PURE__ */ define("Jacquarda Bastarda 9 Charted");
+export const JacquesFrancois = /* @__PURE__ */ define("Jacques Francois");
+export const Jacques_Francois = /* @__PURE__ */ define("Jacques Francois");
+export const JacquesFrancoisShadow = /* @__PURE__ */ define("Jacques Francois Shadow");
+export const Jacques_Francois_Shadow = /* @__PURE__ */ define("Jacques Francois Shadow");
+export const Jaini = /* @__PURE__ */ define("Jaini");
+export const JainiPurva = /* @__PURE__ */ define("Jaini Purva");
+export const Jaini_Purva = /* @__PURE__ */ define("Jaini Purva");
+export const Jaldi = /* @__PURE__ */ define("Jaldi");
+export const Jaro = /* @__PURE__ */ define("Jaro");
+export const Jersey10 = /* @__PURE__ */ define("Jersey 10");
+export const Jersey_10 = /* @__PURE__ */ define("Jersey 10");
+export const Jersey10Charted = /* @__PURE__ */ define("Jersey 10 Charted");
+export const Jersey_10Charted = /* @__PURE__ */ define("Jersey 10 Charted");
+export const Jersey_10_Charted = /* @__PURE__ */ define("Jersey 10 Charted");
+export const Jersey15 = /* @__PURE__ */ define("Jersey 15");
+export const Jersey_15 = /* @__PURE__ */ define("Jersey 15");
+export const Jersey15Charted = /* @__PURE__ */ define("Jersey 15 Charted");
+export const Jersey_15Charted = /* @__PURE__ */ define("Jersey 15 Charted");
+export const Jersey_15_Charted = /* @__PURE__ */ define("Jersey 15 Charted");
+export const Jersey20 = /* @__PURE__ */ define("Jersey 20");
+export const Jersey_20 = /* @__PURE__ */ define("Jersey 20");
+export const Jersey20Charted = /* @__PURE__ */ define("Jersey 20 Charted");
+export const Jersey_20Charted = /* @__PURE__ */ define("Jersey 20 Charted");
+export const Jersey_20_Charted = /* @__PURE__ */ define("Jersey 20 Charted");
+export const Jersey25 = /* @__PURE__ */ define("Jersey 25");
+export const Jersey_25 = /* @__PURE__ */ define("Jersey 25");
+export const Jersey25Charted = /* @__PURE__ */ define("Jersey 25 Charted");
+export const Jersey_25Charted = /* @__PURE__ */ define("Jersey 25 Charted");
+export const Jersey_25_Charted = /* @__PURE__ */ define("Jersey 25 Charted");
+export const JetBrainsMono = /* @__PURE__ */ define("JetBrains Mono");
+export const JetBrains_Mono = /* @__PURE__ */ define("JetBrains Mono");
+export const JetbrainsMono = /* @__PURE__ */ define("JetBrains Mono");
+export const JimNightshade = /* @__PURE__ */ define("Jim Nightshade");
+export const Jim_Nightshade = /* @__PURE__ */ define("Jim Nightshade");
+export const Joan = /* @__PURE__ */ define("Joan");
+export const JockeyOne = /* @__PURE__ */ define("Jockey One");
+export const Jockey_One = /* @__PURE__ */ define("Jockey One");
+export const JollyLodger = /* @__PURE__ */ define("Jolly Lodger");
+export const Jolly_Lodger = /* @__PURE__ */ define("Jolly Lodger");
+export const Jomhuria = /* @__PURE__ */ define("Jomhuria");
+export const Jomolhari = /* @__PURE__ */ define("Jomolhari");
+export const JosefinSans = /* @__PURE__ */ define("Josefin Sans");
+export const Josefin_Sans = /* @__PURE__ */ define("Josefin Sans");
+export const JosefinSlab = /* @__PURE__ */ define("Josefin Slab");
+export const Josefin_Slab = /* @__PURE__ */ define("Josefin Slab");
+export const Jost = /* @__PURE__ */ define("Jost");
+export const JotiOne = /* @__PURE__ */ define("Joti One");
+export const Joti_One = /* @__PURE__ */ define("Joti One");
+export const Jua = /* @__PURE__ */ define("Jua");
+export const Judson = /* @__PURE__ */ define("Judson");
+export const Julee = /* @__PURE__ */ define("Julee");
+export const JuliusSansOne = /* @__PURE__ */ define("Julius Sans One");
+export const Julius_Sans_One = /* @__PURE__ */ define("Julius Sans One");
+export const Junge = /* @__PURE__ */ define("Junge");
+export const Jura = /* @__PURE__ */ define("Jura");
+export const JustAnotherHand = /* @__PURE__ */ define("Just Another Hand");
+export const Just_Another_Hand = /* @__PURE__ */ define("Just Another Hand");
+export const JustMeAgainDownHere = /* @__PURE__ */ define("Just Me Again Down Here");
+export const Just_Me_Again_Down_Here = /* @__PURE__ */ define("Just Me Again Down Here");
+export const K2D = /* @__PURE__ */ define("K2D");
+export const K2d = /* @__PURE__ */ define("K2D");
+export const Kablammo = /* @__PURE__ */ define("Kablammo");
+export const Kadwa = /* @__PURE__ */ define("Kadwa");
+export const KaiseiDecol = /* @__PURE__ */ define("Kaisei Decol");
+export const Kaisei_Decol = /* @__PURE__ */ define("Kaisei Decol");
+export const KaiseiHarunoUmi = /* @__PURE__ */ define("Kaisei HarunoUmi");
+export const KaiseiHarunoumi = /* @__PURE__ */ define("Kaisei HarunoUmi");
+export const Kaisei_HarunoUmi = /* @__PURE__ */ define("Kaisei HarunoUmi");
+export const KaiseiOpti = /* @__PURE__ */ define("Kaisei Opti");
+export const Kaisei_Opti = /* @__PURE__ */ define("Kaisei Opti");
+export const KaiseiTokumin = /* @__PURE__ */ define("Kaisei Tokumin");
+export const Kaisei_Tokumin = /* @__PURE__ */ define("Kaisei Tokumin");
+export const Kalam = /* @__PURE__ */ define("Kalam");
+export const Kalnia = /* @__PURE__ */ define("Kalnia");
+export const KalniaGlaze = /* @__PURE__ */ define("Kalnia Glaze");
+export const Kalnia_Glaze = /* @__PURE__ */ define("Kalnia Glaze");
+export const Kameron = /* @__PURE__ */ define("Kameron");
+export const Kanchenjunga = /* @__PURE__ */ define("Kanchenjunga");
+export const Kanit = /* @__PURE__ */ define("Kanit");
+export const KantumruyPro = /* @__PURE__ */ define("Kantumruy Pro");
+export const Kantumruy_Pro = /* @__PURE__ */ define("Kantumruy Pro");
+export const Kapakana = /* @__PURE__ */ define("Kapakana");
+export const Karantina = /* @__PURE__ */ define("Karantina");
+export const Karla = /* @__PURE__ */ define("Karla");
+export const KarlaTamilInclined = /* @__PURE__ */ define("Karla Tamil Inclined");
+export const Karla_Tamil_Inclined = /* @__PURE__ */ define("Karla Tamil Inclined");
+export const KarlaTamilUpright = /* @__PURE__ */ define("Karla Tamil Upright");
+export const Karla_Tamil_Upright = /* @__PURE__ */ define("Karla Tamil Upright");
+export const Karma = /* @__PURE__ */ define("Karma");
+export const Katibeh = /* @__PURE__ */ define("Katibeh");
+export const KaushanScript = /* @__PURE__ */ define("Kaushan Script");
+export const Kaushan_Script = /* @__PURE__ */ define("Kaushan Script");
+export const Kavivanar = /* @__PURE__ */ define("Kavivanar");
+export const Kavoon = /* @__PURE__ */ define("Kavoon");
+export const KayPhoDu = /* @__PURE__ */ define("Kay Pho Du");
+export const Kay_Pho_Du = /* @__PURE__ */ define("Kay Pho Du");
+export const KdamThmorPro = /* @__PURE__ */ define("Kdam Thmor Pro");
+export const Kdam_Thmor_Pro = /* @__PURE__ */ define("Kdam Thmor Pro");
+export const KeaniaOne = /* @__PURE__ */ define("Keania One");
+export const Keania_One = /* @__PURE__ */ define("Keania One");
+export const Kedebideri = /* @__PURE__ */ define("Kedebideri");
+export const KellySlab = /* @__PURE__ */ define("Kelly Slab");
+export const Kelly_Slab = /* @__PURE__ */ define("Kelly Slab");
+export const Kenia = /* @__PURE__ */ define("Kenia");
+export const Khand = /* @__PURE__ */ define("Khand");
+export const Khmer = /* @__PURE__ */ define("Khmer");
+export const Khula = /* @__PURE__ */ define("Khula");
+export const Kings = /* @__PURE__ */ define("Kings");
+export const KirangHaerang = /* @__PURE__ */ define("Kirang Haerang");
+export const Kirang_Haerang = /* @__PURE__ */ define("Kirang Haerang");
+export const KiteOne = /* @__PURE__ */ define("Kite One");
+export const Kite_One = /* @__PURE__ */ define("Kite One");
+export const KiwiMaru = /* @__PURE__ */ define("Kiwi Maru");
+export const Kiwi_Maru = /* @__PURE__ */ define("Kiwi Maru");
+export const KleeOne = /* @__PURE__ */ define("Klee One");
+export const Klee_One = /* @__PURE__ */ define("Klee One");
+export const Knewave = /* @__PURE__ */ define("Knewave");
+export const Kodchasan = /* @__PURE__ */ define("Kodchasan");
+export const KodeMono = /* @__PURE__ */ define("Kode Mono");
+export const Kode_Mono = /* @__PURE__ */ define("Kode Mono");
+export const KohSantepheap = /* @__PURE__ */ define("Koh Santepheap");
+export const Koh_Santepheap = /* @__PURE__ */ define("Koh Santepheap");
+export const KoHo = /* @__PURE__ */ define("KoHo");
+export const Koho = /* @__PURE__ */ define("KoHo");
+export const KolkerBrush = /* @__PURE__ */ define("Kolker Brush");
+export const Kolker_Brush = /* @__PURE__ */ define("Kolker Brush");
+export const KonkhmerSleokchher = /* @__PURE__ */ define("Konkhmer Sleokchher");
+export const Konkhmer_Sleokchher = /* @__PURE__ */ define("Konkhmer Sleokchher");
+export const Kosugi = /* @__PURE__ */ define("Kosugi");
+export const KosugiMaru = /* @__PURE__ */ define("Kosugi Maru");
+export const Kosugi_Maru = /* @__PURE__ */ define("Kosugi Maru");
+export const KottaOne = /* @__PURE__ */ define("Kotta One");
+export const Kotta_One = /* @__PURE__ */ define("Kotta One");
+export const Koulen = /* @__PURE__ */ define("Koulen");
+export const Kranky = /* @__PURE__ */ define("Kranky");
+export const Kreon = /* @__PURE__ */ define("Kreon");
+export const Kripa = /* @__PURE__ */ define("Kripa");
+export const Kristi = /* @__PURE__ */ define("Kristi");
+export const KronaOne = /* @__PURE__ */ define("Krona One");
+export const Krona_One = /* @__PURE__ */ define("Krona One");
+export const Krub = /* @__PURE__ */ define("Krub");
+export const Kufam = /* @__PURE__ */ define("Kufam");
+export const KulimPark = /* @__PURE__ */ define("Kulim Park");
+export const Kulim_Park = /* @__PURE__ */ define("Kulim Park");
+export const KumarOne = /* @__PURE__ */ define("Kumar One");
+export const Kumar_One = /* @__PURE__ */ define("Kumar One");
+export const KumarOneOutline = /* @__PURE__ */ define("Kumar One Outline");
+export const Kumar_One_Outline = /* @__PURE__ */ define("Kumar One Outline");
+export const KumbhSans = /* @__PURE__ */ define("Kumbh Sans");
+export const Kumbh_Sans = /* @__PURE__ */ define("Kumbh Sans");
+export const Kurale = /* @__PURE__ */ define("Kurale");
+export const LaBelleAurore = /* @__PURE__ */ define("La Belle Aurore");
+export const La_Belle_Aurore = /* @__PURE__ */ define("La Belle Aurore");
+export const Labrada = /* @__PURE__ */ define("Labrada");
+export const Lacquer = /* @__PURE__ */ define("Lacquer");
+export const Laila = /* @__PURE__ */ define("Laila");
+export const LakkiReddy = /* @__PURE__ */ define("Lakki Reddy");
+export const Lakki_Reddy = /* @__PURE__ */ define("Lakki Reddy");
+export const Lalezar = /* @__PURE__ */ define("Lalezar");
+export const Lancelot = /* @__PURE__ */ define("Lancelot");
+export const Langar = /* @__PURE__ */ define("Langar");
+export const Lateef = /* @__PURE__ */ define("Lateef");
+export const Lato = /* @__PURE__ */ define("Lato");
+export const LavishlyYours = /* @__PURE__ */ define("Lavishly Yours");
+export const Lavishly_Yours = /* @__PURE__ */ define("Lavishly Yours");
+export const LeagueGothic = /* @__PURE__ */ define("League Gothic");
+export const League_Gothic = /* @__PURE__ */ define("League Gothic");
+export const LeagueScript = /* @__PURE__ */ define("League Script");
+export const League_Script = /* @__PURE__ */ define("League Script");
+export const LeagueSpartan = /* @__PURE__ */ define("League Spartan");
+export const League_Spartan = /* @__PURE__ */ define("League Spartan");
+export const LeckerliOne = /* @__PURE__ */ define("Leckerli One");
+export const Leckerli_One = /* @__PURE__ */ define("Leckerli One");
+export const Ledger = /* @__PURE__ */ define("Ledger");
+export const Lekton = /* @__PURE__ */ define("Lekton");
+export const Lemon = /* @__PURE__ */ define("Lemon");
+export const Lemonada = /* @__PURE__ */ define("Lemonada");
+export const Lexend = /* @__PURE__ */ define("Lexend");
+export const LexendDeca = /* @__PURE__ */ define("Lexend Deca");
+export const Lexend_Deca = /* @__PURE__ */ define("Lexend Deca");
+export const LexendExa = /* @__PURE__ */ define("Lexend Exa");
+export const Lexend_Exa = /* @__PURE__ */ define("Lexend Exa");
+export const LexendGiga = /* @__PURE__ */ define("Lexend Giga");
+export const Lexend_Giga = /* @__PURE__ */ define("Lexend Giga");
+export const LexendMega = /* @__PURE__ */ define("Lexend Mega");
+export const Lexend_Mega = /* @__PURE__ */ define("Lexend Mega");
+export const LexendPeta = /* @__PURE__ */ define("Lexend Peta");
+export const Lexend_Peta = /* @__PURE__ */ define("Lexend Peta");
+export const LexendTera = /* @__PURE__ */ define("Lexend Tera");
+export const Lexend_Tera = /* @__PURE__ */ define("Lexend Tera");
+export const LexendZetta = /* @__PURE__ */ define("Lexend Zetta");
+export const Lexend_Zetta = /* @__PURE__ */ define("Lexend Zetta");
+export const LibertinusKeyboard = /* @__PURE__ */ define("Libertinus Keyboard");
+export const Libertinus_Keyboard = /* @__PURE__ */ define("Libertinus Keyboard");
+export const LibertinusMath = /* @__PURE__ */ define("Libertinus Math");
+export const Libertinus_Math = /* @__PURE__ */ define("Libertinus Math");
+export const LibertinusMono = /* @__PURE__ */ define("Libertinus Mono");
+export const Libertinus_Mono = /* @__PURE__ */ define("Libertinus Mono");
+export const LibertinusSans = /* @__PURE__ */ define("Libertinus Sans");
+export const Libertinus_Sans = /* @__PURE__ */ define("Libertinus Sans");
+export const LibertinusSerif = /* @__PURE__ */ define("Libertinus Serif");
+export const Libertinus_Serif = /* @__PURE__ */ define("Libertinus Serif");
+export const LibertinusSerifDisplay = /* @__PURE__ */ define("Libertinus Serif Display");
+export const Libertinus_Serif_Display = /* @__PURE__ */ define("Libertinus Serif Display");
+export const LibreBarcode128 = /* @__PURE__ */ define("Libre Barcode 128");
+export const LibreBarcode_128 = /* @__PURE__ */ define("Libre Barcode 128");
+export const Libre_Barcode_128 = /* @__PURE__ */ define("Libre Barcode 128");
+export const LibreBarcode128Text = /* @__PURE__ */ define("Libre Barcode 128 Text");
+export const LibreBarcode_128Text = /* @__PURE__ */ define("Libre Barcode 128 Text");
+export const Libre_Barcode_128_Text = /* @__PURE__ */ define("Libre Barcode 128 Text");
+export const LibreBarcode39 = /* @__PURE__ */ define("Libre Barcode 39");
+export const LibreBarcode_39 = /* @__PURE__ */ define("Libre Barcode 39");
+export const Libre_Barcode_39 = /* @__PURE__ */ define("Libre Barcode 39");
+export const LibreBarcode39Extended = /* @__PURE__ */ define("Libre Barcode 39 Extended");
+export const LibreBarcode_39Extended = /* @__PURE__ */ define("Libre Barcode 39 Extended");
+export const Libre_Barcode_39_Extended = /* @__PURE__ */ define("Libre Barcode 39 Extended");
+export const LibreBarcode39ExtendedText = /* @__PURE__ */ define("Libre Barcode 39 Extended Text");
+export const LibreBarcode_39ExtendedText = /* @__PURE__ */ define("Libre Barcode 39 Extended Text");
+export const Libre_Barcode_39_Extended_Text = /* @__PURE__ */ define(
+  "Libre Barcode 39 Extended Text",
+);
+export const LibreBarcode39Text = /* @__PURE__ */ define("Libre Barcode 39 Text");
+export const LibreBarcode_39Text = /* @__PURE__ */ define("Libre Barcode 39 Text");
+export const Libre_Barcode_39_Text = /* @__PURE__ */ define("Libre Barcode 39 Text");
+export const LibreBarcodeEAN13Text = /* @__PURE__ */ define("Libre Barcode EAN13 Text");
+export const LibreBarcodeEan13Text = /* @__PURE__ */ define("Libre Barcode EAN13 Text");
+export const Libre_Barcode_EAN13_Text = /* @__PURE__ */ define("Libre Barcode EAN13 Text");
+export const LibreBaskerville = /* @__PURE__ */ define("Libre Baskerville");
+export const Libre_Baskerville = /* @__PURE__ */ define("Libre Baskerville");
+export const LibreBodoni = /* @__PURE__ */ define("Libre Bodoni");
+export const Libre_Bodoni = /* @__PURE__ */ define("Libre Bodoni");
+export const LibreCaslonCondensed = /* @__PURE__ */ define("Libre Caslon Condensed");
+export const Libre_Caslon_Condensed = /* @__PURE__ */ define("Libre Caslon Condensed");
+export const LibreCaslonDisplay = /* @__PURE__ */ define("Libre Caslon Display");
+export const Libre_Caslon_Display = /* @__PURE__ */ define("Libre Caslon Display");
+export const LibreCaslonText = /* @__PURE__ */ define("Libre Caslon Text");
+export const Libre_Caslon_Text = /* @__PURE__ */ define("Libre Caslon Text");
+export const LibreFranklin = /* @__PURE__ */ define("Libre Franklin");
+export const Libre_Franklin = /* @__PURE__ */ define("Libre Franklin");
+export const Licorice = /* @__PURE__ */ define("Licorice");
+export const LifeSavers = /* @__PURE__ */ define("Life Savers");
+export const Life_Savers = /* @__PURE__ */ define("Life Savers");
+export const Lilex = /* @__PURE__ */ define("Lilex");
+export const LilitaOne = /* @__PURE__ */ define("Lilita One");
+export const Lilita_One = /* @__PURE__ */ define("Lilita One");
+export const LilyScriptOne = /* @__PURE__ */ define("Lily Script One");
+export const Lily_Script_One = /* @__PURE__ */ define("Lily Script One");
+export const Limelight = /* @__PURE__ */ define("Limelight");
+export const LindenHill = /* @__PURE__ */ define("Linden Hill");
+export const Linden_Hill = /* @__PURE__ */ define("Linden Hill");
+export const LINESeedJP = /* @__PURE__ */ define("LINE Seed JP");
+export const LINE_Seed_JP = /* @__PURE__ */ define("LINE Seed JP");
+export const LineSeedJp = /* @__PURE__ */ define("LINE Seed JP");
+export const Linefont = /* @__PURE__ */ define("Linefont");
+export const LisuBosa = /* @__PURE__ */ define("Lisu Bosa");
+export const Lisu_Bosa = /* @__PURE__ */ define("Lisu Bosa");
+export const Liter = /* @__PURE__ */ define("Liter");
+export const Literata = /* @__PURE__ */ define("Literata");
+export const LiuJianMaoCao = /* @__PURE__ */ define("Liu Jian Mao Cao");
+export const Liu_Jian_Mao_Cao = /* @__PURE__ */ define("Liu Jian Mao Cao");
+export const Livvic = /* @__PURE__ */ define("Livvic");
+export const Lobster = /* @__PURE__ */ define("Lobster");
+export const LobsterTwo = /* @__PURE__ */ define("Lobster Two");
+export const Lobster_Two = /* @__PURE__ */ define("Lobster Two");
+export const LondrinaOutline = /* @__PURE__ */ define("Londrina Outline");
+export const Londrina_Outline = /* @__PURE__ */ define("Londrina Outline");
+export const LondrinaShadow = /* @__PURE__ */ define("Londrina Shadow");
+export const Londrina_Shadow = /* @__PURE__ */ define("Londrina Shadow");
+export const LondrinaSketch = /* @__PURE__ */ define("Londrina Sketch");
+export const Londrina_Sketch = /* @__PURE__ */ define("Londrina Sketch");
+export const LondrinaSolid = /* @__PURE__ */ define("Londrina Solid");
+export const Londrina_Solid = /* @__PURE__ */ define("Londrina Solid");
+export const LongCang = /* @__PURE__ */ define("Long Cang");
+export const Long_Cang = /* @__PURE__ */ define("Long Cang");
+export const Lora = /* @__PURE__ */ define("Lora");
+export const LoveLight = /* @__PURE__ */ define("Love Light");
+export const Love_Light = /* @__PURE__ */ define("Love Light");
+export const LoveYaLikeASister = /* @__PURE__ */ define("Love Ya Like A Sister");
+export const Love_Ya_Like_A_Sister = /* @__PURE__ */ define("Love Ya Like A Sister");
+export const LovedByTheKing = /* @__PURE__ */ define("Loved by the King");
+export const Loved_by_the_King = /* @__PURE__ */ define("Loved by the King");
+export const LoversQuarrel = /* @__PURE__ */ define("Lovers Quarrel");
+export const Lovers_Quarrel = /* @__PURE__ */ define("Lovers Quarrel");
+export const LuckiestGuy = /* @__PURE__ */ define("Luckiest Guy");
+export const Luckiest_Guy = /* @__PURE__ */ define("Luckiest Guy");
+export const Lugrasimo = /* @__PURE__ */ define("Lugrasimo");
+export const Lumanosimo = /* @__PURE__ */ define("Lumanosimo");
+export const Lunasima = /* @__PURE__ */ define("Lunasima");
+export const Lusitana = /* @__PURE__ */ define("Lusitana");
+export const Lustria = /* @__PURE__ */ define("Lustria");
+export const LuxuriousRoman = /* @__PURE__ */ define("Luxurious Roman");
+export const Luxurious_Roman = /* @__PURE__ */ define("Luxurious Roman");
+export const LuxuriousScript = /* @__PURE__ */ define("Luxurious Script");
+export const Luxurious_Script = /* @__PURE__ */ define("Luxurious Script");
+export const LXGWMarkerGothic = /* @__PURE__ */ define("LXGW Marker Gothic");
+export const LXGW_Marker_Gothic = /* @__PURE__ */ define("LXGW Marker Gothic");
+export const LxgwMarkerGothic = /* @__PURE__ */ define("LXGW Marker Gothic");
+export const LXGWWenKaiMonoTC = /* @__PURE__ */ define("LXGW WenKai Mono TC");
+export const LXGW_WenKai_Mono_TC = /* @__PURE__ */ define("LXGW WenKai Mono TC");
+export const LxgwWenkaiMonoTc = /* @__PURE__ */ define("LXGW WenKai Mono TC");
+export const LXGWWenKaiTC = /* @__PURE__ */ define("LXGW WenKai TC");
+export const LXGW_WenKai_TC = /* @__PURE__ */ define("LXGW WenKai TC");
+export const LxgwWenkaiTc = /* @__PURE__ */ define("LXGW WenKai TC");
+export const MPLUS1 = /* @__PURE__ */ define("M PLUS 1");
+export const MPlus_1 = /* @__PURE__ */ define("M PLUS 1");
+export const M_PLUS_1 = /* @__PURE__ */ define("M PLUS 1");
+export const MPLUS1Code = /* @__PURE__ */ define("M PLUS 1 Code");
+export const MPlus_1Code = /* @__PURE__ */ define("M PLUS 1 Code");
+export const M_PLUS_1_Code = /* @__PURE__ */ define("M PLUS 1 Code");
+export const MPLUS1p = /* @__PURE__ */ define("M PLUS 1p");
+export const MPlus_1p = /* @__PURE__ */ define("M PLUS 1p");
+export const M_PLUS_1p = /* @__PURE__ */ define("M PLUS 1p");
+export const MPLUS2 = /* @__PURE__ */ define("M PLUS 2");
+export const MPlus_2 = /* @__PURE__ */ define("M PLUS 2");
+export const M_PLUS_2 = /* @__PURE__ */ define("M PLUS 2");
+export const MPLUSCodeLatin = /* @__PURE__ */ define("M PLUS Code Latin");
+export const MPlusCodeLatin = /* @__PURE__ */ define("M PLUS Code Latin");
+export const M_PLUS_Code_Latin = /* @__PURE__ */ define("M PLUS Code Latin");
+export const MPLUSRounded1c = /* @__PURE__ */ define("M PLUS Rounded 1c");
+export const MPlusRounded_1c = /* @__PURE__ */ define("M PLUS Rounded 1c");
+export const M_PLUS_Rounded_1c = /* @__PURE__ */ define("M PLUS Rounded 1c");
+export const MPLUSU = /* @__PURE__ */ define("M PLUS U");
+export const MPlusU = /* @__PURE__ */ define("M PLUS U");
+export const M_PLUS_U = /* @__PURE__ */ define("M PLUS U");
+export const MaShanZheng = /* @__PURE__ */ define("Ma Shan Zheng");
+export const Ma_Shan_Zheng = /* @__PURE__ */ define("Ma Shan Zheng");
+export const Macondo = /* @__PURE__ */ define("Macondo");
+export const MacondoSwashCaps = /* @__PURE__ */ define("Macondo Swash Caps");
+export const Macondo_Swash_Caps = /* @__PURE__ */ define("Macondo Swash Caps");
+export const Mada = /* @__PURE__ */ define("Mada");
+export const MadimiOne = /* @__PURE__ */ define("Madimi One");
+export const Madimi_One = /* @__PURE__ */ define("Madimi One");
+export const Magra = /* @__PURE__ */ define("Magra");
+export const MaidenOrange = /* @__PURE__ */ define("Maiden Orange");
+export const Maiden_Orange = /* @__PURE__ */ define("Maiden Orange");
+export const Maitree = /* @__PURE__ */ define("Maitree");
+export const MajorMonoDisplay = /* @__PURE__ */ define("Major Mono Display");
+export const Major_Mono_Display = /* @__PURE__ */ define("Major Mono Display");
+export const Mako = /* @__PURE__ */ define("Mako");
+export const Mali = /* @__PURE__ */ define("Mali");
+export const Mallanna = /* @__PURE__ */ define("Mallanna");
+export const Maname = /* @__PURE__ */ define("Maname");
+export const Mandali = /* @__PURE__ */ define("Mandali");
+export const Manjari = /* @__PURE__ */ define("Manjari");
+export const Manrope = /* @__PURE__ */ define("Manrope");
+export const Mansalva = /* @__PURE__ */ define("Mansalva");
+export const Manuale = /* @__PURE__ */ define("Manuale");
+export const ManufacturingConsent = /* @__PURE__ */ define("Manufacturing Consent");
+export const Manufacturing_Consent = /* @__PURE__ */ define("Manufacturing Consent");
+export const Marcellus = /* @__PURE__ */ define("Marcellus");
+export const MarcellusSC = /* @__PURE__ */ define("Marcellus SC");
+export const MarcellusSc = /* @__PURE__ */ define("Marcellus SC");
+export const Marcellus_SC = /* @__PURE__ */ define("Marcellus SC");
+export const MarckScript = /* @__PURE__ */ define("Marck Script");
+export const Marck_Script = /* @__PURE__ */ define("Marck Script");
+export const Margarine = /* @__PURE__ */ define("Margarine");
+export const Marhey = /* @__PURE__ */ define("Marhey");
+export const MarkaziText = /* @__PURE__ */ define("Markazi Text");
+export const Markazi_Text = /* @__PURE__ */ define("Markazi Text");
+export const MarkoOne = /* @__PURE__ */ define("Marko One");
+export const Marko_One = /* @__PURE__ */ define("Marko One");
+export const Marmelad = /* @__PURE__ */ define("Marmelad");
+export const Martel = /* @__PURE__ */ define("Martel");
+export const MartelSans = /* @__PURE__ */ define("Martel Sans");
+export const Martel_Sans = /* @__PURE__ */ define("Martel Sans");
+export const MartianMono = /* @__PURE__ */ define("Martian Mono");
+export const Martian_Mono = /* @__PURE__ */ define("Martian Mono");
+export const Marvel = /* @__PURE__ */ define("Marvel");
+export const Matangi = /* @__PURE__ */ define("Matangi");
+export const Mate = /* @__PURE__ */ define("Mate");
+export const MateSC = /* @__PURE__ */ define("Mate SC");
+export const MateSc = /* @__PURE__ */ define("Mate SC");
+export const Mate_SC = /* @__PURE__ */ define("Mate SC");
+export const Matemasie = /* @__PURE__ */ define("Matemasie");
+export const MaterialIcons = /* @__PURE__ */ define("Material Icons");
+export const Material_Icons = /* @__PURE__ */ define("Material Icons");
+export const MaterialIconsOutlined = /* @__PURE__ */ define("Material Icons Outlined");
+export const Material_Icons_Outlined = /* @__PURE__ */ define("Material Icons Outlined");
+export const MaterialIconsRound = /* @__PURE__ */ define("Material Icons Round");
+export const Material_Icons_Round = /* @__PURE__ */ define("Material Icons Round");
+export const MaterialIconsSharp = /* @__PURE__ */ define("Material Icons Sharp");
+export const Material_Icons_Sharp = /* @__PURE__ */ define("Material Icons Sharp");
+export const MaterialIconsTwoTone = /* @__PURE__ */ define("Material Icons Two Tone");
+export const Material_Icons_Two_Tone = /* @__PURE__ */ define("Material Icons Two Tone");
+export const MaterialSymbols = /* @__PURE__ */ define("Material Symbols");
+export const Material_Symbols = /* @__PURE__ */ define("Material Symbols");
+export const MaterialSymbolsOutlined = /* @__PURE__ */ define("Material Symbols Outlined");
+export const Material_Symbols_Outlined = /* @__PURE__ */ define("Material Symbols Outlined");
+export const MaterialSymbolsRounded = /* @__PURE__ */ define("Material Symbols Rounded");
+export const Material_Symbols_Rounded = /* @__PURE__ */ define("Material Symbols Rounded");
+export const MaterialSymbolsSharp = /* @__PURE__ */ define("Material Symbols Sharp");
+export const Material_Symbols_Sharp = /* @__PURE__ */ define("Material Symbols Sharp");
+export const MavenPro = /* @__PURE__ */ define("Maven Pro");
+export const Maven_Pro = /* @__PURE__ */ define("Maven Pro");
+export const McLaren = /* @__PURE__ */ define("McLaren");
+export const Mclaren = /* @__PURE__ */ define("McLaren");
+export const MeaCulpa = /* @__PURE__ */ define("Mea Culpa");
+export const Mea_Culpa = /* @__PURE__ */ define("Mea Culpa");
+export const Meddon = /* @__PURE__ */ define("Meddon");
+export const MedievalSharp = /* @__PURE__ */ define("MedievalSharp");
+export const Medievalsharp = /* @__PURE__ */ define("MedievalSharp");
+export const MedulaOne = /* @__PURE__ */ define("Medula One");
+export const Medula_One = /* @__PURE__ */ define("Medula One");
+export const MeeraInimai = /* @__PURE__ */ define("Meera Inimai");
+export const Meera_Inimai = /* @__PURE__ */ define("Meera Inimai");
+export const Megrim = /* @__PURE__ */ define("Megrim");
+export const MeieScript = /* @__PURE__ */ define("Meie Script");
+export const Meie_Script = /* @__PURE__ */ define("Meie Script");
+export const Menbere = /* @__PURE__ */ define("Menbere");
+export const MeowScript = /* @__PURE__ */ define("Meow Script");
+export const Meow_Script = /* @__PURE__ */ define("Meow Script");
+export const Merienda = /* @__PURE__ */ define("Merienda");
+export const MeriendaOne = /* @__PURE__ */ define("Merienda One");
+export const Merienda_One = /* @__PURE__ */ define("Merienda One");
+export const Merriweather = /* @__PURE__ */ define("Merriweather");
+export const MerriweatherSans = /* @__PURE__ */ define("Merriweather Sans");
+export const Merriweather_Sans = /* @__PURE__ */ define("Merriweather Sans");
+export const Metal = /* @__PURE__ */ define("Metal");
+export const MetalMania = /* @__PURE__ */ define("Metal Mania");
+export const Metal_Mania = /* @__PURE__ */ define("Metal Mania");
+export const Metamorphous = /* @__PURE__ */ define("Metamorphous");
+export const Metrophobic = /* @__PURE__ */ define("Metrophobic");
+export const Michroma = /* @__PURE__ */ define("Michroma");
+export const Micro5 = /* @__PURE__ */ define("Micro 5");
+export const Micro_5 = /* @__PURE__ */ define("Micro 5");
+export const Micro5Charted = /* @__PURE__ */ define("Micro 5 Charted");
+export const Micro_5Charted = /* @__PURE__ */ define("Micro 5 Charted");
+export const Micro_5_Charted = /* @__PURE__ */ define("Micro 5 Charted");
+export const Milonga = /* @__PURE__ */ define("Milonga");
+export const Miltonian = /* @__PURE__ */ define("Miltonian");
+export const MiltonianTattoo = /* @__PURE__ */ define("Miltonian Tattoo");
+export const Miltonian_Tattoo = /* @__PURE__ */ define("Miltonian Tattoo");
+export const Mina = /* @__PURE__ */ define("Mina");
+export const Mingzat = /* @__PURE__ */ define("Mingzat");
+export const Miniver = /* @__PURE__ */ define("Miniver");
+export const MirandaSans = /* @__PURE__ */ define("Miranda Sans");
+export const Miranda_Sans = /* @__PURE__ */ define("Miranda Sans");
+export const MiriamLibre = /* @__PURE__ */ define("Miriam Libre");
+export const Miriam_Libre = /* @__PURE__ */ define("Miriam Libre");
+export const Mirza = /* @__PURE__ */ define("Mirza");
+export const MissFajardose = /* @__PURE__ */ define("Miss Fajardose");
+export const Miss_Fajardose = /* @__PURE__ */ define("Miss Fajardose");
+export const Mitr = /* @__PURE__ */ define("Mitr");
+export const MochiyPopOne = /* @__PURE__ */ define("Mochiy Pop One");
+export const Mochiy_Pop_One = /* @__PURE__ */ define("Mochiy Pop One");
+export const MochiyPopPOne = /* @__PURE__ */ define("Mochiy Pop P One");
+export const Mochiy_Pop_P_One = /* @__PURE__ */ define("Mochiy Pop P One");
+export const Modak = /* @__PURE__ */ define("Modak");
+export const ModernAntiqua = /* @__PURE__ */ define("Modern Antiqua");
+export const Modern_Antiqua = /* @__PURE__ */ define("Modern Antiqua");
+export const Moderustic = /* @__PURE__ */ define("Moderustic");
+export const Mogra = /* @__PURE__ */ define("Mogra");
+export const Mohave = /* @__PURE__ */ define("Mohave");
+export const MoiraiOne = /* @__PURE__ */ define("Moirai One");
+export const Moirai_One = /* @__PURE__ */ define("Moirai One");
+export const Molengo = /* @__PURE__ */ define("Molengo");
+export const Molle = /* @__PURE__ */ define("Molle");
+export const MomoSignature = /* @__PURE__ */ define("Momo Signature");
+export const Momo_Signature = /* @__PURE__ */ define("Momo Signature");
+export const MomoTrustDisplay = /* @__PURE__ */ define("Momo Trust Display");
+export const Momo_Trust_Display = /* @__PURE__ */ define("Momo Trust Display");
+export const MomoTrustSans = /* @__PURE__ */ define("Momo Trust Sans");
+export const Momo_Trust_Sans = /* @__PURE__ */ define("Momo Trust Sans");
+export const MonaSans = /* @__PURE__ */ define("Mona Sans");
+export const Mona_Sans = /* @__PURE__ */ define("Mona Sans");
+export const Monda = /* @__PURE__ */ define("Monda");
+export const Monofett = /* @__PURE__ */ define("Monofett");
+export const Monomakh = /* @__PURE__ */ define("Monomakh");
+export const MonomaniacOne = /* @__PURE__ */ define("Monomaniac One");
+export const Monomaniac_One = /* @__PURE__ */ define("Monomaniac One");
+export const Monoton = /* @__PURE__ */ define("Monoton");
+export const MonsieurLaDoulaise = /* @__PURE__ */ define("Monsieur La Doulaise");
+export const Monsieur_La_Doulaise = /* @__PURE__ */ define("Monsieur La Doulaise");
+export const Montaga = /* @__PURE__ */ define("Montaga");
+export const MontaguSlab = /* @__PURE__ */ define("Montagu Slab");
+export const Montagu_Slab = /* @__PURE__ */ define("Montagu Slab");
+export const MonteCarlo = /* @__PURE__ */ define("MonteCarlo");
+export const Montecarlo = /* @__PURE__ */ define("MonteCarlo");
+export const MontenegrinGothicOne = /* @__PURE__ */ define("Montenegrin Gothic One");
+export const Montenegrin_Gothic_One = /* @__PURE__ */ define("Montenegrin Gothic One");
+export const Montez = /* @__PURE__ */ define("Montez");
+export const Montserrat = /* @__PURE__ */ define("Montserrat");
+export const MontserratAlternates = /* @__PURE__ */ define("Montserrat Alternates");
+export const Montserrat_Alternates = /* @__PURE__ */ define("Montserrat Alternates");
+export const MontserratSubrayada = /* @__PURE__ */ define("Montserrat Subrayada");
+export const Montserrat_Subrayada = /* @__PURE__ */ define("Montserrat Subrayada");
+export const MontserratUnderline = /* @__PURE__ */ define("Montserrat Underline");
+export const Montserrat_Underline = /* @__PURE__ */ define("Montserrat Underline");
+export const MooLahLah = /* @__PURE__ */ define("Moo Lah Lah");
+export const Moo_Lah_Lah = /* @__PURE__ */ define("Moo Lah Lah");
+export const Mooli = /* @__PURE__ */ define("Mooli");
+export const MoonDance = /* @__PURE__ */ define("Moon Dance");
+export const Moon_Dance = /* @__PURE__ */ define("Moon Dance");
+export const Moul = /* @__PURE__ */ define("Moul");
+export const Moulpali = /* @__PURE__ */ define("Moulpali");
+export const MountainsOfChristmas = /* @__PURE__ */ define("Mountains of Christmas");
+export const Mountains_of_Christmas = /* @__PURE__ */ define("Mountains of Christmas");
+export const MouseMemoirs = /* @__PURE__ */ define("Mouse Memoirs");
+export const Mouse_Memoirs = /* @__PURE__ */ define("Mouse Memoirs");
+export const MozillaHeadline = /* @__PURE__ */ define("Mozilla Headline");
+export const Mozilla_Headline = /* @__PURE__ */ define("Mozilla Headline");
+export const MozillaText = /* @__PURE__ */ define("Mozilla Text");
+export const Mozilla_Text = /* @__PURE__ */ define("Mozilla Text");
+export const MrBedfort = /* @__PURE__ */ define("Mr Bedfort");
+export const Mr_Bedfort = /* @__PURE__ */ define("Mr Bedfort");
+export const MrDafoe = /* @__PURE__ */ define("Mr Dafoe");
+export const Mr_Dafoe = /* @__PURE__ */ define("Mr Dafoe");
+export const MrDeHaviland = /* @__PURE__ */ define("Mr De Haviland");
+export const Mr_De_Haviland = /* @__PURE__ */ define("Mr De Haviland");
+export const MrsSaintDelafield = /* @__PURE__ */ define("Mrs Saint Delafield");
+export const Mrs_Saint_Delafield = /* @__PURE__ */ define("Mrs Saint Delafield");
+export const MrsSheppards = /* @__PURE__ */ define("Mrs Sheppards");
+export const Mrs_Sheppards = /* @__PURE__ */ define("Mrs Sheppards");
+export const MsMadi = /* @__PURE__ */ define("Ms Madi");
+export const Ms_Madi = /* @__PURE__ */ define("Ms Madi");
+export const Mukta = /* @__PURE__ */ define("Mukta");
+export const MuktaMahee = /* @__PURE__ */ define("Mukta Mahee");
+export const Mukta_Mahee = /* @__PURE__ */ define("Mukta Mahee");
+export const MuktaMalar = /* @__PURE__ */ define("Mukta Malar");
+export const Mukta_Malar = /* @__PURE__ */ define("Mukta Malar");
+export const MuktaVaani = /* @__PURE__ */ define("Mukta Vaani");
+export const Mukta_Vaani = /* @__PURE__ */ define("Mukta Vaani");
+export const Mulish = /* @__PURE__ */ define("Mulish");
+export const Murecho = /* @__PURE__ */ define("Murecho");
+export const MuseoModerno = /* @__PURE__ */ define("MuseoModerno");
+export const Museomoderno = /* @__PURE__ */ define("MuseoModerno");
+export const MySoul = /* @__PURE__ */ define("My Soul");
+export const My_Soul = /* @__PURE__ */ define("My Soul");
+export const Mynerve = /* @__PURE__ */ define("Mynerve");
+export const MysteryQuest = /* @__PURE__ */ define("Mystery Quest");
+export const Mystery_Quest = /* @__PURE__ */ define("Mystery Quest");
+export const Nabla = /* @__PURE__ */ define("Nabla");
+export const Namdhinggo = /* @__PURE__ */ define("Namdhinggo");
+export const NanumBrushScript = /* @__PURE__ */ define("Nanum Brush Script");
+export const Nanum_Brush_Script = /* @__PURE__ */ define("Nanum Brush Script");
+export const NanumGothic = /* @__PURE__ */ define("Nanum Gothic");
+export const Nanum_Gothic = /* @__PURE__ */ define("Nanum Gothic");
+export const NanumGothicCoding = /* @__PURE__ */ define("Nanum Gothic Coding");
+export const Nanum_Gothic_Coding = /* @__PURE__ */ define("Nanum Gothic Coding");
+export const NanumMyeongjo = /* @__PURE__ */ define("Nanum Myeongjo");
+export const Nanum_Myeongjo = /* @__PURE__ */ define("Nanum Myeongjo");
+export const NanumPenScript = /* @__PURE__ */ define("Nanum Pen Script");
+export const Nanum_Pen_Script = /* @__PURE__ */ define("Nanum Pen Script");
+export const Narnoor = /* @__PURE__ */ define("Narnoor");
+export const NataSans = /* @__PURE__ */ define("Nata Sans");
+export const Nata_Sans = /* @__PURE__ */ define("Nata Sans");
+export const NationalPark = /* @__PURE__ */ define("National Park");
+export const National_Park = /* @__PURE__ */ define("National Park");
+export const Neonderthaw = /* @__PURE__ */ define("Neonderthaw");
+export const NerkoOne = /* @__PURE__ */ define("Nerko One");
+export const Nerko_One = /* @__PURE__ */ define("Nerko One");
+export const Neucha = /* @__PURE__ */ define("Neucha");
+export const Neuton = /* @__PURE__ */ define("Neuton");
+export const NewAmsterdam = /* @__PURE__ */ define("New Amsterdam");
+export const New_Amsterdam = /* @__PURE__ */ define("New Amsterdam");
+export const NewRocker = /* @__PURE__ */ define("New Rocker");
+export const New_Rocker = /* @__PURE__ */ define("New Rocker");
+export const NewTegomin = /* @__PURE__ */ define("New Tegomin");
+export const New_Tegomin = /* @__PURE__ */ define("New Tegomin");
+export const NewsCycle = /* @__PURE__ */ define("News Cycle");
+export const News_Cycle = /* @__PURE__ */ define("News Cycle");
+export const Newsreader = /* @__PURE__ */ define("Newsreader");
+export const Niconne = /* @__PURE__ */ define("Niconne");
+export const Niramit = /* @__PURE__ */ define("Niramit");
+export const NixieOne = /* @__PURE__ */ define("Nixie One");
+export const Nixie_One = /* @__PURE__ */ define("Nixie One");
+export const Nobile = /* @__PURE__ */ define("Nobile");
+export const Nokora = /* @__PURE__ */ define("Nokora");
+export const Norican = /* @__PURE__ */ define("Norican");
+export const Nosifer = /* @__PURE__ */ define("Nosifer");
+export const Notable = /* @__PURE__ */ define("Notable");
+export const NothingYouCouldDo = /* @__PURE__ */ define("Nothing You Could Do");
+export const Nothing_You_Could_Do = /* @__PURE__ */ define("Nothing You Could Do");
+export const NoticiaText = /* @__PURE__ */ define("Noticia Text");
+export const Noticia_Text = /* @__PURE__ */ define("Noticia Text");
+export const NotoColorEmoji = /* @__PURE__ */ define("Noto Color Emoji");
+export const Noto_Color_Emoji = /* @__PURE__ */ define("Noto Color Emoji");
+export const NotoEmoji = /* @__PURE__ */ define("Noto Emoji");
+export const Noto_Emoji = /* @__PURE__ */ define("Noto Emoji");
+export const NotoKufiArabic = /* @__PURE__ */ define("Noto Kufi Arabic");
+export const Noto_Kufi_Arabic = /* @__PURE__ */ define("Noto Kufi Arabic");
+export const NotoMusic = /* @__PURE__ */ define("Noto Music");
+export const Noto_Music = /* @__PURE__ */ define("Noto Music");
+export const NotoNaskhArabic = /* @__PURE__ */ define("Noto Naskh Arabic");
+export const Noto_Naskh_Arabic = /* @__PURE__ */ define("Noto Naskh Arabic");
+export const NotoNastaliqUrdu = /* @__PURE__ */ define("Noto Nastaliq Urdu");
+export const Noto_Nastaliq_Urdu = /* @__PURE__ */ define("Noto Nastaliq Urdu");
+export const NotoRashiHebrew = /* @__PURE__ */ define("Noto Rashi Hebrew");
+export const Noto_Rashi_Hebrew = /* @__PURE__ */ define("Noto Rashi Hebrew");
+export const NotoSans = /* @__PURE__ */ define("Noto Sans");
+export const Noto_Sans = /* @__PURE__ */ define("Noto Sans");
+export const NotoSansAdlam = /* @__PURE__ */ define("Noto Sans Adlam");
+export const Noto_Sans_Adlam = /* @__PURE__ */ define("Noto Sans Adlam");
+export const NotoSansAdlamUnjoined = /* @__PURE__ */ define("Noto Sans Adlam Unjoined");
+export const Noto_Sans_Adlam_Unjoined = /* @__PURE__ */ define("Noto Sans Adlam Unjoined");
+export const NotoSansAnatolianHieroglyphs = /* @__PURE__ */ define(
+  "Noto Sans Anatolian Hieroglyphs",
+);
+export const Noto_Sans_Anatolian_Hieroglyphs = /* @__PURE__ */ define(
+  "Noto Sans Anatolian Hieroglyphs",
+);
+export const NotoSansArabic = /* @__PURE__ */ define("Noto Sans Arabic");
+export const Noto_Sans_Arabic = /* @__PURE__ */ define("Noto Sans Arabic");
+export const NotoSansArmenian = /* @__PURE__ */ define("Noto Sans Armenian");
+export const Noto_Sans_Armenian = /* @__PURE__ */ define("Noto Sans Armenian");
+export const NotoSansAvestan = /* @__PURE__ */ define("Noto Sans Avestan");
+export const Noto_Sans_Avestan = /* @__PURE__ */ define("Noto Sans Avestan");
+export const NotoSansBalinese = /* @__PURE__ */ define("Noto Sans Balinese");
+export const Noto_Sans_Balinese = /* @__PURE__ */ define("Noto Sans Balinese");
+export const NotoSansBamum = /* @__PURE__ */ define("Noto Sans Bamum");
+export const Noto_Sans_Bamum = /* @__PURE__ */ define("Noto Sans Bamum");
+export const NotoSansBassaVah = /* @__PURE__ */ define("Noto Sans Bassa Vah");
+export const Noto_Sans_Bassa_Vah = /* @__PURE__ */ define("Noto Sans Bassa Vah");
+export const NotoSansBatak = /* @__PURE__ */ define("Noto Sans Batak");
+export const Noto_Sans_Batak = /* @__PURE__ */ define("Noto Sans Batak");
+export const NotoSansBengali = /* @__PURE__ */ define("Noto Sans Bengali");
+export const Noto_Sans_Bengali = /* @__PURE__ */ define("Noto Sans Bengali");
+export const NotoSansBhaiksuki = /* @__PURE__ */ define("Noto Sans Bhaiksuki");
+export const Noto_Sans_Bhaiksuki = /* @__PURE__ */ define("Noto Sans Bhaiksuki");
+export const NotoSansBrahmi = /* @__PURE__ */ define("Noto Sans Brahmi");
+export const Noto_Sans_Brahmi = /* @__PURE__ */ define("Noto Sans Brahmi");
+export const NotoSansBuginese = /* @__PURE__ */ define("Noto Sans Buginese");
+export const Noto_Sans_Buginese = /* @__PURE__ */ define("Noto Sans Buginese");
+export const NotoSansBuhid = /* @__PURE__ */ define("Noto Sans Buhid");
+export const Noto_Sans_Buhid = /* @__PURE__ */ define("Noto Sans Buhid");
+export const NotoSansCanadianAboriginal = /* @__PURE__ */ define("Noto Sans Canadian Aboriginal");
+export const Noto_Sans_Canadian_Aboriginal = /* @__PURE__ */ define(
+  "Noto Sans Canadian Aboriginal",
+);
+export const NotoSansCarian = /* @__PURE__ */ define("Noto Sans Carian");
+export const Noto_Sans_Carian = /* @__PURE__ */ define("Noto Sans Carian");
+export const NotoSansCaucasianAlbanian = /* @__PURE__ */ define("Noto Sans Caucasian Albanian");
+export const Noto_Sans_Caucasian_Albanian = /* @__PURE__ */ define("Noto Sans Caucasian Albanian");
+export const NotoSansChakma = /* @__PURE__ */ define("Noto Sans Chakma");
+export const Noto_Sans_Chakma = /* @__PURE__ */ define("Noto Sans Chakma");
+export const NotoSansCham = /* @__PURE__ */ define("Noto Sans Cham");
+export const Noto_Sans_Cham = /* @__PURE__ */ define("Noto Sans Cham");
+export const NotoSansCherokee = /* @__PURE__ */ define("Noto Sans Cherokee");
+export const Noto_Sans_Cherokee = /* @__PURE__ */ define("Noto Sans Cherokee");
+export const NotoSansChorasmian = /* @__PURE__ */ define("Noto Sans Chorasmian");
+export const Noto_Sans_Chorasmian = /* @__PURE__ */ define("Noto Sans Chorasmian");
+export const NotoSansCoptic = /* @__PURE__ */ define("Noto Sans Coptic");
+export const Noto_Sans_Coptic = /* @__PURE__ */ define("Noto Sans Coptic");
+export const NotoSansCuneiform = /* @__PURE__ */ define("Noto Sans Cuneiform");
+export const Noto_Sans_Cuneiform = /* @__PURE__ */ define("Noto Sans Cuneiform");
+export const NotoSansCypriot = /* @__PURE__ */ define("Noto Sans Cypriot");
+export const Noto_Sans_Cypriot = /* @__PURE__ */ define("Noto Sans Cypriot");
+export const NotoSansCyproMinoan = /* @__PURE__ */ define("Noto Sans Cypro Minoan");
+export const Noto_Sans_Cypro_Minoan = /* @__PURE__ */ define("Noto Sans Cypro Minoan");
+export const NotoSansDeseret = /* @__PURE__ */ define("Noto Sans Deseret");
+export const Noto_Sans_Deseret = /* @__PURE__ */ define("Noto Sans Deseret");
+export const NotoSansDevanagari = /* @__PURE__ */ define("Noto Sans Devanagari");
+export const Noto_Sans_Devanagari = /* @__PURE__ */ define("Noto Sans Devanagari");
+export const NotoSansDisplay = /* @__PURE__ */ define("Noto Sans Display");
+export const Noto_Sans_Display = /* @__PURE__ */ define("Noto Sans Display");
+export const NotoSansDuployan = /* @__PURE__ */ define("Noto Sans Duployan");
+export const Noto_Sans_Duployan = /* @__PURE__ */ define("Noto Sans Duployan");
+export const NotoSansEgyptianHieroglyphs = /* @__PURE__ */ define("Noto Sans Egyptian Hieroglyphs");
+export const Noto_Sans_Egyptian_Hieroglyphs = /* @__PURE__ */ define(
+  "Noto Sans Egyptian Hieroglyphs",
+);
+export const NotoSansElbasan = /* @__PURE__ */ define("Noto Sans Elbasan");
+export const Noto_Sans_Elbasan = /* @__PURE__ */ define("Noto Sans Elbasan");
+export const NotoSansElymaic = /* @__PURE__ */ define("Noto Sans Elymaic");
+export const Noto_Sans_Elymaic = /* @__PURE__ */ define("Noto Sans Elymaic");
+export const NotoSansEthiopic = /* @__PURE__ */ define("Noto Sans Ethiopic");
+export const Noto_Sans_Ethiopic = /* @__PURE__ */ define("Noto Sans Ethiopic");
+export const NotoSansGeorgian = /* @__PURE__ */ define("Noto Sans Georgian");
+export const Noto_Sans_Georgian = /* @__PURE__ */ define("Noto Sans Georgian");
+export const NotoSansGlagolitic = /* @__PURE__ */ define("Noto Sans Glagolitic");
+export const Noto_Sans_Glagolitic = /* @__PURE__ */ define("Noto Sans Glagolitic");
+export const NotoSansGothic = /* @__PURE__ */ define("Noto Sans Gothic");
+export const Noto_Sans_Gothic = /* @__PURE__ */ define("Noto Sans Gothic");
+export const NotoSansGrantha = /* @__PURE__ */ define("Noto Sans Grantha");
+export const Noto_Sans_Grantha = /* @__PURE__ */ define("Noto Sans Grantha");
+export const NotoSansGujarati = /* @__PURE__ */ define("Noto Sans Gujarati");
+export const Noto_Sans_Gujarati = /* @__PURE__ */ define("Noto Sans Gujarati");
+export const NotoSansGunjalaGondi = /* @__PURE__ */ define("Noto Sans Gunjala Gondi");
+export const Noto_Sans_Gunjala_Gondi = /* @__PURE__ */ define("Noto Sans Gunjala Gondi");
+export const NotoSansGurmukhi = /* @__PURE__ */ define("Noto Sans Gurmukhi");
+export const Noto_Sans_Gurmukhi = /* @__PURE__ */ define("Noto Sans Gurmukhi");
+export const NotoSansHanifiRohingya = /* @__PURE__ */ define("Noto Sans Hanifi Rohingya");
+export const Noto_Sans_Hanifi_Rohingya = /* @__PURE__ */ define("Noto Sans Hanifi Rohingya");
+export const NotoSansHanunoo = /* @__PURE__ */ define("Noto Sans Hanunoo");
+export const Noto_Sans_Hanunoo = /* @__PURE__ */ define("Noto Sans Hanunoo");
+export const NotoSansHatran = /* @__PURE__ */ define("Noto Sans Hatran");
+export const Noto_Sans_Hatran = /* @__PURE__ */ define("Noto Sans Hatran");
+export const NotoSansHebrew = /* @__PURE__ */ define("Noto Sans Hebrew");
+export const Noto_Sans_Hebrew = /* @__PURE__ */ define("Noto Sans Hebrew");
+export const NotoSansHK = /* @__PURE__ */ define("Noto Sans HK");
+export const NotoSansHk = /* @__PURE__ */ define("Noto Sans HK");
+export const Noto_Sans_HK = /* @__PURE__ */ define("Noto Sans HK");
+export const NotoSansImperialAramaic = /* @__PURE__ */ define("Noto Sans Imperial Aramaic");
+export const Noto_Sans_Imperial_Aramaic = /* @__PURE__ */ define("Noto Sans Imperial Aramaic");
+export const NotoSansIndicSiyaqNumbers = /* @__PURE__ */ define("Noto Sans Indic Siyaq Numbers");
+export const Noto_Sans_Indic_Siyaq_Numbers = /* @__PURE__ */ define(
+  "Noto Sans Indic Siyaq Numbers",
+);
+export const NotoSansInscriptionalPahlavi = /* @__PURE__ */ define(
+  "Noto Sans Inscriptional Pahlavi",
+);
+export const Noto_Sans_Inscriptional_Pahlavi = /* @__PURE__ */ define(
+  "Noto Sans Inscriptional Pahlavi",
+);
+export const NotoSansInscriptionalParthian = /* @__PURE__ */ define(
+  "Noto Sans Inscriptional Parthian",
+);
+export const Noto_Sans_Inscriptional_Parthian = /* @__PURE__ */ define(
+  "Noto Sans Inscriptional Parthian",
+);
+export const NotoSansJavanese = /* @__PURE__ */ define("Noto Sans Javanese");
+export const Noto_Sans_Javanese = /* @__PURE__ */ define("Noto Sans Javanese");
+export const NotoSansJP = /* @__PURE__ */ define("Noto Sans JP");
+export const NotoSansJp = /* @__PURE__ */ define("Noto Sans JP");
+export const Noto_Sans_JP = /* @__PURE__ */ define("Noto Sans JP");
+export const NotoSansKaithi = /* @__PURE__ */ define("Noto Sans Kaithi");
+export const Noto_Sans_Kaithi = /* @__PURE__ */ define("Noto Sans Kaithi");
+export const NotoSansKannada = /* @__PURE__ */ define("Noto Sans Kannada");
+export const Noto_Sans_Kannada = /* @__PURE__ */ define("Noto Sans Kannada");
+export const NotoSansKawi = /* @__PURE__ */ define("Noto Sans Kawi");
+export const Noto_Sans_Kawi = /* @__PURE__ */ define("Noto Sans Kawi");
+export const NotoSansKayahLi = /* @__PURE__ */ define("Noto Sans Kayah Li");
+export const Noto_Sans_Kayah_Li = /* @__PURE__ */ define("Noto Sans Kayah Li");
+export const NotoSansKharoshthi = /* @__PURE__ */ define("Noto Sans Kharoshthi");
+export const Noto_Sans_Kharoshthi = /* @__PURE__ */ define("Noto Sans Kharoshthi");
+export const NotoSansKhmer = /* @__PURE__ */ define("Noto Sans Khmer");
+export const Noto_Sans_Khmer = /* @__PURE__ */ define("Noto Sans Khmer");
+export const NotoSansKhojki = /* @__PURE__ */ define("Noto Sans Khojki");
+export const Noto_Sans_Khojki = /* @__PURE__ */ define("Noto Sans Khojki");
+export const NotoSansKhudawadi = /* @__PURE__ */ define("Noto Sans Khudawadi");
+export const Noto_Sans_Khudawadi = /* @__PURE__ */ define("Noto Sans Khudawadi");
+export const NotoSansKR = /* @__PURE__ */ define("Noto Sans KR");
+export const NotoSansKr = /* @__PURE__ */ define("Noto Sans KR");
+export const Noto_Sans_KR = /* @__PURE__ */ define("Noto Sans KR");
+export const NotoSansLao = /* @__PURE__ */ define("Noto Sans Lao");
+export const Noto_Sans_Lao = /* @__PURE__ */ define("Noto Sans Lao");
+export const NotoSansLaoLooped = /* @__PURE__ */ define("Noto Sans Lao Looped");
+export const Noto_Sans_Lao_Looped = /* @__PURE__ */ define("Noto Sans Lao Looped");
+export const NotoSansLepcha = /* @__PURE__ */ define("Noto Sans Lepcha");
+export const Noto_Sans_Lepcha = /* @__PURE__ */ define("Noto Sans Lepcha");
+export const NotoSansLimbu = /* @__PURE__ */ define("Noto Sans Limbu");
+export const Noto_Sans_Limbu = /* @__PURE__ */ define("Noto Sans Limbu");
+export const NotoSansLinearA = /* @__PURE__ */ define("Noto Sans Linear A");
+export const Noto_Sans_Linear_A = /* @__PURE__ */ define("Noto Sans Linear A");
+export const NotoSansLinearB = /* @__PURE__ */ define("Noto Sans Linear B");
+export const Noto_Sans_Linear_B = /* @__PURE__ */ define("Noto Sans Linear B");
+export const NotoSansLisu = /* @__PURE__ */ define("Noto Sans Lisu");
+export const Noto_Sans_Lisu = /* @__PURE__ */ define("Noto Sans Lisu");
+export const NotoSansLycian = /* @__PURE__ */ define("Noto Sans Lycian");
+export const Noto_Sans_Lycian = /* @__PURE__ */ define("Noto Sans Lycian");
+export const NotoSansLydian = /* @__PURE__ */ define("Noto Sans Lydian");
+export const Noto_Sans_Lydian = /* @__PURE__ */ define("Noto Sans Lydian");
+export const NotoSansMahajani = /* @__PURE__ */ define("Noto Sans Mahajani");
+export const Noto_Sans_Mahajani = /* @__PURE__ */ define("Noto Sans Mahajani");
+export const NotoSansMalayalam = /* @__PURE__ */ define("Noto Sans Malayalam");
+export const Noto_Sans_Malayalam = /* @__PURE__ */ define("Noto Sans Malayalam");
+export const NotoSansMandaic = /* @__PURE__ */ define("Noto Sans Mandaic");
+export const Noto_Sans_Mandaic = /* @__PURE__ */ define("Noto Sans Mandaic");
+export const NotoSansManichaean = /* @__PURE__ */ define("Noto Sans Manichaean");
+export const Noto_Sans_Manichaean = /* @__PURE__ */ define("Noto Sans Manichaean");
+export const NotoSansMarchen = /* @__PURE__ */ define("Noto Sans Marchen");
+export const Noto_Sans_Marchen = /* @__PURE__ */ define("Noto Sans Marchen");
+export const NotoSansMasaramGondi = /* @__PURE__ */ define("Noto Sans Masaram Gondi");
+export const Noto_Sans_Masaram_Gondi = /* @__PURE__ */ define("Noto Sans Masaram Gondi");
+export const NotoSansMath = /* @__PURE__ */ define("Noto Sans Math");
+export const Noto_Sans_Math = /* @__PURE__ */ define("Noto Sans Math");
+export const NotoSansMayanNumerals = /* @__PURE__ */ define("Noto Sans Mayan Numerals");
+export const Noto_Sans_Mayan_Numerals = /* @__PURE__ */ define("Noto Sans Mayan Numerals");
+export const NotoSansMedefaidrin = /* @__PURE__ */ define("Noto Sans Medefaidrin");
+export const Noto_Sans_Medefaidrin = /* @__PURE__ */ define("Noto Sans Medefaidrin");
+export const NotoSansMeeteiMayek = /* @__PURE__ */ define("Noto Sans Meetei Mayek");
+export const Noto_Sans_Meetei_Mayek = /* @__PURE__ */ define("Noto Sans Meetei Mayek");
+export const NotoSansMendeKikakui = /* @__PURE__ */ define("Noto Sans Mende Kikakui");
+export const Noto_Sans_Mende_Kikakui = /* @__PURE__ */ define("Noto Sans Mende Kikakui");
+export const NotoSansMeroitic = /* @__PURE__ */ define("Noto Sans Meroitic");
+export const Noto_Sans_Meroitic = /* @__PURE__ */ define("Noto Sans Meroitic");
+export const NotoSansMiao = /* @__PURE__ */ define("Noto Sans Miao");
+export const Noto_Sans_Miao = /* @__PURE__ */ define("Noto Sans Miao");
+export const NotoSansModi = /* @__PURE__ */ define("Noto Sans Modi");
+export const Noto_Sans_Modi = /* @__PURE__ */ define("Noto Sans Modi");
+export const NotoSansMongolian = /* @__PURE__ */ define("Noto Sans Mongolian");
+export const Noto_Sans_Mongolian = /* @__PURE__ */ define("Noto Sans Mongolian");
+export const NotoSansMono = /* @__PURE__ */ define("Noto Sans Mono");
+export const Noto_Sans_Mono = /* @__PURE__ */ define("Noto Sans Mono");
+export const NotoSansMro = /* @__PURE__ */ define("Noto Sans Mro");
+export const Noto_Sans_Mro = /* @__PURE__ */ define("Noto Sans Mro");
+export const NotoSansMultani = /* @__PURE__ */ define("Noto Sans Multani");
+export const Noto_Sans_Multani = /* @__PURE__ */ define("Noto Sans Multani");
+export const NotoSansMyanmar = /* @__PURE__ */ define("Noto Sans Myanmar");
+export const Noto_Sans_Myanmar = /* @__PURE__ */ define("Noto Sans Myanmar");
+export const NotoSansNabataean = /* @__PURE__ */ define("Noto Sans Nabataean");
+export const Noto_Sans_Nabataean = /* @__PURE__ */ define("Noto Sans Nabataean");
+export const NotoSansNagMundari = /* @__PURE__ */ define("Noto Sans Nag Mundari");
+export const Noto_Sans_Nag_Mundari = /* @__PURE__ */ define("Noto Sans Nag Mundari");
+export const NotoSansNandinagari = /* @__PURE__ */ define("Noto Sans Nandinagari");
+export const Noto_Sans_Nandinagari = /* @__PURE__ */ define("Noto Sans Nandinagari");
+export const NotoSansNewTaiLue = /* @__PURE__ */ define("Noto Sans New Tai Lue");
+export const Noto_Sans_New_Tai_Lue = /* @__PURE__ */ define("Noto Sans New Tai Lue");
+export const NotoSansNewa = /* @__PURE__ */ define("Noto Sans Newa");
+export const Noto_Sans_Newa = /* @__PURE__ */ define("Noto Sans Newa");
+export const NotoSansNKo = /* @__PURE__ */ define("Noto Sans NKo");
+export const NotoSansNko = /* @__PURE__ */ define("Noto Sans NKo");
+export const Noto_Sans_NKo = /* @__PURE__ */ define("Noto Sans NKo");
+export const NotoSansNKoUnjoined = /* @__PURE__ */ define("Noto Sans NKo Unjoined");
+export const NotoSansNkoUnjoined = /* @__PURE__ */ define("Noto Sans NKo Unjoined");
+export const Noto_Sans_NKo_Unjoined = /* @__PURE__ */ define("Noto Sans NKo Unjoined");
+export const NotoSansNushu = /* @__PURE__ */ define("Noto Sans Nushu");
+export const Noto_Sans_Nushu = /* @__PURE__ */ define("Noto Sans Nushu");
+export const NotoSansOgham = /* @__PURE__ */ define("Noto Sans Ogham");
+export const Noto_Sans_Ogham = /* @__PURE__ */ define("Noto Sans Ogham");
+export const NotoSansOlChiki = /* @__PURE__ */ define("Noto Sans Ol Chiki");
+export const Noto_Sans_Ol_Chiki = /* @__PURE__ */ define("Noto Sans Ol Chiki");
+export const NotoSansOldHungarian = /* @__PURE__ */ define("Noto Sans Old Hungarian");
+export const Noto_Sans_Old_Hungarian = /* @__PURE__ */ define("Noto Sans Old Hungarian");
+export const NotoSansOldItalic = /* @__PURE__ */ define("Noto Sans Old Italic");
+export const Noto_Sans_Old_Italic = /* @__PURE__ */ define("Noto Sans Old Italic");
+export const NotoSansOldNorthArabian = /* @__PURE__ */ define("Noto Sans Old North Arabian");
+export const Noto_Sans_Old_North_Arabian = /* @__PURE__ */ define("Noto Sans Old North Arabian");
+export const NotoSansOldPermic = /* @__PURE__ */ define("Noto Sans Old Permic");
+export const Noto_Sans_Old_Permic = /* @__PURE__ */ define("Noto Sans Old Permic");
+export const NotoSansOldPersian = /* @__PURE__ */ define("Noto Sans Old Persian");
+export const Noto_Sans_Old_Persian = /* @__PURE__ */ define("Noto Sans Old Persian");
+export const NotoSansOldSogdian = /* @__PURE__ */ define("Noto Sans Old Sogdian");
+export const Noto_Sans_Old_Sogdian = /* @__PURE__ */ define("Noto Sans Old Sogdian");
+export const NotoSansOldSouthArabian = /* @__PURE__ */ define("Noto Sans Old South Arabian");
+export const Noto_Sans_Old_South_Arabian = /* @__PURE__ */ define("Noto Sans Old South Arabian");
+export const NotoSansOldTurkic = /* @__PURE__ */ define("Noto Sans Old Turkic");
+export const Noto_Sans_Old_Turkic = /* @__PURE__ */ define("Noto Sans Old Turkic");
+export const NotoSansOriya = /* @__PURE__ */ define("Noto Sans Oriya");
+export const Noto_Sans_Oriya = /* @__PURE__ */ define("Noto Sans Oriya");
+export const NotoSansOsage = /* @__PURE__ */ define("Noto Sans Osage");
+export const Noto_Sans_Osage = /* @__PURE__ */ define("Noto Sans Osage");
+export const NotoSansOsmanya = /* @__PURE__ */ define("Noto Sans Osmanya");
+export const Noto_Sans_Osmanya = /* @__PURE__ */ define("Noto Sans Osmanya");
+export const NotoSansPahawhHmong = /* @__PURE__ */ define("Noto Sans Pahawh Hmong");
+export const Noto_Sans_Pahawh_Hmong = /* @__PURE__ */ define("Noto Sans Pahawh Hmong");
+export const NotoSansPalmyrene = /* @__PURE__ */ define("Noto Sans Palmyrene");
+export const Noto_Sans_Palmyrene = /* @__PURE__ */ define("Noto Sans Palmyrene");
+export const NotoSansPauCinHau = /* @__PURE__ */ define("Noto Sans Pau Cin Hau");
+export const Noto_Sans_Pau_Cin_Hau = /* @__PURE__ */ define("Noto Sans Pau Cin Hau");
+export const NotoSansPhagsPa = /* @__PURE__ */ define("Noto Sans PhagsPa");
+export const NotoSansPhagspa = /* @__PURE__ */ define("Noto Sans PhagsPa");
+export const Noto_Sans_PhagsPa = /* @__PURE__ */ define("Noto Sans PhagsPa");
+export const NotoSansPhoenician = /* @__PURE__ */ define("Noto Sans Phoenician");
+export const Noto_Sans_Phoenician = /* @__PURE__ */ define("Noto Sans Phoenician");
+export const NotoSansPsalterPahlavi = /* @__PURE__ */ define("Noto Sans Psalter Pahlavi");
+export const Noto_Sans_Psalter_Pahlavi = /* @__PURE__ */ define("Noto Sans Psalter Pahlavi");
+export const NotoSansRejang = /* @__PURE__ */ define("Noto Sans Rejang");
+export const Noto_Sans_Rejang = /* @__PURE__ */ define("Noto Sans Rejang");
+export const NotoSansRunic = /* @__PURE__ */ define("Noto Sans Runic");
+export const Noto_Sans_Runic = /* @__PURE__ */ define("Noto Sans Runic");
+export const NotoSansSamaritan = /* @__PURE__ */ define("Noto Sans Samaritan");
+export const Noto_Sans_Samaritan = /* @__PURE__ */ define("Noto Sans Samaritan");
+export const NotoSansSaurashtra = /* @__PURE__ */ define("Noto Sans Saurashtra");
+export const Noto_Sans_Saurashtra = /* @__PURE__ */ define("Noto Sans Saurashtra");
+export const NotoSansSC = /* @__PURE__ */ define("Noto Sans SC");
+export const NotoSansSc = /* @__PURE__ */ define("Noto Sans SC");
+export const Noto_Sans_SC = /* @__PURE__ */ define("Noto Sans SC");
+export const NotoSansSharada = /* @__PURE__ */ define("Noto Sans Sharada");
+export const Noto_Sans_Sharada = /* @__PURE__ */ define("Noto Sans Sharada");
+export const NotoSansShavian = /* @__PURE__ */ define("Noto Sans Shavian");
+export const Noto_Sans_Shavian = /* @__PURE__ */ define("Noto Sans Shavian");
+export const NotoSansSiddham = /* @__PURE__ */ define("Noto Sans Siddham");
+export const Noto_Sans_Siddham = /* @__PURE__ */ define("Noto Sans Siddham");
+export const NotoSansSignWriting = /* @__PURE__ */ define("Noto Sans SignWriting");
+export const NotoSansSignwriting = /* @__PURE__ */ define("Noto Sans SignWriting");
+export const Noto_Sans_SignWriting = /* @__PURE__ */ define("Noto Sans SignWriting");
+export const NotoSansSinhala = /* @__PURE__ */ define("Noto Sans Sinhala");
+export const Noto_Sans_Sinhala = /* @__PURE__ */ define("Noto Sans Sinhala");
+export const NotoSansSogdian = /* @__PURE__ */ define("Noto Sans Sogdian");
+export const Noto_Sans_Sogdian = /* @__PURE__ */ define("Noto Sans Sogdian");
+export const NotoSansSoraSompeng = /* @__PURE__ */ define("Noto Sans Sora Sompeng");
+export const Noto_Sans_Sora_Sompeng = /* @__PURE__ */ define("Noto Sans Sora Sompeng");
+export const NotoSansSoyombo = /* @__PURE__ */ define("Noto Sans Soyombo");
+export const Noto_Sans_Soyombo = /* @__PURE__ */ define("Noto Sans Soyombo");
+export const NotoSansSundanese = /* @__PURE__ */ define("Noto Sans Sundanese");
+export const Noto_Sans_Sundanese = /* @__PURE__ */ define("Noto Sans Sundanese");
+export const NotoSansSunuwar = /* @__PURE__ */ define("Noto Sans Sunuwar");
+export const Noto_Sans_Sunuwar = /* @__PURE__ */ define("Noto Sans Sunuwar");
+export const NotoSansSylotiNagri = /* @__PURE__ */ define("Noto Sans Syloti Nagri");
+export const Noto_Sans_Syloti_Nagri = /* @__PURE__ */ define("Noto Sans Syloti Nagri");
+export const NotoSansSymbols = /* @__PURE__ */ define("Noto Sans Symbols");
+export const Noto_Sans_Symbols = /* @__PURE__ */ define("Noto Sans Symbols");
+export const NotoSansSymbols2 = /* @__PURE__ */ define("Noto Sans Symbols 2");
+export const NotoSansSymbols_2 = /* @__PURE__ */ define("Noto Sans Symbols 2");
+export const Noto_Sans_Symbols_2 = /* @__PURE__ */ define("Noto Sans Symbols 2");
+export const NotoSansSyriac = /* @__PURE__ */ define("Noto Sans Syriac");
+export const Noto_Sans_Syriac = /* @__PURE__ */ define("Noto Sans Syriac");
+export const NotoSansSyriacEastern = /* @__PURE__ */ define("Noto Sans Syriac Eastern");
+export const Noto_Sans_Syriac_Eastern = /* @__PURE__ */ define("Noto Sans Syriac Eastern");
+export const NotoSansSyriacWestern = /* @__PURE__ */ define("Noto Sans Syriac Western");
+export const Noto_Sans_Syriac_Western = /* @__PURE__ */ define("Noto Sans Syriac Western");
+export const NotoSansTagalog = /* @__PURE__ */ define("Noto Sans Tagalog");
+export const Noto_Sans_Tagalog = /* @__PURE__ */ define("Noto Sans Tagalog");
+export const NotoSansTagbanwa = /* @__PURE__ */ define("Noto Sans Tagbanwa");
+export const Noto_Sans_Tagbanwa = /* @__PURE__ */ define("Noto Sans Tagbanwa");
+export const NotoSansTaiLe = /* @__PURE__ */ define("Noto Sans Tai Le");
+export const Noto_Sans_Tai_Le = /* @__PURE__ */ define("Noto Sans Tai Le");
+export const NotoSansTaiTham = /* @__PURE__ */ define("Noto Sans Tai Tham");
+export const Noto_Sans_Tai_Tham = /* @__PURE__ */ define("Noto Sans Tai Tham");
+export const NotoSansTaiViet = /* @__PURE__ */ define("Noto Sans Tai Viet");
+export const Noto_Sans_Tai_Viet = /* @__PURE__ */ define("Noto Sans Tai Viet");
+export const NotoSansTakri = /* @__PURE__ */ define("Noto Sans Takri");
+export const Noto_Sans_Takri = /* @__PURE__ */ define("Noto Sans Takri");
+export const NotoSansTamil = /* @__PURE__ */ define("Noto Sans Tamil");
+export const Noto_Sans_Tamil = /* @__PURE__ */ define("Noto Sans Tamil");
+export const NotoSansTamilSupplement = /* @__PURE__ */ define("Noto Sans Tamil Supplement");
+export const Noto_Sans_Tamil_Supplement = /* @__PURE__ */ define("Noto Sans Tamil Supplement");
+export const NotoSansTangsa = /* @__PURE__ */ define("Noto Sans Tangsa");
+export const Noto_Sans_Tangsa = /* @__PURE__ */ define("Noto Sans Tangsa");
+export const NotoSansTC = /* @__PURE__ */ define("Noto Sans TC");
+export const NotoSansTc = /* @__PURE__ */ define("Noto Sans TC");
+export const Noto_Sans_TC = /* @__PURE__ */ define("Noto Sans TC");
+export const NotoSansTelugu = /* @__PURE__ */ define("Noto Sans Telugu");
+export const Noto_Sans_Telugu = /* @__PURE__ */ define("Noto Sans Telugu");
+export const NotoSansThaana = /* @__PURE__ */ define("Noto Sans Thaana");
+export const Noto_Sans_Thaana = /* @__PURE__ */ define("Noto Sans Thaana");
+export const NotoSansThai = /* @__PURE__ */ define("Noto Sans Thai");
+export const Noto_Sans_Thai = /* @__PURE__ */ define("Noto Sans Thai");
+export const NotoSansThaiLooped = /* @__PURE__ */ define("Noto Sans Thai Looped");
+export const Noto_Sans_Thai_Looped = /* @__PURE__ */ define("Noto Sans Thai Looped");
+export const NotoSansTifinagh = /* @__PURE__ */ define("Noto Sans Tifinagh");
+export const Noto_Sans_Tifinagh = /* @__PURE__ */ define("Noto Sans Tifinagh");
+export const NotoSansTirhuta = /* @__PURE__ */ define("Noto Sans Tirhuta");
+export const Noto_Sans_Tirhuta = /* @__PURE__ */ define("Noto Sans Tirhuta");
+export const NotoSansUgaritic = /* @__PURE__ */ define("Noto Sans Ugaritic");
+export const Noto_Sans_Ugaritic = /* @__PURE__ */ define("Noto Sans Ugaritic");
+export const NotoSansVai = /* @__PURE__ */ define("Noto Sans Vai");
+export const Noto_Sans_Vai = /* @__PURE__ */ define("Noto Sans Vai");
+export const NotoSansVithkuqi = /* @__PURE__ */ define("Noto Sans Vithkuqi");
+export const Noto_Sans_Vithkuqi = /* @__PURE__ */ define("Noto Sans Vithkuqi");
+export const NotoSansWancho = /* @__PURE__ */ define("Noto Sans Wancho");
+export const Noto_Sans_Wancho = /* @__PURE__ */ define("Noto Sans Wancho");
+export const NotoSansWarangCiti = /* @__PURE__ */ define("Noto Sans Warang Citi");
+export const Noto_Sans_Warang_Citi = /* @__PURE__ */ define("Noto Sans Warang Citi");
+export const NotoSansYi = /* @__PURE__ */ define("Noto Sans Yi");
+export const Noto_Sans_Yi = /* @__PURE__ */ define("Noto Sans Yi");
+export const NotoSansZanabazarSquare = /* @__PURE__ */ define("Noto Sans Zanabazar Square");
+export const Noto_Sans_Zanabazar_Square = /* @__PURE__ */ define("Noto Sans Zanabazar Square");
+export const NotoSerif = /* @__PURE__ */ define("Noto Serif");
+export const Noto_Serif = /* @__PURE__ */ define("Noto Serif");
+export const NotoSerifAhom = /* @__PURE__ */ define("Noto Serif Ahom");
+export const Noto_Serif_Ahom = /* @__PURE__ */ define("Noto Serif Ahom");
+export const NotoSerifArmenian = /* @__PURE__ */ define("Noto Serif Armenian");
+export const Noto_Serif_Armenian = /* @__PURE__ */ define("Noto Serif Armenian");
+export const NotoSerifBalinese = /* @__PURE__ */ define("Noto Serif Balinese");
+export const Noto_Serif_Balinese = /* @__PURE__ */ define("Noto Serif Balinese");
+export const NotoSerifBengali = /* @__PURE__ */ define("Noto Serif Bengali");
+export const Noto_Serif_Bengali = /* @__PURE__ */ define("Noto Serif Bengali");
+export const NotoSerifDevanagari = /* @__PURE__ */ define("Noto Serif Devanagari");
+export const Noto_Serif_Devanagari = /* @__PURE__ */ define("Noto Serif Devanagari");
+export const NotoSerifDisplay = /* @__PURE__ */ define("Noto Serif Display");
+export const Noto_Serif_Display = /* @__PURE__ */ define("Noto Serif Display");
+export const NotoSerifDivesAkuru = /* @__PURE__ */ define("Noto Serif Dives Akuru");
+export const Noto_Serif_Dives_Akuru = /* @__PURE__ */ define("Noto Serif Dives Akuru");
+export const NotoSerifDogra = /* @__PURE__ */ define("Noto Serif Dogra");
+export const Noto_Serif_Dogra = /* @__PURE__ */ define("Noto Serif Dogra");
+export const NotoSerifEthiopic = /* @__PURE__ */ define("Noto Serif Ethiopic");
+export const Noto_Serif_Ethiopic = /* @__PURE__ */ define("Noto Serif Ethiopic");
+export const NotoSerifGeorgian = /* @__PURE__ */ define("Noto Serif Georgian");
+export const Noto_Serif_Georgian = /* @__PURE__ */ define("Noto Serif Georgian");
+export const NotoSerifGrantha = /* @__PURE__ */ define("Noto Serif Grantha");
+export const Noto_Serif_Grantha = /* @__PURE__ */ define("Noto Serif Grantha");
+export const NotoSerifGujarati = /* @__PURE__ */ define("Noto Serif Gujarati");
+export const Noto_Serif_Gujarati = /* @__PURE__ */ define("Noto Serif Gujarati");
+export const NotoSerifGurmukhi = /* @__PURE__ */ define("Noto Serif Gurmukhi");
+export const Noto_Serif_Gurmukhi = /* @__PURE__ */ define("Noto Serif Gurmukhi");
+export const NotoSerifHebrew = /* @__PURE__ */ define("Noto Serif Hebrew");
+export const Noto_Serif_Hebrew = /* @__PURE__ */ define("Noto Serif Hebrew");
+export const NotoSerifHentaigana = /* @__PURE__ */ define("Noto Serif Hentaigana");
+export const Noto_Serif_Hentaigana = /* @__PURE__ */ define("Noto Serif Hentaigana");
+export const NotoSerifHK = /* @__PURE__ */ define("Noto Serif HK");
+export const NotoSerifHk = /* @__PURE__ */ define("Noto Serif HK");
+export const Noto_Serif_HK = /* @__PURE__ */ define("Noto Serif HK");
+export const NotoSerifJP = /* @__PURE__ */ define("Noto Serif JP");
+export const NotoSerifJp = /* @__PURE__ */ define("Noto Serif JP");
+export const Noto_Serif_JP = /* @__PURE__ */ define("Noto Serif JP");
+export const NotoSerifKannada = /* @__PURE__ */ define("Noto Serif Kannada");
+export const Noto_Serif_Kannada = /* @__PURE__ */ define("Noto Serif Kannada");
+export const NotoSerifKhitanSmallScript = /* @__PURE__ */ define("Noto Serif Khitan Small Script");
+export const Noto_Serif_Khitan_Small_Script = /* @__PURE__ */ define(
+  "Noto Serif Khitan Small Script",
+);
+export const NotoSerifKhmer = /* @__PURE__ */ define("Noto Serif Khmer");
+export const Noto_Serif_Khmer = /* @__PURE__ */ define("Noto Serif Khmer");
+export const NotoSerifKhojki = /* @__PURE__ */ define("Noto Serif Khojki");
+export const Noto_Serif_Khojki = /* @__PURE__ */ define("Noto Serif Khojki");
+export const NotoSerifKR = /* @__PURE__ */ define("Noto Serif KR");
+export const NotoSerifKr = /* @__PURE__ */ define("Noto Serif KR");
+export const Noto_Serif_KR = /* @__PURE__ */ define("Noto Serif KR");
+export const NotoSerifLao = /* @__PURE__ */ define("Noto Serif Lao");
+export const Noto_Serif_Lao = /* @__PURE__ */ define("Noto Serif Lao");
+export const NotoSerifMakasar = /* @__PURE__ */ define("Noto Serif Makasar");
+export const Noto_Serif_Makasar = /* @__PURE__ */ define("Noto Serif Makasar");
+export const NotoSerifMalayalam = /* @__PURE__ */ define("Noto Serif Malayalam");
+export const Noto_Serif_Malayalam = /* @__PURE__ */ define("Noto Serif Malayalam");
+export const NotoSerifMyanmar = /* @__PURE__ */ define("Noto Serif Myanmar");
+export const Noto_Serif_Myanmar = /* @__PURE__ */ define("Noto Serif Myanmar");
+export const NotoSerifNPHmong = /* @__PURE__ */ define("Noto Serif NP Hmong");
+export const NotoSerifNpHmong = /* @__PURE__ */ define("Noto Serif NP Hmong");
+export const Noto_Serif_NP_Hmong = /* @__PURE__ */ define("Noto Serif NP Hmong");
+export const NotoSerifOldUyghur = /* @__PURE__ */ define("Noto Serif Old Uyghur");
+export const Noto_Serif_Old_Uyghur = /* @__PURE__ */ define("Noto Serif Old Uyghur");
+export const NotoSerifOriya = /* @__PURE__ */ define("Noto Serif Oriya");
+export const Noto_Serif_Oriya = /* @__PURE__ */ define("Noto Serif Oriya");
+export const NotoSerifOttomanSiyaq = /* @__PURE__ */ define("Noto Serif Ottoman Siyaq");
+export const Noto_Serif_Ottoman_Siyaq = /* @__PURE__ */ define("Noto Serif Ottoman Siyaq");
+export const NotoSerifSC = /* @__PURE__ */ define("Noto Serif SC");
+export const NotoSerifSc = /* @__PURE__ */ define("Noto Serif SC");
+export const Noto_Serif_SC = /* @__PURE__ */ define("Noto Serif SC");
+export const NotoSerifSinhala = /* @__PURE__ */ define("Noto Serif Sinhala");
+export const Noto_Serif_Sinhala = /* @__PURE__ */ define("Noto Serif Sinhala");
+export const NotoSerifTamil = /* @__PURE__ */ define("Noto Serif Tamil");
+export const Noto_Serif_Tamil = /* @__PURE__ */ define("Noto Serif Tamil");
+export const NotoSerifTangut = /* @__PURE__ */ define("Noto Serif Tangut");
+export const Noto_Serif_Tangut = /* @__PURE__ */ define("Noto Serif Tangut");
+export const NotoSerifTC = /* @__PURE__ */ define("Noto Serif TC");
+export const NotoSerifTc = /* @__PURE__ */ define("Noto Serif TC");
+export const Noto_Serif_TC = /* @__PURE__ */ define("Noto Serif TC");
+export const NotoSerifTelugu = /* @__PURE__ */ define("Noto Serif Telugu");
+export const Noto_Serif_Telugu = /* @__PURE__ */ define("Noto Serif Telugu");
+export const NotoSerifThai = /* @__PURE__ */ define("Noto Serif Thai");
+export const Noto_Serif_Thai = /* @__PURE__ */ define("Noto Serif Thai");
+export const NotoSerifTibetan = /* @__PURE__ */ define("Noto Serif Tibetan");
+export const Noto_Serif_Tibetan = /* @__PURE__ */ define("Noto Serif Tibetan");
+export const NotoSerifTodhri = /* @__PURE__ */ define("Noto Serif Todhri");
+export const Noto_Serif_Todhri = /* @__PURE__ */ define("Noto Serif Todhri");
+export const NotoSerifToto = /* @__PURE__ */ define("Noto Serif Toto");
+export const Noto_Serif_Toto = /* @__PURE__ */ define("Noto Serif Toto");
+export const NotoSerifVithkuqi = /* @__PURE__ */ define("Noto Serif Vithkuqi");
+export const Noto_Serif_Vithkuqi = /* @__PURE__ */ define("Noto Serif Vithkuqi");
+export const NotoSerifYezidi = /* @__PURE__ */ define("Noto Serif Yezidi");
+export const Noto_Serif_Yezidi = /* @__PURE__ */ define("Noto Serif Yezidi");
+export const NotoTraditionalNushu = /* @__PURE__ */ define("Noto Traditional Nushu");
+export const Noto_Traditional_Nushu = /* @__PURE__ */ define("Noto Traditional Nushu");
+export const NotoZnamennyMusicalNotation = /* @__PURE__ */ define("Noto Znamenny Musical Notation");
+export const Noto_Znamenny_Musical_Notation = /* @__PURE__ */ define(
+  "Noto Znamenny Musical Notation",
+);
+export const NovaCut = /* @__PURE__ */ define("Nova Cut");
+export const Nova_Cut = /* @__PURE__ */ define("Nova Cut");
+export const NovaFlat = /* @__PURE__ */ define("Nova Flat");
+export const Nova_Flat = /* @__PURE__ */ define("Nova Flat");
+export const NovaMono = /* @__PURE__ */ define("Nova Mono");
+export const Nova_Mono = /* @__PURE__ */ define("Nova Mono");
+export const NovaOval = /* @__PURE__ */ define("Nova Oval");
+export const Nova_Oval = /* @__PURE__ */ define("Nova Oval");
+export const NovaRound = /* @__PURE__ */ define("Nova Round");
+export const Nova_Round = /* @__PURE__ */ define("Nova Round");
+export const NovaScript = /* @__PURE__ */ define("Nova Script");
+export const Nova_Script = /* @__PURE__ */ define("Nova Script");
+export const NovaSlim = /* @__PURE__ */ define("Nova Slim");
+export const Nova_Slim = /* @__PURE__ */ define("Nova Slim");
+export const NovaSquare = /* @__PURE__ */ define("Nova Square");
+export const Nova_Square = /* @__PURE__ */ define("Nova Square");
+export const NTR = /* @__PURE__ */ define("NTR");
+export const Ntr = /* @__PURE__ */ define("NTR");
+export const Numans = /* @__PURE__ */ define("Numans");
+export const Nunito = /* @__PURE__ */ define("Nunito");
+export const NunitoSans = /* @__PURE__ */ define("Nunito Sans");
+export const Nunito_Sans = /* @__PURE__ */ define("Nunito Sans");
+export const NuosuSIL = /* @__PURE__ */ define("Nuosu SIL");
+export const NuosuSil = /* @__PURE__ */ define("Nuosu SIL");
+export const Nuosu_SIL = /* @__PURE__ */ define("Nuosu SIL");
+export const OdibeeSans = /* @__PURE__ */ define("Odibee Sans");
+export const Odibee_Sans = /* @__PURE__ */ define("Odibee Sans");
+export const OdorMeanChey = /* @__PURE__ */ define("Odor Mean Chey");
+export const Odor_Mean_Chey = /* @__PURE__ */ define("Odor Mean Chey");
+export const Offside = /* @__PURE__ */ define("Offside");
+export const Oi = /* @__PURE__ */ define("Oi");
+export const Ojuju = /* @__PURE__ */ define("Ojuju");
+export const OldStandardTT = /* @__PURE__ */ define("Old Standard TT");
+export const OldStandardTt = /* @__PURE__ */ define("Old Standard TT");
+export const Old_Standard_TT = /* @__PURE__ */ define("Old Standard TT");
+export const Oldenburg = /* @__PURE__ */ define("Oldenburg");
+export const Ole = /* @__PURE__ */ define("Ole");
+export const OleoScript = /* @__PURE__ */ define("Oleo Script");
+export const Oleo_Script = /* @__PURE__ */ define("Oleo Script");
+export const OleoScriptSwashCaps = /* @__PURE__ */ define("Oleo Script Swash Caps");
+export const Oleo_Script_Swash_Caps = /* @__PURE__ */ define("Oleo Script Swash Caps");
+export const Onest = /* @__PURE__ */ define("Onest");
+export const OoohBaby = /* @__PURE__ */ define("Oooh Baby");
+export const Oooh_Baby = /* @__PURE__ */ define("Oooh Baby");
+export const OpenSans = /* @__PURE__ */ define("Open Sans");
+export const Open_Sans = /* @__PURE__ */ define("Open Sans");
+export const Oranienbaum = /* @__PURE__ */ define("Oranienbaum");
+export const Orbit = /* @__PURE__ */ define("Orbit");
+export const Orbitron = /* @__PURE__ */ define("Orbitron");
+export const Oregano = /* @__PURE__ */ define("Oregano");
+export const OrelegaOne = /* @__PURE__ */ define("Orelega One");
+export const Orelega_One = /* @__PURE__ */ define("Orelega One");
+export const Orienta = /* @__PURE__ */ define("Orienta");
+export const OriginalSurfer = /* @__PURE__ */ define("Original Surfer");
+export const Original_Surfer = /* @__PURE__ */ define("Original Surfer");
+export const Oswald = /* @__PURE__ */ define("Oswald");
+export const Outfit = /* @__PURE__ */ define("Outfit");
+export const OverTheRainbow = /* @__PURE__ */ define("Over the Rainbow");
+export const Over_the_Rainbow = /* @__PURE__ */ define("Over the Rainbow");
+export const Overlock = /* @__PURE__ */ define("Overlock");
+export const OverlockSC = /* @__PURE__ */ define("Overlock SC");
+export const OverlockSc = /* @__PURE__ */ define("Overlock SC");
+export const Overlock_SC = /* @__PURE__ */ define("Overlock SC");
+export const Overpass = /* @__PURE__ */ define("Overpass");
+export const OverpassMono = /* @__PURE__ */ define("Overpass Mono");
+export const Overpass_Mono = /* @__PURE__ */ define("Overpass Mono");
+export const Ovo = /* @__PURE__ */ define("Ovo");
+export const Oxanium = /* @__PURE__ */ define("Oxanium");
+export const Oxygen = /* @__PURE__ */ define("Oxygen");
+export const OxygenMono = /* @__PURE__ */ define("Oxygen Mono");
+export const Oxygen_Mono = /* @__PURE__ */ define("Oxygen Mono");
+export const Pacifico = /* @__PURE__ */ define("Pacifico");
+export const Padauk = /* @__PURE__ */ define("Padauk");
+export const PadyakkeExpandedOne = /* @__PURE__ */ define("Padyakke Expanded One");
+export const Padyakke_Expanded_One = /* @__PURE__ */ define("Padyakke Expanded One");
+export const Palanquin = /* @__PURE__ */ define("Palanquin");
+export const PalanquinDark = /* @__PURE__ */ define("Palanquin Dark");
+export const Palanquin_Dark = /* @__PURE__ */ define("Palanquin Dark");
+export const PaletteMosaic = /* @__PURE__ */ define("Palette Mosaic");
+export const Palette_Mosaic = /* @__PURE__ */ define("Palette Mosaic");
+export const Pangolin = /* @__PURE__ */ define("Pangolin");
+export const Paprika = /* @__PURE__ */ define("Paprika");
+export const Parastoo = /* @__PURE__ */ define("Parastoo");
+export const Parisienne = /* @__PURE__ */ define("Parisienne");
+export const Parkinsans = /* @__PURE__ */ define("Parkinsans");
+export const PasseroOne = /* @__PURE__ */ define("Passero One");
+export const Passero_One = /* @__PURE__ */ define("Passero One");
+export const PassionOne = /* @__PURE__ */ define("Passion One");
+export const Passion_One = /* @__PURE__ */ define("Passion One");
+export const PassionsConflict = /* @__PURE__ */ define("Passions Conflict");
+export const Passions_Conflict = /* @__PURE__ */ define("Passions Conflict");
+export const PathwayExtreme = /* @__PURE__ */ define("Pathway Extreme");
+export const Pathway_Extreme = /* @__PURE__ */ define("Pathway Extreme");
+export const PathwayGothicOne = /* @__PURE__ */ define("Pathway Gothic One");
+export const Pathway_Gothic_One = /* @__PURE__ */ define("Pathway Gothic One");
+export const PatrickHand = /* @__PURE__ */ define("Patrick Hand");
+export const Patrick_Hand = /* @__PURE__ */ define("Patrick Hand");
+export const PatrickHandSC = /* @__PURE__ */ define("Patrick Hand SC");
+export const PatrickHandSc = /* @__PURE__ */ define("Patrick Hand SC");
+export const Patrick_Hand_SC = /* @__PURE__ */ define("Patrick Hand SC");
+export const Pattaya = /* @__PURE__ */ define("Pattaya");
+export const PatuaOne = /* @__PURE__ */ define("Patua One");
+export const Patua_One = /* @__PURE__ */ define("Patua One");
+export const Pavanam = /* @__PURE__ */ define("Pavanam");
+export const PaytoneOne = /* @__PURE__ */ define("Paytone One");
+export const Paytone_One = /* @__PURE__ */ define("Paytone One");
+export const Peddana = /* @__PURE__ */ define("Peddana");
+export const Peralta = /* @__PURE__ */ define("Peralta");
+export const PermanentMarker = /* @__PURE__ */ define("Permanent Marker");
+export const Permanent_Marker = /* @__PURE__ */ define("Permanent Marker");
+export const Petemoss = /* @__PURE__ */ define("Petemoss");
+export const PetitFormalScript = /* @__PURE__ */ define("Petit Formal Script");
+export const Petit_Formal_Script = /* @__PURE__ */ define("Petit Formal Script");
+export const Petrona = /* @__PURE__ */ define("Petrona");
+export const Phetsarath = /* @__PURE__ */ define("Phetsarath");
+export const Philosopher = /* @__PURE__ */ define("Philosopher");
+export const Phudu = /* @__PURE__ */ define("Phudu");
+export const Piazzolla = /* @__PURE__ */ define("Piazzolla");
+export const Piedra = /* @__PURE__ */ define("Piedra");
+export const PinyonScript = /* @__PURE__ */ define("Pinyon Script");
+export const Pinyon_Script = /* @__PURE__ */ define("Pinyon Script");
+export const PirataOne = /* @__PURE__ */ define("Pirata One");
+export const Pirata_One = /* @__PURE__ */ define("Pirata One");
+export const PixelifySans = /* @__PURE__ */ define("Pixelify Sans");
+export const Pixelify_Sans = /* @__PURE__ */ define("Pixelify Sans");
+export const Plaster = /* @__PURE__ */ define("Plaster");
+export const Platypi = /* @__PURE__ */ define("Platypi");
+export const Play = /* @__PURE__ */ define("Play");
+export const Playball = /* @__PURE__ */ define("Playball");
+export const Playfair = /* @__PURE__ */ define("Playfair");
+export const PlayfairDisplay = /* @__PURE__ */ define("Playfair Display");
+export const Playfair_Display = /* @__PURE__ */ define("Playfair Display");
+export const PlayfairDisplaySC = /* @__PURE__ */ define("Playfair Display SC");
+export const PlayfairDisplaySc = /* @__PURE__ */ define("Playfair Display SC");
+export const Playfair_Display_SC = /* @__PURE__ */ define("Playfair Display SC");
+export const PlaypenSans = /* @__PURE__ */ define("Playpen Sans");
+export const Playpen_Sans = /* @__PURE__ */ define("Playpen Sans");
+export const PlaypenSansArabic = /* @__PURE__ */ define("Playpen Sans Arabic");
+export const Playpen_Sans_Arabic = /* @__PURE__ */ define("Playpen Sans Arabic");
+export const PlaypenSansDeva = /* @__PURE__ */ define("Playpen Sans Deva");
+export const Playpen_Sans_Deva = /* @__PURE__ */ define("Playpen Sans Deva");
+export const PlaypenSansHebrew = /* @__PURE__ */ define("Playpen Sans Hebrew");
+export const Playpen_Sans_Hebrew = /* @__PURE__ */ define("Playpen Sans Hebrew");
+export const PlaypenSansThai = /* @__PURE__ */ define("Playpen Sans Thai");
+export const Playpen_Sans_Thai = /* @__PURE__ */ define("Playpen Sans Thai");
+export const PlaywriteAR = /* @__PURE__ */ define("Playwrite AR");
+export const PlaywriteAr = /* @__PURE__ */ define("Playwrite AR");
+export const Playwrite_AR = /* @__PURE__ */ define("Playwrite AR");
+export const PlaywriteARGuides = /* @__PURE__ */ define("Playwrite AR Guides");
+export const PlaywriteArGuides = /* @__PURE__ */ define("Playwrite AR Guides");
+export const Playwrite_AR_Guides = /* @__PURE__ */ define("Playwrite AR Guides");
+export const PlaywriteAT = /* @__PURE__ */ define("Playwrite AT");
+export const PlaywriteAt = /* @__PURE__ */ define("Playwrite AT");
+export const Playwrite_AT = /* @__PURE__ */ define("Playwrite AT");
+export const PlaywriteATGuides = /* @__PURE__ */ define("Playwrite AT Guides");
+export const PlaywriteAtGuides = /* @__PURE__ */ define("Playwrite AT Guides");
+export const Playwrite_AT_Guides = /* @__PURE__ */ define("Playwrite AT Guides");
+export const PlaywriteAUNSW = /* @__PURE__ */ define("Playwrite AU NSW");
+export const PlaywriteAuNsw = /* @__PURE__ */ define("Playwrite AU NSW");
+export const Playwrite_AU_NSW = /* @__PURE__ */ define("Playwrite AU NSW");
+export const PlaywriteAUNSWGuides = /* @__PURE__ */ define("Playwrite AU NSW Guides");
+export const PlaywriteAuNswGuides = /* @__PURE__ */ define("Playwrite AU NSW Guides");
+export const Playwrite_AU_NSW_Guides = /* @__PURE__ */ define("Playwrite AU NSW Guides");
+export const PlaywriteAUQLD = /* @__PURE__ */ define("Playwrite AU QLD");
+export const PlaywriteAuQld = /* @__PURE__ */ define("Playwrite AU QLD");
+export const Playwrite_AU_QLD = /* @__PURE__ */ define("Playwrite AU QLD");
+export const PlaywriteAUQLDGuides = /* @__PURE__ */ define("Playwrite AU QLD Guides");
+export const PlaywriteAuQldGuides = /* @__PURE__ */ define("Playwrite AU QLD Guides");
+export const Playwrite_AU_QLD_Guides = /* @__PURE__ */ define("Playwrite AU QLD Guides");
+export const PlaywriteAUSA = /* @__PURE__ */ define("Playwrite AU SA");
+export const PlaywriteAuSa = /* @__PURE__ */ define("Playwrite AU SA");
+export const Playwrite_AU_SA = /* @__PURE__ */ define("Playwrite AU SA");
+export const PlaywriteAUSAGuides = /* @__PURE__ */ define("Playwrite AU SA Guides");
+export const PlaywriteAuSaGuides = /* @__PURE__ */ define("Playwrite AU SA Guides");
+export const Playwrite_AU_SA_Guides = /* @__PURE__ */ define("Playwrite AU SA Guides");
+export const PlaywriteAUTAS = /* @__PURE__ */ define("Playwrite AU TAS");
+export const PlaywriteAuTas = /* @__PURE__ */ define("Playwrite AU TAS");
+export const Playwrite_AU_TAS = /* @__PURE__ */ define("Playwrite AU TAS");
+export const PlaywriteAUTASGuides = /* @__PURE__ */ define("Playwrite AU TAS Guides");
+export const PlaywriteAuTasGuides = /* @__PURE__ */ define("Playwrite AU TAS Guides");
+export const Playwrite_AU_TAS_Guides = /* @__PURE__ */ define("Playwrite AU TAS Guides");
+export const PlaywriteAUVIC = /* @__PURE__ */ define("Playwrite AU VIC");
+export const PlaywriteAuVic = /* @__PURE__ */ define("Playwrite AU VIC");
+export const Playwrite_AU_VIC = /* @__PURE__ */ define("Playwrite AU VIC");
+export const PlaywriteAUVICGuides = /* @__PURE__ */ define("Playwrite AU VIC Guides");
+export const PlaywriteAuVicGuides = /* @__PURE__ */ define("Playwrite AU VIC Guides");
+export const Playwrite_AU_VIC_Guides = /* @__PURE__ */ define("Playwrite AU VIC Guides");
+export const PlaywriteBEVLG = /* @__PURE__ */ define("Playwrite BE VLG");
+export const PlaywriteBeVlg = /* @__PURE__ */ define("Playwrite BE VLG");
+export const Playwrite_BE_VLG = /* @__PURE__ */ define("Playwrite BE VLG");
+export const PlaywriteBEVLGGuides = /* @__PURE__ */ define("Playwrite BE VLG Guides");
+export const PlaywriteBeVlgGuides = /* @__PURE__ */ define("Playwrite BE VLG Guides");
+export const Playwrite_BE_VLG_Guides = /* @__PURE__ */ define("Playwrite BE VLG Guides");
+export const PlaywriteBEWAL = /* @__PURE__ */ define("Playwrite BE WAL");
+export const PlaywriteBeWal = /* @__PURE__ */ define("Playwrite BE WAL");
+export const Playwrite_BE_WAL = /* @__PURE__ */ define("Playwrite BE WAL");
+export const PlaywriteBEWALGuides = /* @__PURE__ */ define("Playwrite BE WAL Guides");
+export const PlaywriteBeWalGuides = /* @__PURE__ */ define("Playwrite BE WAL Guides");
+export const Playwrite_BE_WAL_Guides = /* @__PURE__ */ define("Playwrite BE WAL Guides");
+export const PlaywriteBR = /* @__PURE__ */ define("Playwrite BR");
+export const PlaywriteBr = /* @__PURE__ */ define("Playwrite BR");
+export const Playwrite_BR = /* @__PURE__ */ define("Playwrite BR");
+export const PlaywriteBRGuides = /* @__PURE__ */ define("Playwrite BR Guides");
+export const PlaywriteBrGuides = /* @__PURE__ */ define("Playwrite BR Guides");
+export const Playwrite_BR_Guides = /* @__PURE__ */ define("Playwrite BR Guides");
+export const PlaywriteCA = /* @__PURE__ */ define("Playwrite CA");
+export const PlaywriteCa = /* @__PURE__ */ define("Playwrite CA");
+export const Playwrite_CA = /* @__PURE__ */ define("Playwrite CA");
+export const PlaywriteCAGuides = /* @__PURE__ */ define("Playwrite CA Guides");
+export const PlaywriteCaGuides = /* @__PURE__ */ define("Playwrite CA Guides");
+export const Playwrite_CA_Guides = /* @__PURE__ */ define("Playwrite CA Guides");
+export const PlaywriteCL = /* @__PURE__ */ define("Playwrite CL");
+export const PlaywriteCl = /* @__PURE__ */ define("Playwrite CL");
+export const Playwrite_CL = /* @__PURE__ */ define("Playwrite CL");
+export const PlaywriteCLGuides = /* @__PURE__ */ define("Playwrite CL Guides");
+export const PlaywriteClGuides = /* @__PURE__ */ define("Playwrite CL Guides");
+export const Playwrite_CL_Guides = /* @__PURE__ */ define("Playwrite CL Guides");
+export const PlaywriteCO = /* @__PURE__ */ define("Playwrite CO");
+export const PlaywriteCo = /* @__PURE__ */ define("Playwrite CO");
+export const Playwrite_CO = /* @__PURE__ */ define("Playwrite CO");
+export const PlaywriteCOGuides = /* @__PURE__ */ define("Playwrite CO Guides");
+export const PlaywriteCoGuides = /* @__PURE__ */ define("Playwrite CO Guides");
+export const Playwrite_CO_Guides = /* @__PURE__ */ define("Playwrite CO Guides");
+export const PlaywriteCU = /* @__PURE__ */ define("Playwrite CU");
+export const PlaywriteCu = /* @__PURE__ */ define("Playwrite CU");
+export const Playwrite_CU = /* @__PURE__ */ define("Playwrite CU");
+export const PlaywriteCUGuides = /* @__PURE__ */ define("Playwrite CU Guides");
+export const PlaywriteCuGuides = /* @__PURE__ */ define("Playwrite CU Guides");
+export const Playwrite_CU_Guides = /* @__PURE__ */ define("Playwrite CU Guides");
+export const PlaywriteCZ = /* @__PURE__ */ define("Playwrite CZ");
+export const PlaywriteCz = /* @__PURE__ */ define("Playwrite CZ");
+export const Playwrite_CZ = /* @__PURE__ */ define("Playwrite CZ");
+export const PlaywriteCZGuides = /* @__PURE__ */ define("Playwrite CZ Guides");
+export const PlaywriteCzGuides = /* @__PURE__ */ define("Playwrite CZ Guides");
+export const Playwrite_CZ_Guides = /* @__PURE__ */ define("Playwrite CZ Guides");
+export const PlaywriteDEGrund = /* @__PURE__ */ define("Playwrite DE Grund");
+export const PlaywriteDeGrund = /* @__PURE__ */ define("Playwrite DE Grund");
+export const Playwrite_DE_Grund = /* @__PURE__ */ define("Playwrite DE Grund");
+export const PlaywriteDEGrundGuides = /* @__PURE__ */ define("Playwrite DE Grund Guides");
+export const PlaywriteDeGrundGuides = /* @__PURE__ */ define("Playwrite DE Grund Guides");
+export const Playwrite_DE_Grund_Guides = /* @__PURE__ */ define("Playwrite DE Grund Guides");
+export const PlaywriteDELA = /* @__PURE__ */ define("Playwrite DE LA");
+export const PlaywriteDeLa = /* @__PURE__ */ define("Playwrite DE LA");
+export const Playwrite_DE_LA = /* @__PURE__ */ define("Playwrite DE LA");
+export const PlaywriteDELAGuides = /* @__PURE__ */ define("Playwrite DE LA Guides");
+export const PlaywriteDeLaGuides = /* @__PURE__ */ define("Playwrite DE LA Guides");
+export const Playwrite_DE_LA_Guides = /* @__PURE__ */ define("Playwrite DE LA Guides");
+export const PlaywriteDESAS = /* @__PURE__ */ define("Playwrite DE SAS");
+export const PlaywriteDeSas = /* @__PURE__ */ define("Playwrite DE SAS");
+export const Playwrite_DE_SAS = /* @__PURE__ */ define("Playwrite DE SAS");
+export const PlaywriteDESASGuides = /* @__PURE__ */ define("Playwrite DE SAS Guides");
+export const PlaywriteDeSasGuides = /* @__PURE__ */ define("Playwrite DE SAS Guides");
+export const Playwrite_DE_SAS_Guides = /* @__PURE__ */ define("Playwrite DE SAS Guides");
+export const PlaywriteDEVA = /* @__PURE__ */ define("Playwrite DE VA");
+export const PlaywriteDeVa = /* @__PURE__ */ define("Playwrite DE VA");
+export const Playwrite_DE_VA = /* @__PURE__ */ define("Playwrite DE VA");
+export const PlaywriteDEVAGuides = /* @__PURE__ */ define("Playwrite DE VA Guides");
+export const PlaywriteDeVaGuides = /* @__PURE__ */ define("Playwrite DE VA Guides");
+export const Playwrite_DE_VA_Guides = /* @__PURE__ */ define("Playwrite DE VA Guides");
+export const PlaywriteDKLoopet = /* @__PURE__ */ define("Playwrite DK Loopet");
+export const PlaywriteDkLoopet = /* @__PURE__ */ define("Playwrite DK Loopet");
+export const Playwrite_DK_Loopet = /* @__PURE__ */ define("Playwrite DK Loopet");
+export const PlaywriteDKLoopetGuides = /* @__PURE__ */ define("Playwrite DK Loopet Guides");
+export const PlaywriteDkLoopetGuides = /* @__PURE__ */ define("Playwrite DK Loopet Guides");
+export const Playwrite_DK_Loopet_Guides = /* @__PURE__ */ define("Playwrite DK Loopet Guides");
+export const PlaywriteDKUloopet = /* @__PURE__ */ define("Playwrite DK Uloopet");
+export const PlaywriteDkUloopet = /* @__PURE__ */ define("Playwrite DK Uloopet");
+export const Playwrite_DK_Uloopet = /* @__PURE__ */ define("Playwrite DK Uloopet");
+export const PlaywriteDKUloopetGuides = /* @__PURE__ */ define("Playwrite DK Uloopet Guides");
+export const PlaywriteDkUloopetGuides = /* @__PURE__ */ define("Playwrite DK Uloopet Guides");
+export const Playwrite_DK_Uloopet_Guides = /* @__PURE__ */ define("Playwrite DK Uloopet Guides");
+export const PlaywriteES = /* @__PURE__ */ define("Playwrite ES");
+export const PlaywriteEs = /* @__PURE__ */ define("Playwrite ES");
+export const Playwrite_ES = /* @__PURE__ */ define("Playwrite ES");
+export const PlaywriteESDeco = /* @__PURE__ */ define("Playwrite ES Deco");
+export const PlaywriteEsDeco = /* @__PURE__ */ define("Playwrite ES Deco");
+export const Playwrite_ES_Deco = /* @__PURE__ */ define("Playwrite ES Deco");
+export const PlaywriteESDecoGuides = /* @__PURE__ */ define("Playwrite ES Deco Guides");
+export const PlaywriteEsDecoGuides = /* @__PURE__ */ define("Playwrite ES Deco Guides");
+export const Playwrite_ES_Deco_Guides = /* @__PURE__ */ define("Playwrite ES Deco Guides");
+export const PlaywriteESGuides = /* @__PURE__ */ define("Playwrite ES Guides");
+export const PlaywriteEsGuides = /* @__PURE__ */ define("Playwrite ES Guides");
+export const Playwrite_ES_Guides = /* @__PURE__ */ define("Playwrite ES Guides");
+export const PlaywriteFRModerne = /* @__PURE__ */ define("Playwrite FR Moderne");
+export const PlaywriteFrModerne = /* @__PURE__ */ define("Playwrite FR Moderne");
+export const Playwrite_FR_Moderne = /* @__PURE__ */ define("Playwrite FR Moderne");
+export const PlaywriteFRModerneGuides = /* @__PURE__ */ define("Playwrite FR Moderne Guides");
+export const PlaywriteFrModerneGuides = /* @__PURE__ */ define("Playwrite FR Moderne Guides");
+export const Playwrite_FR_Moderne_Guides = /* @__PURE__ */ define("Playwrite FR Moderne Guides");
+export const PlaywriteFRTrad = /* @__PURE__ */ define("Playwrite FR Trad");
+export const PlaywriteFrTrad = /* @__PURE__ */ define("Playwrite FR Trad");
+export const Playwrite_FR_Trad = /* @__PURE__ */ define("Playwrite FR Trad");
+export const PlaywriteFRTradGuides = /* @__PURE__ */ define("Playwrite FR Trad Guides");
+export const PlaywriteFrTradGuides = /* @__PURE__ */ define("Playwrite FR Trad Guides");
+export const Playwrite_FR_Trad_Guides = /* @__PURE__ */ define("Playwrite FR Trad Guides");
+export const PlaywriteGBJ = /* @__PURE__ */ define("Playwrite GB J");
+export const PlaywriteGbJ = /* @__PURE__ */ define("Playwrite GB J");
+export const Playwrite_GB_J = /* @__PURE__ */ define("Playwrite GB J");
+export const PlaywriteGBJGuides = /* @__PURE__ */ define("Playwrite GB J Guides");
+export const PlaywriteGbJGuides = /* @__PURE__ */ define("Playwrite GB J Guides");
+export const Playwrite_GB_J_Guides = /* @__PURE__ */ define("Playwrite GB J Guides");
+export const PlaywriteGBS = /* @__PURE__ */ define("Playwrite GB S");
+export const PlaywriteGbS = /* @__PURE__ */ define("Playwrite GB S");
+export const Playwrite_GB_S = /* @__PURE__ */ define("Playwrite GB S");
+export const PlaywriteGBSGuides = /* @__PURE__ */ define("Playwrite GB S Guides");
+export const PlaywriteGbSGuides = /* @__PURE__ */ define("Playwrite GB S Guides");
+export const Playwrite_GB_S_Guides = /* @__PURE__ */ define("Playwrite GB S Guides");
+export const PlaywriteHR = /* @__PURE__ */ define("Playwrite HR");
+export const PlaywriteHr = /* @__PURE__ */ define("Playwrite HR");
+export const Playwrite_HR = /* @__PURE__ */ define("Playwrite HR");
+export const PlaywriteHRGuides = /* @__PURE__ */ define("Playwrite HR Guides");
+export const PlaywriteHrGuides = /* @__PURE__ */ define("Playwrite HR Guides");
+export const Playwrite_HR_Guides = /* @__PURE__ */ define("Playwrite HR Guides");
+export const PlaywriteHRLijeva = /* @__PURE__ */ define("Playwrite HR Lijeva");
+export const PlaywriteHrLijeva = /* @__PURE__ */ define("Playwrite HR Lijeva");
+export const Playwrite_HR_Lijeva = /* @__PURE__ */ define("Playwrite HR Lijeva");
+export const PlaywriteHRLijevaGuides = /* @__PURE__ */ define("Playwrite HR Lijeva Guides");
+export const PlaywriteHrLijevaGuides = /* @__PURE__ */ define("Playwrite HR Lijeva Guides");
+export const Playwrite_HR_Lijeva_Guides = /* @__PURE__ */ define("Playwrite HR Lijeva Guides");
+export const PlaywriteHU = /* @__PURE__ */ define("Playwrite HU");
+export const PlaywriteHu = /* @__PURE__ */ define("Playwrite HU");
+export const Playwrite_HU = /* @__PURE__ */ define("Playwrite HU");
+export const PlaywriteHUGuides = /* @__PURE__ */ define("Playwrite HU Guides");
+export const PlaywriteHuGuides = /* @__PURE__ */ define("Playwrite HU Guides");
+export const Playwrite_HU_Guides = /* @__PURE__ */ define("Playwrite HU Guides");
+export const PlaywriteID = /* @__PURE__ */ define("Playwrite ID");
+export const PlaywriteId = /* @__PURE__ */ define("Playwrite ID");
+export const Playwrite_ID = /* @__PURE__ */ define("Playwrite ID");
+export const PlaywriteIDGuides = /* @__PURE__ */ define("Playwrite ID Guides");
+export const PlaywriteIdGuides = /* @__PURE__ */ define("Playwrite ID Guides");
+export const Playwrite_ID_Guides = /* @__PURE__ */ define("Playwrite ID Guides");
+export const PlaywriteIE = /* @__PURE__ */ define("Playwrite IE");
+export const PlaywriteIe = /* @__PURE__ */ define("Playwrite IE");
+export const Playwrite_IE = /* @__PURE__ */ define("Playwrite IE");
+export const PlaywriteIEGuides = /* @__PURE__ */ define("Playwrite IE Guides");
+export const PlaywriteIeGuides = /* @__PURE__ */ define("Playwrite IE Guides");
+export const Playwrite_IE_Guides = /* @__PURE__ */ define("Playwrite IE Guides");
+export const PlaywriteIN = /* @__PURE__ */ define("Playwrite IN");
+export const PlaywriteIn = /* @__PURE__ */ define("Playwrite IN");
+export const Playwrite_IN = /* @__PURE__ */ define("Playwrite IN");
+export const PlaywriteINGuides = /* @__PURE__ */ define("Playwrite IN Guides");
+export const PlaywriteInGuides = /* @__PURE__ */ define("Playwrite IN Guides");
+export const Playwrite_IN_Guides = /* @__PURE__ */ define("Playwrite IN Guides");
+export const PlaywriteIS = /* @__PURE__ */ define("Playwrite IS");
+export const PlaywriteIs = /* @__PURE__ */ define("Playwrite IS");
+export const Playwrite_IS = /* @__PURE__ */ define("Playwrite IS");
+export const PlaywriteISGuides = /* @__PURE__ */ define("Playwrite IS Guides");
+export const PlaywriteIsGuides = /* @__PURE__ */ define("Playwrite IS Guides");
+export const Playwrite_IS_Guides = /* @__PURE__ */ define("Playwrite IS Guides");
+export const PlaywriteITModerna = /* @__PURE__ */ define("Playwrite IT Moderna");
+export const PlaywriteItModerna = /* @__PURE__ */ define("Playwrite IT Moderna");
+export const Playwrite_IT_Moderna = /* @__PURE__ */ define("Playwrite IT Moderna");
+export const PlaywriteITModernaGuides = /* @__PURE__ */ define("Playwrite IT Moderna Guides");
+export const PlaywriteItModernaGuides = /* @__PURE__ */ define("Playwrite IT Moderna Guides");
+export const Playwrite_IT_Moderna_Guides = /* @__PURE__ */ define("Playwrite IT Moderna Guides");
+export const PlaywriteITTrad = /* @__PURE__ */ define("Playwrite IT Trad");
+export const PlaywriteItTrad = /* @__PURE__ */ define("Playwrite IT Trad");
+export const Playwrite_IT_Trad = /* @__PURE__ */ define("Playwrite IT Trad");
+export const PlaywriteITTradGuides = /* @__PURE__ */ define("Playwrite IT Trad Guides");
+export const PlaywriteItTradGuides = /* @__PURE__ */ define("Playwrite IT Trad Guides");
+export const Playwrite_IT_Trad_Guides = /* @__PURE__ */ define("Playwrite IT Trad Guides");
+export const PlaywriteMX = /* @__PURE__ */ define("Playwrite MX");
+export const PlaywriteMx = /* @__PURE__ */ define("Playwrite MX");
+export const Playwrite_MX = /* @__PURE__ */ define("Playwrite MX");
+export const PlaywriteMXGuides = /* @__PURE__ */ define("Playwrite MX Guides");
+export const PlaywriteMxGuides = /* @__PURE__ */ define("Playwrite MX Guides");
+export const Playwrite_MX_Guides = /* @__PURE__ */ define("Playwrite MX Guides");
+export const PlaywriteNGModern = /* @__PURE__ */ define("Playwrite NG Modern");
+export const PlaywriteNgModern = /* @__PURE__ */ define("Playwrite NG Modern");
+export const Playwrite_NG_Modern = /* @__PURE__ */ define("Playwrite NG Modern");
+export const PlaywriteNGModernGuides = /* @__PURE__ */ define("Playwrite NG Modern Guides");
+export const PlaywriteNgModernGuides = /* @__PURE__ */ define("Playwrite NG Modern Guides");
+export const Playwrite_NG_Modern_Guides = /* @__PURE__ */ define("Playwrite NG Modern Guides");
+export const PlaywriteNL = /* @__PURE__ */ define("Playwrite NL");
+export const PlaywriteNl = /* @__PURE__ */ define("Playwrite NL");
+export const Playwrite_NL = /* @__PURE__ */ define("Playwrite NL");
+export const PlaywriteNLGuides = /* @__PURE__ */ define("Playwrite NL Guides");
+export const PlaywriteNlGuides = /* @__PURE__ */ define("Playwrite NL Guides");
+export const Playwrite_NL_Guides = /* @__PURE__ */ define("Playwrite NL Guides");
+export const PlaywriteNO = /* @__PURE__ */ define("Playwrite NO");
+export const PlaywriteNo = /* @__PURE__ */ define("Playwrite NO");
+export const Playwrite_NO = /* @__PURE__ */ define("Playwrite NO");
+export const PlaywriteNOGuides = /* @__PURE__ */ define("Playwrite NO Guides");
+export const PlaywriteNoGuides = /* @__PURE__ */ define("Playwrite NO Guides");
+export const Playwrite_NO_Guides = /* @__PURE__ */ define("Playwrite NO Guides");
+export const PlaywriteNZ = /* @__PURE__ */ define("Playwrite NZ");
+export const PlaywriteNz = /* @__PURE__ */ define("Playwrite NZ");
+export const Playwrite_NZ = /* @__PURE__ */ define("Playwrite NZ");
+export const PlaywriteNZBasic = /* @__PURE__ */ define("Playwrite NZ Basic");
+export const PlaywriteNzBasic = /* @__PURE__ */ define("Playwrite NZ Basic");
+export const Playwrite_NZ_Basic = /* @__PURE__ */ define("Playwrite NZ Basic");
+export const PlaywriteNZBasicGuides = /* @__PURE__ */ define("Playwrite NZ Basic Guides");
+export const PlaywriteNzBasicGuides = /* @__PURE__ */ define("Playwrite NZ Basic Guides");
+export const Playwrite_NZ_Basic_Guides = /* @__PURE__ */ define("Playwrite NZ Basic Guides");
+export const PlaywriteNZGuides = /* @__PURE__ */ define("Playwrite NZ Guides");
+export const PlaywriteNzGuides = /* @__PURE__ */ define("Playwrite NZ Guides");
+export const Playwrite_NZ_Guides = /* @__PURE__ */ define("Playwrite NZ Guides");
+export const PlaywritePE = /* @__PURE__ */ define("Playwrite PE");
+export const PlaywritePe = /* @__PURE__ */ define("Playwrite PE");
+export const Playwrite_PE = /* @__PURE__ */ define("Playwrite PE");
+export const PlaywritePEGuides = /* @__PURE__ */ define("Playwrite PE Guides");
+export const PlaywritePeGuides = /* @__PURE__ */ define("Playwrite PE Guides");
+export const Playwrite_PE_Guides = /* @__PURE__ */ define("Playwrite PE Guides");
+export const PlaywritePL = /* @__PURE__ */ define("Playwrite PL");
+export const PlaywritePl = /* @__PURE__ */ define("Playwrite PL");
+export const Playwrite_PL = /* @__PURE__ */ define("Playwrite PL");
+export const PlaywritePLGuides = /* @__PURE__ */ define("Playwrite PL Guides");
+export const PlaywritePlGuides = /* @__PURE__ */ define("Playwrite PL Guides");
+export const Playwrite_PL_Guides = /* @__PURE__ */ define("Playwrite PL Guides");
+export const PlaywritePT = /* @__PURE__ */ define("Playwrite PT");
+export const PlaywritePt = /* @__PURE__ */ define("Playwrite PT");
+export const Playwrite_PT = /* @__PURE__ */ define("Playwrite PT");
+export const PlaywritePTGuides = /* @__PURE__ */ define("Playwrite PT Guides");
+export const PlaywritePtGuides = /* @__PURE__ */ define("Playwrite PT Guides");
+export const Playwrite_PT_Guides = /* @__PURE__ */ define("Playwrite PT Guides");
+export const PlaywriteRO = /* @__PURE__ */ define("Playwrite RO");
+export const PlaywriteRo = /* @__PURE__ */ define("Playwrite RO");
+export const Playwrite_RO = /* @__PURE__ */ define("Playwrite RO");
+export const PlaywriteROGuides = /* @__PURE__ */ define("Playwrite RO Guides");
+export const PlaywriteRoGuides = /* @__PURE__ */ define("Playwrite RO Guides");
+export const Playwrite_RO_Guides = /* @__PURE__ */ define("Playwrite RO Guides");
+export const PlaywriteSK = /* @__PURE__ */ define("Playwrite SK");
+export const PlaywriteSk = /* @__PURE__ */ define("Playwrite SK");
+export const Playwrite_SK = /* @__PURE__ */ define("Playwrite SK");
+export const PlaywriteSKGuides = /* @__PURE__ */ define("Playwrite SK Guides");
+export const PlaywriteSkGuides = /* @__PURE__ */ define("Playwrite SK Guides");
+export const Playwrite_SK_Guides = /* @__PURE__ */ define("Playwrite SK Guides");
+export const PlaywriteTZ = /* @__PURE__ */ define("Playwrite TZ");
+export const PlaywriteTz = /* @__PURE__ */ define("Playwrite TZ");
+export const Playwrite_TZ = /* @__PURE__ */ define("Playwrite TZ");
+export const PlaywriteTZGuides = /* @__PURE__ */ define("Playwrite TZ Guides");
+export const PlaywriteTzGuides = /* @__PURE__ */ define("Playwrite TZ Guides");
+export const Playwrite_TZ_Guides = /* @__PURE__ */ define("Playwrite TZ Guides");
+export const PlaywriteUSModern = /* @__PURE__ */ define("Playwrite US Modern");
+export const PlaywriteUsModern = /* @__PURE__ */ define("Playwrite US Modern");
+export const Playwrite_US_Modern = /* @__PURE__ */ define("Playwrite US Modern");
+export const PlaywriteUSModernGuides = /* @__PURE__ */ define("Playwrite US Modern Guides");
+export const PlaywriteUsModernGuides = /* @__PURE__ */ define("Playwrite US Modern Guides");
+export const Playwrite_US_Modern_Guides = /* @__PURE__ */ define("Playwrite US Modern Guides");
+export const PlaywriteUSTrad = /* @__PURE__ */ define("Playwrite US Trad");
+export const PlaywriteUsTrad = /* @__PURE__ */ define("Playwrite US Trad");
+export const Playwrite_US_Trad = /* @__PURE__ */ define("Playwrite US Trad");
+export const PlaywriteUSTradGuides = /* @__PURE__ */ define("Playwrite US Trad Guides");
+export const PlaywriteUsTradGuides = /* @__PURE__ */ define("Playwrite US Trad Guides");
+export const Playwrite_US_Trad_Guides = /* @__PURE__ */ define("Playwrite US Trad Guides");
+export const PlaywriteVN = /* @__PURE__ */ define("Playwrite VN");
+export const PlaywriteVn = /* @__PURE__ */ define("Playwrite VN");
+export const Playwrite_VN = /* @__PURE__ */ define("Playwrite VN");
+export const PlaywriteVNGuides = /* @__PURE__ */ define("Playwrite VN Guides");
+export const PlaywriteVnGuides = /* @__PURE__ */ define("Playwrite VN Guides");
+export const Playwrite_VN_Guides = /* @__PURE__ */ define("Playwrite VN Guides");
+export const PlaywriteZA = /* @__PURE__ */ define("Playwrite ZA");
+export const PlaywriteZa = /* @__PURE__ */ define("Playwrite ZA");
+export const Playwrite_ZA = /* @__PURE__ */ define("Playwrite ZA");
+export const PlaywriteZAGuides = /* @__PURE__ */ define("Playwrite ZA Guides");
+export const PlaywriteZaGuides = /* @__PURE__ */ define("Playwrite ZA Guides");
+export const Playwrite_ZA_Guides = /* @__PURE__ */ define("Playwrite ZA Guides");
+export const Pliant = /* @__PURE__ */ define("Pliant");
+export const PlusJakartaSans = /* @__PURE__ */ define("Plus Jakarta Sans");
+export const Plus_Jakarta_Sans = /* @__PURE__ */ define("Plus Jakarta Sans");
+export const Pochaevsk = /* @__PURE__ */ define("Pochaevsk");
+export const Podkova = /* @__PURE__ */ define("Podkova");
+export const PoetsenOne = /* @__PURE__ */ define("Poetsen One");
+export const Poetsen_One = /* @__PURE__ */ define("Poetsen One");
+export const PoiretOne = /* @__PURE__ */ define("Poiret One");
+export const Poiret_One = /* @__PURE__ */ define("Poiret One");
+export const PollerOne = /* @__PURE__ */ define("Poller One");
+export const Poller_One = /* @__PURE__ */ define("Poller One");
+export const PoltawskiNowy = /* @__PURE__ */ define("Poltawski Nowy");
+export const Poltawski_Nowy = /* @__PURE__ */ define("Poltawski Nowy");
+export const Poly = /* @__PURE__ */ define("Poly");
+export const Pompiere = /* @__PURE__ */ define("Pompiere");
+export const Ponnala = /* @__PURE__ */ define("Ponnala");
+export const Ponomar = /* @__PURE__ */ define("Ponomar");
+export const PontanoSans = /* @__PURE__ */ define("Pontano Sans");
+export const Pontano_Sans = /* @__PURE__ */ define("Pontano Sans");
+export const PoorStory = /* @__PURE__ */ define("Poor Story");
+export const Poor_Story = /* @__PURE__ */ define("Poor Story");
+export const Poppins = /* @__PURE__ */ define("Poppins");
+export const PortLligatSans = /* @__PURE__ */ define("Port Lligat Sans");
+export const Port_Lligat_Sans = /* @__PURE__ */ define("Port Lligat Sans");
+export const PortLligatSlab = /* @__PURE__ */ define("Port Lligat Slab");
+export const Port_Lligat_Slab = /* @__PURE__ */ define("Port Lligat Slab");
+export const PottaOne = /* @__PURE__ */ define("Potta One");
+export const Potta_One = /* @__PURE__ */ define("Potta One");
+export const PragatiNarrow = /* @__PURE__ */ define("Pragati Narrow");
+export const Pragati_Narrow = /* @__PURE__ */ define("Pragati Narrow");
+export const Praise = /* @__PURE__ */ define("Praise");
+export const Prata = /* @__PURE__ */ define("Prata");
+export const Preahvihear = /* @__PURE__ */ define("Preahvihear");
+export const PressStart2P = /* @__PURE__ */ define("Press Start 2P");
+export const PressStart_2p = /* @__PURE__ */ define("Press Start 2P");
+export const Press_Start_2P = /* @__PURE__ */ define("Press Start 2P");
+export const Pridi = /* @__PURE__ */ define("Pridi");
+export const PrincessSofia = /* @__PURE__ */ define("Princess Sofia");
+export const Princess_Sofia = /* @__PURE__ */ define("Princess Sofia");
+export const Prociono = /* @__PURE__ */ define("Prociono");
+export const Prompt = /* @__PURE__ */ define("Prompt");
+export const ProstoOne = /* @__PURE__ */ define("Prosto One");
+export const Prosto_One = /* @__PURE__ */ define("Prosto One");
+export const ProtestGuerrilla = /* @__PURE__ */ define("Protest Guerrilla");
+export const Protest_Guerrilla = /* @__PURE__ */ define("Protest Guerrilla");
+export const ProtestRevolution = /* @__PURE__ */ define("Protest Revolution");
+export const Protest_Revolution = /* @__PURE__ */ define("Protest Revolution");
+export const ProtestRiot = /* @__PURE__ */ define("Protest Riot");
+export const Protest_Riot = /* @__PURE__ */ define("Protest Riot");
+export const ProtestStrike = /* @__PURE__ */ define("Protest Strike");
+export const Protest_Strike = /* @__PURE__ */ define("Protest Strike");
+export const ProzaLibre = /* @__PURE__ */ define("Proza Libre");
+export const Proza_Libre = /* @__PURE__ */ define("Proza Libre");
+export const PTMono = /* @__PURE__ */ define("PT Mono");
+export const PT_Mono = /* @__PURE__ */ define("PT Mono");
+export const PtMono = /* @__PURE__ */ define("PT Mono");
+export const PTSans = /* @__PURE__ */ define("PT Sans");
+export const PT_Sans = /* @__PURE__ */ define("PT Sans");
+export const PtSans = /* @__PURE__ */ define("PT Sans");
+export const PTSansCaption = /* @__PURE__ */ define("PT Sans Caption");
+export const PT_Sans_Caption = /* @__PURE__ */ define("PT Sans Caption");
+export const PtSansCaption = /* @__PURE__ */ define("PT Sans Caption");
+export const PTSansNarrow = /* @__PURE__ */ define("PT Sans Narrow");
+export const PT_Sans_Narrow = /* @__PURE__ */ define("PT Sans Narrow");
+export const PtSansNarrow = /* @__PURE__ */ define("PT Sans Narrow");
+export const PTSerif = /* @__PURE__ */ define("PT Serif");
+export const PT_Serif = /* @__PURE__ */ define("PT Serif");
+export const PtSerif = /* @__PURE__ */ define("PT Serif");
+export const PTSerifCaption = /* @__PURE__ */ define("PT Serif Caption");
+export const PT_Serif_Caption = /* @__PURE__ */ define("PT Serif Caption");
+export const PtSerifCaption = /* @__PURE__ */ define("PT Serif Caption");
+export const PublicSans = /* @__PURE__ */ define("Public Sans");
+export const Public_Sans = /* @__PURE__ */ define("Public Sans");
+export const PuppiesPlay = /* @__PURE__ */ define("Puppies Play");
+export const Puppies_Play = /* @__PURE__ */ define("Puppies Play");
+export const Puritan = /* @__PURE__ */ define("Puritan");
+export const PurplePurse = /* @__PURE__ */ define("Purple Purse");
+export const Purple_Purse = /* @__PURE__ */ define("Purple Purse");
+export const Pushster = /* @__PURE__ */ define("Pushster");
+export const Qahiri = /* @__PURE__ */ define("Qahiri");
+export const Quando = /* @__PURE__ */ define("Quando");
+export const Quantico = /* @__PURE__ */ define("Quantico");
+export const Quattrocento = /* @__PURE__ */ define("Quattrocento");
+export const QuattrocentoSans = /* @__PURE__ */ define("Quattrocento Sans");
+export const Quattrocento_Sans = /* @__PURE__ */ define("Quattrocento Sans");
+export const Questrial = /* @__PURE__ */ define("Questrial");
+export const Quicksand = /* @__PURE__ */ define("Quicksand");
+export const Quintessential = /* @__PURE__ */ define("Quintessential");
+export const Qwigley = /* @__PURE__ */ define("Qwigley");
+export const QwitcherGrypen = /* @__PURE__ */ define("Qwitcher Grypen");
+export const Qwitcher_Grypen = /* @__PURE__ */ define("Qwitcher Grypen");
+export const RacingSansOne = /* @__PURE__ */ define("Racing Sans One");
+export const Racing_Sans_One = /* @__PURE__ */ define("Racing Sans One");
+export const RadioCanada = /* @__PURE__ */ define("Radio Canada");
+export const Radio_Canada = /* @__PURE__ */ define("Radio Canada");
+export const RadioCanadaBig = /* @__PURE__ */ define("Radio Canada Big");
+export const Radio_Canada_Big = /* @__PURE__ */ define("Radio Canada Big");
+export const Radley = /* @__PURE__ */ define("Radley");
+export const Rajdhani = /* @__PURE__ */ define("Rajdhani");
+export const Rakkas = /* @__PURE__ */ define("Rakkas");
+export const Raleway = /* @__PURE__ */ define("Raleway");
+export const RalewayDots = /* @__PURE__ */ define("Raleway Dots");
+export const Raleway_Dots = /* @__PURE__ */ define("Raleway Dots");
+export const Ramabhadra = /* @__PURE__ */ define("Ramabhadra");
+export const Ramaraja = /* @__PURE__ */ define("Ramaraja");
+export const Rambla = /* @__PURE__ */ define("Rambla");
+export const RammettoOne = /* @__PURE__ */ define("Rammetto One");
+export const Rammetto_One = /* @__PURE__ */ define("Rammetto One");
+export const RampartOne = /* @__PURE__ */ define("Rampart One");
+export const Rampart_One = /* @__PURE__ */ define("Rampart One");
+export const Ramsina = /* @__PURE__ */ define("Ramsina");
+export const Ranchers = /* @__PURE__ */ define("Ranchers");
+export const Rancho = /* @__PURE__ */ define("Rancho");
+export const Ranga = /* @__PURE__ */ define("Ranga");
+export const Rasa = /* @__PURE__ */ define("Rasa");
+export const Rationale = /* @__PURE__ */ define("Rationale");
+export const RaviPrakash = /* @__PURE__ */ define("Ravi Prakash");
+export const Ravi_Prakash = /* @__PURE__ */ define("Ravi Prakash");
+export const ReadexPro = /* @__PURE__ */ define("Readex Pro");
+export const Readex_Pro = /* @__PURE__ */ define("Readex Pro");
+export const Recursive = /* @__PURE__ */ define("Recursive");
+export const RedHatDisplay = /* @__PURE__ */ define("Red Hat Display");
+export const Red_Hat_Display = /* @__PURE__ */ define("Red Hat Display");
+export const RedHatMono = /* @__PURE__ */ define("Red Hat Mono");
+export const Red_Hat_Mono = /* @__PURE__ */ define("Red Hat Mono");
+export const RedHatText = /* @__PURE__ */ define("Red Hat Text");
+export const Red_Hat_Text = /* @__PURE__ */ define("Red Hat Text");
+export const RedRose = /* @__PURE__ */ define("Red Rose");
+export const Red_Rose = /* @__PURE__ */ define("Red Rose");
+export const Redacted = /* @__PURE__ */ define("Redacted");
+export const RedactedScript = /* @__PURE__ */ define("Redacted Script");
+export const Redacted_Script = /* @__PURE__ */ define("Redacted Script");
+export const Redaction = /* @__PURE__ */ define("Redaction");
+export const Redaction10 = /* @__PURE__ */ define("Redaction 10");
+export const Redaction_10 = /* @__PURE__ */ define("Redaction 10");
+export const Redaction100 = /* @__PURE__ */ define("Redaction 100");
+export const Redaction_100 = /* @__PURE__ */ define("Redaction 100");
+export const Redaction20 = /* @__PURE__ */ define("Redaction 20");
+export const Redaction_20 = /* @__PURE__ */ define("Redaction 20");
+export const Redaction35 = /* @__PURE__ */ define("Redaction 35");
+export const Redaction_35 = /* @__PURE__ */ define("Redaction 35");
+export const Redaction50 = /* @__PURE__ */ define("Redaction 50");
+export const Redaction_50 = /* @__PURE__ */ define("Redaction 50");
+export const Redaction70 = /* @__PURE__ */ define("Redaction 70");
+export const Redaction_70 = /* @__PURE__ */ define("Redaction 70");
+export const RedditMono = /* @__PURE__ */ define("Reddit Mono");
+export const Reddit_Mono = /* @__PURE__ */ define("Reddit Mono");
+export const RedditSans = /* @__PURE__ */ define("Reddit Sans");
+export const Reddit_Sans = /* @__PURE__ */ define("Reddit Sans");
+export const RedditSansCondensed = /* @__PURE__ */ define("Reddit Sans Condensed");
+export const Reddit_Sans_Condensed = /* @__PURE__ */ define("Reddit Sans Condensed");
+export const Redressed = /* @__PURE__ */ define("Redressed");
+export const ReemKufi = /* @__PURE__ */ define("Reem Kufi");
+export const Reem_Kufi = /* @__PURE__ */ define("Reem Kufi");
+export const ReemKufiFun = /* @__PURE__ */ define("Reem Kufi Fun");
+export const Reem_Kufi_Fun = /* @__PURE__ */ define("Reem Kufi Fun");
+export const ReemKufiInk = /* @__PURE__ */ define("Reem Kufi Ink");
+export const Reem_Kufi_Ink = /* @__PURE__ */ define("Reem Kufi Ink");
+export const ReenieBeanie = /* @__PURE__ */ define("Reenie Beanie");
+export const Reenie_Beanie = /* @__PURE__ */ define("Reenie Beanie");
+export const ReggaeOne = /* @__PURE__ */ define("Reggae One");
+export const Reggae_One = /* @__PURE__ */ define("Reggae One");
+export const REM = /* @__PURE__ */ define("REM");
+export const Rem = /* @__PURE__ */ define("REM");
+export const RethinkSans = /* @__PURE__ */ define("Rethink Sans");
+export const Rethink_Sans = /* @__PURE__ */ define("Rethink Sans");
+export const Revalia = /* @__PURE__ */ define("Revalia");
+export const RhodiumLibre = /* @__PURE__ */ define("Rhodium Libre");
+export const Rhodium_Libre = /* @__PURE__ */ define("Rhodium Libre");
+export const Ribeye = /* @__PURE__ */ define("Ribeye");
+export const RibeyeMarrow = /* @__PURE__ */ define("Ribeye Marrow");
+export const Ribeye_Marrow = /* @__PURE__ */ define("Ribeye Marrow");
+export const Righteous = /* @__PURE__ */ define("Righteous");
+export const Risque = /* @__PURE__ */ define("Risque");
+export const RoadRage = /* @__PURE__ */ define("Road Rage");
+export const Road_Rage = /* @__PURE__ */ define("Road Rage");
+export const Roboto = /* @__PURE__ */ define("Roboto");
+export const RobotoCondensed = /* @__PURE__ */ define("Roboto Condensed");
+export const Roboto_Condensed = /* @__PURE__ */ define("Roboto Condensed");
+export const RobotoFlex = /* @__PURE__ */ define("Roboto Flex");
+export const Roboto_Flex = /* @__PURE__ */ define("Roboto Flex");
+export const RobotoMono = /* @__PURE__ */ define("Roboto Mono");
+export const Roboto_Mono = /* @__PURE__ */ define("Roboto Mono");
+export const RobotoSerif = /* @__PURE__ */ define("Roboto Serif");
+export const Roboto_Serif = /* @__PURE__ */ define("Roboto Serif");
+export const RobotoSlab = /* @__PURE__ */ define("Roboto Slab");
+export const Roboto_Slab = /* @__PURE__ */ define("Roboto Slab");
+export const Rochester = /* @__PURE__ */ define("Rochester");
+export const Rock3D = /* @__PURE__ */ define("Rock 3D");
+export const Rock_3D = /* @__PURE__ */ define("Rock 3D");
+export const Rock_3d = /* @__PURE__ */ define("Rock 3D");
+export const RockSalt = /* @__PURE__ */ define("Rock Salt");
+export const Rock_Salt = /* @__PURE__ */ define("Rock Salt");
+export const RocknRollOne = /* @__PURE__ */ define("RocknRoll One");
+export const RocknRoll_One = /* @__PURE__ */ define("RocknRoll One");
+export const RocknrollOne = /* @__PURE__ */ define("RocknRoll One");
+export const Rokkitt = /* @__PURE__ */ define("Rokkitt");
+export const Romanesco = /* @__PURE__ */ define("Romanesco");
+export const RopaSans = /* @__PURE__ */ define("Ropa Sans");
+export const Ropa_Sans = /* @__PURE__ */ define("Ropa Sans");
+export const Rosario = /* @__PURE__ */ define("Rosario");
+export const Rosarivo = /* @__PURE__ */ define("Rosarivo");
+export const RougeScript = /* @__PURE__ */ define("Rouge Script");
+export const Rouge_Script = /* @__PURE__ */ define("Rouge Script");
+export const Rowdies = /* @__PURE__ */ define("Rowdies");
+export const RozhaOne = /* @__PURE__ */ define("Rozha One");
+export const Rozha_One = /* @__PURE__ */ define("Rozha One");
+export const Rubik = /* @__PURE__ */ define("Rubik");
+export const Rubik80sFade = /* @__PURE__ */ define("Rubik 80s Fade");
+export const Rubik_80sFade = /* @__PURE__ */ define("Rubik 80s Fade");
+export const Rubik_80s_Fade = /* @__PURE__ */ define("Rubik 80s Fade");
+export const RubikBeastly = /* @__PURE__ */ define("Rubik Beastly");
+export const Rubik_Beastly = /* @__PURE__ */ define("Rubik Beastly");
+export const RubikBrokenFax = /* @__PURE__ */ define("Rubik Broken Fax");
+export const Rubik_Broken_Fax = /* @__PURE__ */ define("Rubik Broken Fax");
+export const RubikBubbles = /* @__PURE__ */ define("Rubik Bubbles");
+export const Rubik_Bubbles = /* @__PURE__ */ define("Rubik Bubbles");
+export const RubikBurned = /* @__PURE__ */ define("Rubik Burned");
+export const Rubik_Burned = /* @__PURE__ */ define("Rubik Burned");
+export const RubikDirt = /* @__PURE__ */ define("Rubik Dirt");
+export const Rubik_Dirt = /* @__PURE__ */ define("Rubik Dirt");
+export const RubikDistressed = /* @__PURE__ */ define("Rubik Distressed");
+export const Rubik_Distressed = /* @__PURE__ */ define("Rubik Distressed");
+export const RubikDoodleShadow = /* @__PURE__ */ define("Rubik Doodle Shadow");
+export const Rubik_Doodle_Shadow = /* @__PURE__ */ define("Rubik Doodle Shadow");
+export const RubikDoodleTriangles = /* @__PURE__ */ define("Rubik Doodle Triangles");
+export const Rubik_Doodle_Triangles = /* @__PURE__ */ define("Rubik Doodle Triangles");
+export const RubikGemstones = /* @__PURE__ */ define("Rubik Gemstones");
+export const Rubik_Gemstones = /* @__PURE__ */ define("Rubik Gemstones");
+export const RubikGlitch = /* @__PURE__ */ define("Rubik Glitch");
+export const Rubik_Glitch = /* @__PURE__ */ define("Rubik Glitch");
+export const RubikGlitchPop = /* @__PURE__ */ define("Rubik Glitch Pop");
+export const Rubik_Glitch_Pop = /* @__PURE__ */ define("Rubik Glitch Pop");
+export const RubikIso = /* @__PURE__ */ define("Rubik Iso");
+export const Rubik_Iso = /* @__PURE__ */ define("Rubik Iso");
+export const RubikLines = /* @__PURE__ */ define("Rubik Lines");
+export const Rubik_Lines = /* @__PURE__ */ define("Rubik Lines");
+export const RubikMaps = /* @__PURE__ */ define("Rubik Maps");
+export const Rubik_Maps = /* @__PURE__ */ define("Rubik Maps");
+export const RubikMarkerHatch = /* @__PURE__ */ define("Rubik Marker Hatch");
+export const Rubik_Marker_Hatch = /* @__PURE__ */ define("Rubik Marker Hatch");
+export const RubikMaze = /* @__PURE__ */ define("Rubik Maze");
+export const Rubik_Maze = /* @__PURE__ */ define("Rubik Maze");
+export const RubikMicrobe = /* @__PURE__ */ define("Rubik Microbe");
+export const Rubik_Microbe = /* @__PURE__ */ define("Rubik Microbe");
+export const RubikMonoOne = /* @__PURE__ */ define("Rubik Mono One");
+export const Rubik_Mono_One = /* @__PURE__ */ define("Rubik Mono One");
+export const RubikMoonrocks = /* @__PURE__ */ define("Rubik Moonrocks");
+export const Rubik_Moonrocks = /* @__PURE__ */ define("Rubik Moonrocks");
+export const RubikOne = /* @__PURE__ */ define("Rubik One");
+export const Rubik_One = /* @__PURE__ */ define("Rubik One");
+export const RubikPixels = /* @__PURE__ */ define("Rubik Pixels");
+export const Rubik_Pixels = /* @__PURE__ */ define("Rubik Pixels");
+export const RubikPuddles = /* @__PURE__ */ define("Rubik Puddles");
+export const Rubik_Puddles = /* @__PURE__ */ define("Rubik Puddles");
+export const RubikScribble = /* @__PURE__ */ define("Rubik Scribble");
+export const Rubik_Scribble = /* @__PURE__ */ define("Rubik Scribble");
+export const RubikSprayPaint = /* @__PURE__ */ define("Rubik Spray Paint");
+export const Rubik_Spray_Paint = /* @__PURE__ */ define("Rubik Spray Paint");
+export const RubikStorm = /* @__PURE__ */ define("Rubik Storm");
+export const Rubik_Storm = /* @__PURE__ */ define("Rubik Storm");
+export const RubikVinyl = /* @__PURE__ */ define("Rubik Vinyl");
+export const Rubik_Vinyl = /* @__PURE__ */ define("Rubik Vinyl");
+export const RubikWetPaint = /* @__PURE__ */ define("Rubik Wet Paint");
+export const Rubik_Wet_Paint = /* @__PURE__ */ define("Rubik Wet Paint");
+export const Ruda = /* @__PURE__ */ define("Ruda");
+export const Rufina = /* @__PURE__ */ define("Rufina");
+export const RugeBoogie = /* @__PURE__ */ define("Ruge Boogie");
+export const Ruge_Boogie = /* @__PURE__ */ define("Ruge Boogie");
+export const Ruluko = /* @__PURE__ */ define("Ruluko");
+export const RumRaisin = /* @__PURE__ */ define("Rum Raisin");
+export const Rum_Raisin = /* @__PURE__ */ define("Rum Raisin");
+export const RuslanDisplay = /* @__PURE__ */ define("Ruslan Display");
+export const Ruslan_Display = /* @__PURE__ */ define("Ruslan Display");
+export const RussoOne = /* @__PURE__ */ define("Russo One");
+export const Russo_One = /* @__PURE__ */ define("Russo One");
+export const Ruthie = /* @__PURE__ */ define("Ruthie");
+export const Ruwudu = /* @__PURE__ */ define("Ruwudu");
+export const Rye = /* @__PURE__ */ define("Rye");
+export const Sacramento = /* @__PURE__ */ define("Sacramento");
+export const Sahitya = /* @__PURE__ */ define("Sahitya");
+export const Sail = /* @__PURE__ */ define("Sail");
+export const Saira = /* @__PURE__ */ define("Saira");
+export const SairaCondensed = /* @__PURE__ */ define("Saira Condensed");
+export const Saira_Condensed = /* @__PURE__ */ define("Saira Condensed");
+export const SairaExtraCondensed = /* @__PURE__ */ define("Saira Extra Condensed");
+export const Saira_Extra_Condensed = /* @__PURE__ */ define("Saira Extra Condensed");
+export const SairaSemiCondensed = /* @__PURE__ */ define("Saira Semi Condensed");
+export const Saira_Semi_Condensed = /* @__PURE__ */ define("Saira Semi Condensed");
+export const SairaStencil = /* @__PURE__ */ define("Saira Stencil");
+export const Saira_Stencil = /* @__PURE__ */ define("Saira Stencil");
+export const SairaStencilOne = /* @__PURE__ */ define("Saira Stencil One");
+export const Saira_Stencil_One = /* @__PURE__ */ define("Saira Stencil One");
+export const Salsa = /* @__PURE__ */ define("Salsa");
+export const Sanchez = /* @__PURE__ */ define("Sanchez");
+export const Sancreek = /* @__PURE__ */ define("Sancreek");
+export const SankofaDisplay = /* @__PURE__ */ define("Sankofa Display");
+export const Sankofa_Display = /* @__PURE__ */ define("Sankofa Display");
+export const Sansation = /* @__PURE__ */ define("Sansation");
+export const Sansita = /* @__PURE__ */ define("Sansita");
+export const SansitaSwashed = /* @__PURE__ */ define("Sansita Swashed");
+export const Sansita_Swashed = /* @__PURE__ */ define("Sansita Swashed");
+export const Sarabun = /* @__PURE__ */ define("Sarabun");
+export const Sarala = /* @__PURE__ */ define("Sarala");
+export const Sarina = /* @__PURE__ */ define("Sarina");
+export const Sarpanch = /* @__PURE__ */ define("Sarpanch");
+export const SassyFrass = /* @__PURE__ */ define("Sassy Frass");
+export const Sassy_Frass = /* @__PURE__ */ define("Sassy Frass");
+export const Satisfy = /* @__PURE__ */ define("Satisfy");
+export const Savate = /* @__PURE__ */ define("Savate");
+export const SawarabiGothic = /* @__PURE__ */ define("Sawarabi Gothic");
+export const Sawarabi_Gothic = /* @__PURE__ */ define("Sawarabi Gothic");
+export const SawarabiMincho = /* @__PURE__ */ define("Sawarabi Mincho");
+export const Sawarabi_Mincho = /* @__PURE__ */ define("Sawarabi Mincho");
+export const Scada = /* @__PURE__ */ define("Scada");
+export const ScheherazadeNew = /* @__PURE__ */ define("Scheherazade New");
+export const Scheherazade_New = /* @__PURE__ */ define("Scheherazade New");
+export const SchibstedGrotesk = /* @__PURE__ */ define("Schibsted Grotesk");
+export const Schibsted_Grotesk = /* @__PURE__ */ define("Schibsted Grotesk");
+export const Schoolbell = /* @__PURE__ */ define("Schoolbell");
+export const ScienceGothic = /* @__PURE__ */ define("Science Gothic");
+export const Science_Gothic = /* @__PURE__ */ define("Science Gothic");
+export const ScopeOne = /* @__PURE__ */ define("Scope One");
+export const Scope_One = /* @__PURE__ */ define("Scope One");
+export const ScoutieSans = /* @__PURE__ */ define("Scoutie Sans");
+export const Scoutie_Sans = /* @__PURE__ */ define("Scoutie Sans");
+export const SeaweedScript = /* @__PURE__ */ define("Seaweed Script");
+export const Seaweed_Script = /* @__PURE__ */ define("Seaweed Script");
+export const SecularOne = /* @__PURE__ */ define("Secular One");
+export const Secular_One = /* @__PURE__ */ define("Secular One");
+export const Sedan = /* @__PURE__ */ define("Sedan");
+export const SedanSC = /* @__PURE__ */ define("Sedan SC");
+export const SedanSc = /* @__PURE__ */ define("Sedan SC");
+export const Sedan_SC = /* @__PURE__ */ define("Sedan SC");
+export const SedgwickAve = /* @__PURE__ */ define("Sedgwick Ave");
+export const Sedgwick_Ave = /* @__PURE__ */ define("Sedgwick Ave");
+export const SedgwickAveDisplay = /* @__PURE__ */ define("Sedgwick Ave Display");
+export const Sedgwick_Ave_Display = /* @__PURE__ */ define("Sedgwick Ave Display");
+export const Sekuya = /* @__PURE__ */ define("Sekuya");
+export const Sen = /* @__PURE__ */ define("Sen");
+export const SendFlowers = /* @__PURE__ */ define("Send Flowers");
+export const Send_Flowers = /* @__PURE__ */ define("Send Flowers");
+export const Sevillana = /* @__PURE__ */ define("Sevillana");
+export const SeymourOne = /* @__PURE__ */ define("Seymour One");
+export const Seymour_One = /* @__PURE__ */ define("Seymour One");
+export const ShadowsIntoLight = /* @__PURE__ */ define("Shadows Into Light");
+export const Shadows_Into_Light = /* @__PURE__ */ define("Shadows Into Light");
+export const ShadowsIntoLightTwo = /* @__PURE__ */ define("Shadows Into Light Two");
+export const Shadows_Into_Light_Two = /* @__PURE__ */ define("Shadows Into Light Two");
+export const Shafarik = /* @__PURE__ */ define("Shafarik");
+export const Shalimar = /* @__PURE__ */ define("Shalimar");
+export const ShantellSans = /* @__PURE__ */ define("Shantell Sans");
+export const Shantell_Sans = /* @__PURE__ */ define("Shantell Sans");
+export const Shanti = /* @__PURE__ */ define("Shanti");
+export const Share = /* @__PURE__ */ define("Share");
+export const ShareTech = /* @__PURE__ */ define("Share Tech");
+export const Share_Tech = /* @__PURE__ */ define("Share Tech");
+export const ShareTechMono = /* @__PURE__ */ define("Share Tech Mono");
+export const Share_Tech_Mono = /* @__PURE__ */ define("Share Tech Mono");
+export const ShipporiAntique = /* @__PURE__ */ define("Shippori Antique");
+export const Shippori_Antique = /* @__PURE__ */ define("Shippori Antique");
+export const ShipporiAntiqueB1 = /* @__PURE__ */ define("Shippori Antique B1");
+export const Shippori_Antique_B1 = /* @__PURE__ */ define("Shippori Antique B1");
+export const ShipporiMincho = /* @__PURE__ */ define("Shippori Mincho");
+export const Shippori_Mincho = /* @__PURE__ */ define("Shippori Mincho");
+export const ShipporiMinchoB1 = /* @__PURE__ */ define("Shippori Mincho B1");
+export const Shippori_Mincho_B1 = /* @__PURE__ */ define("Shippori Mincho B1");
+export const Shizuru = /* @__PURE__ */ define("Shizuru");
+export const Shojumaru = /* @__PURE__ */ define("Shojumaru");
+export const ShortStack = /* @__PURE__ */ define("Short Stack");
+export const Short_Stack = /* @__PURE__ */ define("Short Stack");
+export const Shrikhand = /* @__PURE__ */ define("Shrikhand");
+export const Siemreap = /* @__PURE__ */ define("Siemreap");
+export const Sigmar = /* @__PURE__ */ define("Sigmar");
+export const SigmarOne = /* @__PURE__ */ define("Sigmar One");
+export const Sigmar_One = /* @__PURE__ */ define("Sigmar One");
+export const Signika = /* @__PURE__ */ define("Signika");
+export const SignikaNegative = /* @__PURE__ */ define("Signika Negative");
+export const Signika_Negative = /* @__PURE__ */ define("Signika Negative");
+export const Silkscreen = /* @__PURE__ */ define("Silkscreen");
+export const Simonetta = /* @__PURE__ */ define("Simonetta");
+export const SingleDay = /* @__PURE__ */ define("Single Day");
+export const Single_Day = /* @__PURE__ */ define("Single Day");
+export const Sintony = /* @__PURE__ */ define("Sintony");
+export const SirinStencil = /* @__PURE__ */ define("Sirin Stencil");
+export const Sirin_Stencil = /* @__PURE__ */ define("Sirin Stencil");
+export const Sirivennela = /* @__PURE__ */ define("Sirivennela");
+export const SixCaps = /* @__PURE__ */ define("Six Caps");
+export const Six_Caps = /* @__PURE__ */ define("Six Caps");
+export const Sixtyfour = /* @__PURE__ */ define("Sixtyfour");
+export const SixtyfourConvergence = /* @__PURE__ */ define("Sixtyfour Convergence");
+export const Sixtyfour_Convergence = /* @__PURE__ */ define("Sixtyfour Convergence");
+export const Skranji = /* @__PURE__ */ define("Skranji");
+export const Slabo13px = /* @__PURE__ */ define("Slabo 13px");
+export const Slabo_13px = /* @__PURE__ */ define("Slabo 13px");
+export const Slabo27px = /* @__PURE__ */ define("Slabo 27px");
+export const Slabo_27px = /* @__PURE__ */ define("Slabo 27px");
+export const Slackey = /* @__PURE__ */ define("Slackey");
+export const SlacksideOne = /* @__PURE__ */ define("Slackside One");
+export const Slackside_One = /* @__PURE__ */ define("Slackside One");
+export const Smokum = /* @__PURE__ */ define("Smokum");
+export const Smooch = /* @__PURE__ */ define("Smooch");
+export const SmoochSans = /* @__PURE__ */ define("Smooch Sans");
+export const Smooch_Sans = /* @__PURE__ */ define("Smooch Sans");
+export const Smythe = /* @__PURE__ */ define("Smythe");
+export const SNPro = /* @__PURE__ */ define("SN Pro");
+export const SN_Pro = /* @__PURE__ */ define("SN Pro");
+export const SnPro = /* @__PURE__ */ define("SN Pro");
+export const Sniglet = /* @__PURE__ */ define("Sniglet");
+export const Snippet = /* @__PURE__ */ define("Snippet");
+export const SnowburstOne = /* @__PURE__ */ define("Snowburst One");
+export const Snowburst_One = /* @__PURE__ */ define("Snowburst One");
+export const SofadiOne = /* @__PURE__ */ define("Sofadi One");
+export const Sofadi_One = /* @__PURE__ */ define("Sofadi One");
+export const Sofia = /* @__PURE__ */ define("Sofia");
+export const SofiaSans = /* @__PURE__ */ define("Sofia Sans");
+export const Sofia_Sans = /* @__PURE__ */ define("Sofia Sans");
+export const SofiaSansCondensed = /* @__PURE__ */ define("Sofia Sans Condensed");
+export const Sofia_Sans_Condensed = /* @__PURE__ */ define("Sofia Sans Condensed");
+export const SofiaSansExtraCondensed = /* @__PURE__ */ define("Sofia Sans Extra Condensed");
+export const Sofia_Sans_Extra_Condensed = /* @__PURE__ */ define("Sofia Sans Extra Condensed");
+export const SofiaSansSemiCondensed = /* @__PURE__ */ define("Sofia Sans Semi Condensed");
+export const Sofia_Sans_Semi_Condensed = /* @__PURE__ */ define("Sofia Sans Semi Condensed");
+export const Solitreo = /* @__PURE__ */ define("Solitreo");
+export const Solway = /* @__PURE__ */ define("Solway");
+export const SometypeMono = /* @__PURE__ */ define("Sometype Mono");
+export const Sometype_Mono = /* @__PURE__ */ define("Sometype Mono");
+export const SongMyung = /* @__PURE__ */ define("Song Myung");
+export const Song_Myung = /* @__PURE__ */ define("Song Myung");
+export const Sono = /* @__PURE__ */ define("Sono");
+export const SonsieOne = /* @__PURE__ */ define("Sonsie One");
+export const Sonsie_One = /* @__PURE__ */ define("Sonsie One");
+export const Sora = /* @__PURE__ */ define("Sora");
+export const SortsMillGoudy = /* @__PURE__ */ define("Sorts Mill Goudy");
+export const Sorts_Mill_Goudy = /* @__PURE__ */ define("Sorts Mill Goudy");
+export const SourGummy = /* @__PURE__ */ define("Sour Gummy");
+export const Sour_Gummy = /* @__PURE__ */ define("Sour Gummy");
+export const SourceCodePro = /* @__PURE__ */ define("Source Code Pro");
+export const Source_Code_Pro = /* @__PURE__ */ define("Source Code Pro");
+export const SourceSans3 = /* @__PURE__ */ define("Source Sans 3");
+export const SourceSans_3 = /* @__PURE__ */ define("Source Sans 3");
+export const Source_Sans_3 = /* @__PURE__ */ define("Source Sans 3");
+export const SourceSansPro = /* @__PURE__ */ define("Source Sans Pro");
+export const Source_Sans_Pro = /* @__PURE__ */ define("Source Sans Pro");
+export const SourceSerif4 = /* @__PURE__ */ define("Source Serif 4");
+export const SourceSerif_4 = /* @__PURE__ */ define("Source Serif 4");
+export const Source_Serif_4 = /* @__PURE__ */ define("Source Serif 4");
+export const SourceSerifPro = /* @__PURE__ */ define("Source Serif Pro");
+export const Source_Serif_Pro = /* @__PURE__ */ define("Source Serif Pro");
+export const SpaceGrotesk = /* @__PURE__ */ define("Space Grotesk");
+export const Space_Grotesk = /* @__PURE__ */ define("Space Grotesk");
+export const SpaceMono = /* @__PURE__ */ define("Space Mono");
+export const Space_Mono = /* @__PURE__ */ define("Space Mono");
+export const SpecialElite = /* @__PURE__ */ define("Special Elite");
+export const Special_Elite = /* @__PURE__ */ define("Special Elite");
+export const SpecialGothic = /* @__PURE__ */ define("Special Gothic");
+export const Special_Gothic = /* @__PURE__ */ define("Special Gothic");
+export const SpecialGothicCondensedOne = /* @__PURE__ */ define("Special Gothic Condensed One");
+export const Special_Gothic_Condensed_One = /* @__PURE__ */ define("Special Gothic Condensed One");
+export const SpecialGothicExpandedOne = /* @__PURE__ */ define("Special Gothic Expanded One");
+export const Special_Gothic_Expanded_One = /* @__PURE__ */ define("Special Gothic Expanded One");
+export const Spectral = /* @__PURE__ */ define("Spectral");
+export const SpectralSC = /* @__PURE__ */ define("Spectral SC");
+export const SpectralSc = /* @__PURE__ */ define("Spectral SC");
+export const Spectral_SC = /* @__PURE__ */ define("Spectral SC");
+export const SpicyRice = /* @__PURE__ */ define("Spicy Rice");
+export const Spicy_Rice = /* @__PURE__ */ define("Spicy Rice");
+export const Spinnaker = /* @__PURE__ */ define("Spinnaker");
+export const Spirax = /* @__PURE__ */ define("Spirax");
+export const Splash = /* @__PURE__ */ define("Splash");
+export const SplineSans = /* @__PURE__ */ define("Spline Sans");
+export const Spline_Sans = /* @__PURE__ */ define("Spline Sans");
+export const SplineSansMono = /* @__PURE__ */ define("Spline Sans Mono");
+export const Spline_Sans_Mono = /* @__PURE__ */ define("Spline Sans Mono");
+export const SquadaOne = /* @__PURE__ */ define("Squada One");
+export const Squada_One = /* @__PURE__ */ define("Squada One");
+export const SquarePeg = /* @__PURE__ */ define("Square Peg");
+export const Square_Peg = /* @__PURE__ */ define("Square Peg");
+export const SreeKrushnadevaraya = /* @__PURE__ */ define("Sree Krushnadevaraya");
+export const Sree_Krushnadevaraya = /* @__PURE__ */ define("Sree Krushnadevaraya");
+export const Sriracha = /* @__PURE__ */ define("Sriracha");
+export const Srisakdi = /* @__PURE__ */ define("Srisakdi");
+export const Staatliches = /* @__PURE__ */ define("Staatliches");
+export const StackSansHeadline = /* @__PURE__ */ define("Stack Sans Headline");
+export const Stack_Sans_Headline = /* @__PURE__ */ define("Stack Sans Headline");
+export const StackSansNotch = /* @__PURE__ */ define("Stack Sans Notch");
+export const Stack_Sans_Notch = /* @__PURE__ */ define("Stack Sans Notch");
+export const StackSansText = /* @__PURE__ */ define("Stack Sans Text");
+export const Stack_Sans_Text = /* @__PURE__ */ define("Stack Sans Text");
+export const Stalemate = /* @__PURE__ */ define("Stalemate");
+export const StalinistOne = /* @__PURE__ */ define("Stalinist One");
+export const Stalinist_One = /* @__PURE__ */ define("Stalinist One");
+export const StardosStencil = /* @__PURE__ */ define("Stardos Stencil");
+export const Stardos_Stencil = /* @__PURE__ */ define("Stardos Stencil");
+export const Stick = /* @__PURE__ */ define("Stick");
+export const StickNoBills = /* @__PURE__ */ define("Stick No Bills");
+export const Stick_No_Bills = /* @__PURE__ */ define("Stick No Bills");
+export const StintUltraCondensed = /* @__PURE__ */ define("Stint Ultra Condensed");
+export const Stint_Ultra_Condensed = /* @__PURE__ */ define("Stint Ultra Condensed");
+export const StintUltraExpanded = /* @__PURE__ */ define("Stint Ultra Expanded");
+export const Stint_Ultra_Expanded = /* @__PURE__ */ define("Stint Ultra Expanded");
+export const STIXTwoMath = /* @__PURE__ */ define("STIX Two Math");
+export const STIX_Two_Math = /* @__PURE__ */ define("STIX Two Math");
+export const StixTwoMath = /* @__PURE__ */ define("STIX Two Math");
+export const STIXTwoText = /* @__PURE__ */ define("STIX Two Text");
+export const STIX_Two_Text = /* @__PURE__ */ define("STIX Two Text");
+export const StixTwoText = /* @__PURE__ */ define("STIX Two Text");
+export const Stoke = /* @__PURE__ */ define("Stoke");
+export const StoryScript = /* @__PURE__ */ define("Story Script");
+export const Story_Script = /* @__PURE__ */ define("Story Script");
+export const Strait = /* @__PURE__ */ define("Strait");
+export const StrichpunktSans = /* @__PURE__ */ define("Strichpunkt Sans");
+export const Strichpunkt_Sans = /* @__PURE__ */ define("Strichpunkt Sans");
+export const StyleScript = /* @__PURE__ */ define("Style Script");
+export const Style_Script = /* @__PURE__ */ define("Style Script");
+export const Stylish = /* @__PURE__ */ define("Stylish");
+export const SueEllenFrancisco = /* @__PURE__ */ define("Sue Ellen Francisco");
+export const Sue_Ellen_Francisco = /* @__PURE__ */ define("Sue Ellen Francisco");
+export const SuezOne = /* @__PURE__ */ define("Suez One");
+export const Suez_One = /* @__PURE__ */ define("Suez One");
+export const SulphurPoint = /* @__PURE__ */ define("Sulphur Point");
+export const Sulphur_Point = /* @__PURE__ */ define("Sulphur Point");
+export const Sumana = /* @__PURE__ */ define("Sumana");
+export const Sunflower = /* @__PURE__ */ define("Sunflower");
+export const Sunshiney = /* @__PURE__ */ define("Sunshiney");
+export const SupermercadoOne = /* @__PURE__ */ define("Supermercado One");
+export const Supermercado_One = /* @__PURE__ */ define("Supermercado One");
+export const Sura = /* @__PURE__ */ define("Sura");
+export const Suranna = /* @__PURE__ */ define("Suranna");
+export const Suravaram = /* @__PURE__ */ define("Suravaram");
+export const SUSE = /* @__PURE__ */ define("SUSE");
+export const Suse = /* @__PURE__ */ define("SUSE");
+export const SUSEMono = /* @__PURE__ */ define("SUSE Mono");
+export const SUSE_Mono = /* @__PURE__ */ define("SUSE Mono");
+export const SuseMono = /* @__PURE__ */ define("SUSE Mono");
+export const Suwannaphum = /* @__PURE__ */ define("Suwannaphum");
+export const SwankyAndMooMoo = /* @__PURE__ */ define("Swanky and Moo Moo");
+export const Swanky_and_Moo_Moo = /* @__PURE__ */ define("Swanky and Moo Moo");
+export const Syncopate = /* @__PURE__ */ define("Syncopate");
+export const Syne = /* @__PURE__ */ define("Syne");
+export const SyneMono = /* @__PURE__ */ define("Syne Mono");
+export const Syne_Mono = /* @__PURE__ */ define("Syne Mono");
+export const SyneTactile = /* @__PURE__ */ define("Syne Tactile");
+export const Syne_Tactile = /* @__PURE__ */ define("Syne Tactile");
+export const TacOne = /* @__PURE__ */ define("Tac One");
+export const Tac_One = /* @__PURE__ */ define("Tac One");
+export const Tagesschrift = /* @__PURE__ */ define("Tagesschrift");
+export const TaiHeritagePro = /* @__PURE__ */ define("Tai Heritage Pro");
+export const Tai_Heritage_Pro = /* @__PURE__ */ define("Tai Heritage Pro");
+export const Tajawal = /* @__PURE__ */ define("Tajawal");
+export const Tangerine = /* @__PURE__ */ define("Tangerine");
+export const Tapestry = /* @__PURE__ */ define("Tapestry");
+export const Taprom = /* @__PURE__ */ define("Taprom");
+export const TASAExplorer = /* @__PURE__ */ define("TASA Explorer");
+export const TASA_Explorer = /* @__PURE__ */ define("TASA Explorer");
+export const TasaExplorer = /* @__PURE__ */ define("TASA Explorer");
+export const TASAOrbiter = /* @__PURE__ */ define("TASA Orbiter");
+export const TASA_Orbiter = /* @__PURE__ */ define("TASA Orbiter");
+export const TasaOrbiter = /* @__PURE__ */ define("TASA Orbiter");
+export const Tauri = /* @__PURE__ */ define("Tauri");
+export const Taviraj = /* @__PURE__ */ define("Taviraj");
+export const Teachers = /* @__PURE__ */ define("Teachers");
+export const Teko = /* @__PURE__ */ define("Teko");
+export const Tektur = /* @__PURE__ */ define("Tektur");
+export const Telex = /* @__PURE__ */ define("Telex");
+export const TenaliRamakrishna = /* @__PURE__ */ define("Tenali Ramakrishna");
+export const Tenali_Ramakrishna = /* @__PURE__ */ define("Tenali Ramakrishna");
+export const TenorSans = /* @__PURE__ */ define("Tenor Sans");
+export const Tenor_Sans = /* @__PURE__ */ define("Tenor Sans");
+export const TextMeOne = /* @__PURE__ */ define("Text Me One");
+export const Text_Me_One = /* @__PURE__ */ define("Text Me One");
+export const Texturina = /* @__PURE__ */ define("Texturina");
+export const Thasadith = /* @__PURE__ */ define("Thasadith");
+export const TheGirlNextDoor = /* @__PURE__ */ define("The Girl Next Door");
+export const The_Girl_Next_Door = /* @__PURE__ */ define("The Girl Next Door");
+export const TheNautigal = /* @__PURE__ */ define("The Nautigal");
+export const The_Nautigal = /* @__PURE__ */ define("The Nautigal");
+export const Tienne = /* @__PURE__ */ define("Tienne");
+export const TikTokSans = /* @__PURE__ */ define("TikTok Sans");
+export const TikTok_Sans = /* @__PURE__ */ define("TikTok Sans");
+export const TiktokSans = /* @__PURE__ */ define("TikTok Sans");
+export const Tillana = /* @__PURE__ */ define("Tillana");
+export const TiltNeon = /* @__PURE__ */ define("Tilt Neon");
+export const Tilt_Neon = /* @__PURE__ */ define("Tilt Neon");
+export const TiltPrism = /* @__PURE__ */ define("Tilt Prism");
+export const Tilt_Prism = /* @__PURE__ */ define("Tilt Prism");
+export const TiltWarp = /* @__PURE__ */ define("Tilt Warp");
+export const Tilt_Warp = /* @__PURE__ */ define("Tilt Warp");
+export const Timmana = /* @__PURE__ */ define("Timmana");
+export const Tinos = /* @__PURE__ */ define("Tinos");
+export const Tiny5 = /* @__PURE__ */ define("Tiny5");
+export const Tiny5Duo = /* @__PURE__ */ define("Tiny5 Duo");
+export const Tiny5_Duo = /* @__PURE__ */ define("Tiny5 Duo");
+export const TiroBangla = /* @__PURE__ */ define("Tiro Bangla");
+export const Tiro_Bangla = /* @__PURE__ */ define("Tiro Bangla");
+export const TiroDevanagariHindi = /* @__PURE__ */ define("Tiro Devanagari Hindi");
+export const Tiro_Devanagari_Hindi = /* @__PURE__ */ define("Tiro Devanagari Hindi");
+export const TiroDevanagariMarathi = /* @__PURE__ */ define("Tiro Devanagari Marathi");
+export const Tiro_Devanagari_Marathi = /* @__PURE__ */ define("Tiro Devanagari Marathi");
+export const TiroDevanagariSanskrit = /* @__PURE__ */ define("Tiro Devanagari Sanskrit");
+export const Tiro_Devanagari_Sanskrit = /* @__PURE__ */ define("Tiro Devanagari Sanskrit");
+export const TiroGurmukhi = /* @__PURE__ */ define("Tiro Gurmukhi");
+export const Tiro_Gurmukhi = /* @__PURE__ */ define("Tiro Gurmukhi");
+export const TiroKannada = /* @__PURE__ */ define("Tiro Kannada");
+export const Tiro_Kannada = /* @__PURE__ */ define("Tiro Kannada");
+export const TiroTamil = /* @__PURE__ */ define("Tiro Tamil");
+export const Tiro_Tamil = /* @__PURE__ */ define("Tiro Tamil");
+export const TiroTelugu = /* @__PURE__ */ define("Tiro Telugu");
+export const Tiro_Telugu = /* @__PURE__ */ define("Tiro Telugu");
+export const Tirra = /* @__PURE__ */ define("Tirra");
+export const TitanOne = /* @__PURE__ */ define("Titan One");
+export const Titan_One = /* @__PURE__ */ define("Titan One");
+export const TitilliumWeb = /* @__PURE__ */ define("Titillium Web");
+export const Titillium_Web = /* @__PURE__ */ define("Titillium Web");
+export const Tomorrow = /* @__PURE__ */ define("Tomorrow");
+export const Tourney = /* @__PURE__ */ define("Tourney");
+export const TradeWinds = /* @__PURE__ */ define("Trade Winds");
+export const Trade_Winds = /* @__PURE__ */ define("Trade Winds");
+export const TrainOne = /* @__PURE__ */ define("Train One");
+export const Train_One = /* @__PURE__ */ define("Train One");
+export const Triodion = /* @__PURE__ */ define("Triodion");
+export const Trirong = /* @__PURE__ */ define("Trirong");
+export const Trispace = /* @__PURE__ */ define("Trispace");
+export const Trocchi = /* @__PURE__ */ define("Trocchi");
+export const Trochut = /* @__PURE__ */ define("Trochut");
+export const Truculenta = /* @__PURE__ */ define("Truculenta");
+export const Trykker = /* @__PURE__ */ define("Trykker");
+export const TsukimiRounded = /* @__PURE__ */ define("Tsukimi Rounded");
+export const Tsukimi_Rounded = /* @__PURE__ */ define("Tsukimi Rounded");
+export const Tuffy = /* @__PURE__ */ define("Tuffy");
+export const TulpenOne = /* @__PURE__ */ define("Tulpen One");
+export const Tulpen_One = /* @__PURE__ */ define("Tulpen One");
+export const TurretRoad = /* @__PURE__ */ define("Turret Road");
+export const Turret_Road = /* @__PURE__ */ define("Turret Road");
+export const TwinkleStar = /* @__PURE__ */ define("Twinkle Star");
+export const Twinkle_Star = /* @__PURE__ */ define("Twinkle Star");
+export const Ubuntu = /* @__PURE__ */ define("Ubuntu");
+export const UbuntuCondensed = /* @__PURE__ */ define("Ubuntu Condensed");
+export const Ubuntu_Condensed = /* @__PURE__ */ define("Ubuntu Condensed");
+export const UbuntuMono = /* @__PURE__ */ define("Ubuntu Mono");
+export const Ubuntu_Mono = /* @__PURE__ */ define("Ubuntu Mono");
+export const UbuntuSans = /* @__PURE__ */ define("Ubuntu Sans");
+export const Ubuntu_Sans = /* @__PURE__ */ define("Ubuntu Sans");
+export const UbuntuSansMono = /* @__PURE__ */ define("Ubuntu Sans Mono");
+export const Ubuntu_Sans_Mono = /* @__PURE__ */ define("Ubuntu Sans Mono");
+export const Uchen = /* @__PURE__ */ define("Uchen");
+export const Ultra = /* @__PURE__ */ define("Ultra");
+export const Unbounded = /* @__PURE__ */ define("Unbounded");
+export const UncialAntiqua = /* @__PURE__ */ define("Uncial Antiqua");
+export const Uncial_Antiqua = /* @__PURE__ */ define("Uncial Antiqua");
+export const Underdog = /* @__PURE__ */ define("Underdog");
+export const UnicaOne = /* @__PURE__ */ define("Unica One");
+export const Unica_One = /* @__PURE__ */ define("Unica One");
+export const UnifrakturCook = /* @__PURE__ */ define("UnifrakturCook");
+export const Unifrakturcook = /* @__PURE__ */ define("UnifrakturCook");
+export const UnifrakturMaguntia = /* @__PURE__ */ define("UnifrakturMaguntia");
+export const Unifrakturmaguntia = /* @__PURE__ */ define("UnifrakturMaguntia");
+export const Unkempt = /* @__PURE__ */ define("Unkempt");
+export const Unlock = /* @__PURE__ */ define("Unlock");
+export const Unna = /* @__PURE__ */ define("Unna");
+export const UoqMunThenKhung = /* @__PURE__ */ define("UoqMunThenKhung");
+export const Uoqmunthenkhung = /* @__PURE__ */ define("UoqMunThenKhung");
+export const Updock = /* @__PURE__ */ define("Updock");
+export const Urbanist = /* @__PURE__ */ define("Urbanist");
+export const ValleySans = /* @__PURE__ */ define("Valley Sans");
+export const Valley_Sans = /* @__PURE__ */ define("Valley Sans");
+export const VampiroOne = /* @__PURE__ */ define("Vampiro One");
+export const Vampiro_One = /* @__PURE__ */ define("Vampiro One");
+export const Varela = /* @__PURE__ */ define("Varela");
+export const VarelaRound = /* @__PURE__ */ define("Varela Round");
+export const Varela_Round = /* @__PURE__ */ define("Varela Round");
+export const Varta = /* @__PURE__ */ define("Varta");
+export const VastShadow = /* @__PURE__ */ define("Vast Shadow");
+export const Vast_Shadow = /* @__PURE__ */ define("Vast Shadow");
+export const Vazirmatn = /* @__PURE__ */ define("Vazirmatn");
+export const VendSans = /* @__PURE__ */ define("Vend Sans");
+export const Vend_Sans = /* @__PURE__ */ define("Vend Sans");
+export const VesperLibre = /* @__PURE__ */ define("Vesper Libre");
+export const Vesper_Libre = /* @__PURE__ */ define("Vesper Libre");
+export const ViaodaLibre = /* @__PURE__ */ define("Viaoda Libre");
+export const Viaoda_Libre = /* @__PURE__ */ define("Viaoda Libre");
+export const Vibes = /* @__PURE__ */ define("Vibes");
+export const Vibur = /* @__PURE__ */ define("Vibur");
+export const VictorMono = /* @__PURE__ */ define("Victor Mono");
+export const Victor_Mono = /* @__PURE__ */ define("Victor Mono");
+export const Vidaloka = /* @__PURE__ */ define("Vidaloka");
+export const Viga = /* @__PURE__ */ define("Viga");
+export const VinaSans = /* @__PURE__ */ define("Vina Sans");
+export const Vina_Sans = /* @__PURE__ */ define("Vina Sans");
+export const Voces = /* @__PURE__ */ define("Voces");
+export const Volkhov = /* @__PURE__ */ define("Volkhov");
+export const Vollkorn = /* @__PURE__ */ define("Vollkorn");
+export const VollkornSC = /* @__PURE__ */ define("Vollkorn SC");
+export const VollkornSc = /* @__PURE__ */ define("Vollkorn SC");
+export const Vollkorn_SC = /* @__PURE__ */ define("Vollkorn SC");
+export const Voltaire = /* @__PURE__ */ define("Voltaire");
+export const VT323 = /* @__PURE__ */ define("VT323");
+export const Vt323 = /* @__PURE__ */ define("VT323");
+export const VujahdayScript = /* @__PURE__ */ define("Vujahday Script");
+export const Vujahday_Script = /* @__PURE__ */ define("Vujahday Script");
+export const WaitingForTheSunrise = /* @__PURE__ */ define("Waiting for the Sunrise");
+export const Waiting_for_the_Sunrise = /* @__PURE__ */ define("Waiting for the Sunrise");
+export const Wallpoet = /* @__PURE__ */ define("Wallpoet");
+export const WalterTurncoat = /* @__PURE__ */ define("Walter Turncoat");
+export const Walter_Turncoat = /* @__PURE__ */ define("Walter Turncoat");
+export const Warnes = /* @__PURE__ */ define("Warnes");
+export const WaterBrush = /* @__PURE__ */ define("Water Brush");
+export const Water_Brush = /* @__PURE__ */ define("Water Brush");
+export const Waterfall = /* @__PURE__ */ define("Waterfall");
+export const Wavefont = /* @__PURE__ */ define("Wavefont");
+export const WDXLLubrifontJPN = /* @__PURE__ */ define("WDXL Lubrifont JP N");
+export const WDXL_Lubrifont_JP_N = /* @__PURE__ */ define("WDXL Lubrifont JP N");
+export const WdxlLubrifontJpN = /* @__PURE__ */ define("WDXL Lubrifont JP N");
+export const WDXLLubrifontSC = /* @__PURE__ */ define("WDXL Lubrifont SC");
+export const WDXL_Lubrifont_SC = /* @__PURE__ */ define("WDXL Lubrifont SC");
+export const WdxlLubrifontSc = /* @__PURE__ */ define("WDXL Lubrifont SC");
+export const WDXLLubrifontTC = /* @__PURE__ */ define("WDXL Lubrifont TC");
+export const WDXL_Lubrifont_TC = /* @__PURE__ */ define("WDXL Lubrifont TC");
+export const WdxlLubrifontTc = /* @__PURE__ */ define("WDXL Lubrifont TC");
+export const Wellfleet = /* @__PURE__ */ define("Wellfleet");
+export const WendyOne = /* @__PURE__ */ define("Wendy One");
+export const Wendy_One = /* @__PURE__ */ define("Wendy One");
+export const Whisper = /* @__PURE__ */ define("Whisper");
+export const WindSong = /* @__PURE__ */ define("WindSong");
+export const Windsong = /* @__PURE__ */ define("WindSong");
+export const WinkyRough = /* @__PURE__ */ define("Winky Rough");
+export const Winky_Rough = /* @__PURE__ */ define("Winky Rough");
+export const WinkySans = /* @__PURE__ */ define("Winky Sans");
+export const Winky_Sans = /* @__PURE__ */ define("Winky Sans");
+export const WireOne = /* @__PURE__ */ define("Wire One");
+export const Wire_One = /* @__PURE__ */ define("Wire One");
+export const Wittgenstein = /* @__PURE__ */ define("Wittgenstein");
+export const WixMadeforDisplay = /* @__PURE__ */ define("Wix Madefor Display");
+export const Wix_Madefor_Display = /* @__PURE__ */ define("Wix Madefor Display");
+export const WixMadeforText = /* @__PURE__ */ define("Wix Madefor Text");
+export const Wix_Madefor_Text = /* @__PURE__ */ define("Wix Madefor Text");
+export const WorkSans = /* @__PURE__ */ define("Work Sans");
+export const Work_Sans = /* @__PURE__ */ define("Work Sans");
+export const Workbench = /* @__PURE__ */ define("Workbench");
+export const XanhMono = /* @__PURE__ */ define("Xanh Mono");
+export const Xanh_Mono = /* @__PURE__ */ define("Xanh Mono");
+export const Xmind = /* @__PURE__ */ define("Xmind");
+export const Yaldevi = /* @__PURE__ */ define("Yaldevi");
+export const YanoneKaffeesatz = /* @__PURE__ */ define("Yanone Kaffeesatz");
+export const Yanone_Kaffeesatz = /* @__PURE__ */ define("Yanone Kaffeesatz");
+export const Yantramanav = /* @__PURE__ */ define("Yantramanav");
+export const Yarndings12 = /* @__PURE__ */ define("Yarndings 12");
+export const Yarndings_12 = /* @__PURE__ */ define("Yarndings 12");
+export const Yarndings12Charted = /* @__PURE__ */ define("Yarndings 12 Charted");
+export const Yarndings_12Charted = /* @__PURE__ */ define("Yarndings 12 Charted");
+export const Yarndings_12_Charted = /* @__PURE__ */ define("Yarndings 12 Charted");
+export const Yarndings20 = /* @__PURE__ */ define("Yarndings 20");
+export const Yarndings_20 = /* @__PURE__ */ define("Yarndings 20");
+export const Yarndings20Charted = /* @__PURE__ */ define("Yarndings 20 Charted");
+export const Yarndings_20Charted = /* @__PURE__ */ define("Yarndings 20 Charted");
+export const Yarndings_20_Charted = /* @__PURE__ */ define("Yarndings 20 Charted");
+export const YatraOne = /* @__PURE__ */ define("Yatra One");
+export const Yatra_One = /* @__PURE__ */ define("Yatra One");
+export const Yellowtail = /* @__PURE__ */ define("Yellowtail");
+export const YeonSung = /* @__PURE__ */ define("Yeon Sung");
+export const Yeon_Sung = /* @__PURE__ */ define("Yeon Sung");
+export const YesevaOne = /* @__PURE__ */ define("Yeseva One");
+export const Yeseva_One = /* @__PURE__ */ define("Yeseva One");
+export const Yesteryear = /* @__PURE__ */ define("Yesteryear");
+export const Yomogi = /* @__PURE__ */ define("Yomogi");
+export const YoungSerif = /* @__PURE__ */ define("Young Serif");
+export const Young_Serif = /* @__PURE__ */ define("Young Serif");
+export const Yrsa = /* @__PURE__ */ define("Yrsa");
+export const Ysabeau = /* @__PURE__ */ define("Ysabeau");
+export const YsabeauInfant = /* @__PURE__ */ define("Ysabeau Infant");
+export const Ysabeau_Infant = /* @__PURE__ */ define("Ysabeau Infant");
+export const YsabeauOffice = /* @__PURE__ */ define("Ysabeau Office");
+export const Ysabeau_Office = /* @__PURE__ */ define("Ysabeau Office");
+export const YsabeauSC = /* @__PURE__ */ define("Ysabeau SC");
+export const YsabeauSc = /* @__PURE__ */ define("Ysabeau SC");
+export const Ysabeau_SC = /* @__PURE__ */ define("Ysabeau SC");
+export const YujiBoku = /* @__PURE__ */ define("Yuji Boku");
+export const Yuji_Boku = /* @__PURE__ */ define("Yuji Boku");
+export const YujiHentaiganaAkari = /* @__PURE__ */ define("Yuji Hentaigana Akari");
+export const Yuji_Hentaigana_Akari = /* @__PURE__ */ define("Yuji Hentaigana Akari");
+export const YujiHentaiganaAkebono = /* @__PURE__ */ define("Yuji Hentaigana Akebono");
+export const Yuji_Hentaigana_Akebono = /* @__PURE__ */ define("Yuji Hentaigana Akebono");
+export const YujiMai = /* @__PURE__ */ define("Yuji Mai");
+export const Yuji_Mai = /* @__PURE__ */ define("Yuji Mai");
+export const YujiSyuku = /* @__PURE__ */ define("Yuji Syuku");
+export const Yuji_Syuku = /* @__PURE__ */ define("Yuji Syuku");
+export const YuseiMagic = /* @__PURE__ */ define("Yusei Magic");
+export const Yusei_Magic = /* @__PURE__ */ define("Yusei Magic");
+export const Yuyu = /* @__PURE__ */ define("Yuyu");
+export const YuyuShort = /* @__PURE__ */ define("Yuyu Short");
+export const Yuyu_Short = /* @__PURE__ */ define("Yuyu Short");
+export const Zain = /* @__PURE__ */ define("Zain");
+export const ZalandoSans = /* @__PURE__ */ define("Zalando Sans");
+export const Zalando_Sans = /* @__PURE__ */ define("Zalando Sans");
+export const ZalandoSansExpanded = /* @__PURE__ */ define("Zalando Sans Expanded");
+export const Zalando_Sans_Expanded = /* @__PURE__ */ define("Zalando Sans Expanded");
+export const ZalandoSansSemiExpanded = /* @__PURE__ */ define("Zalando Sans SemiExpanded");
+export const ZalandoSansSemiexpanded = /* @__PURE__ */ define("Zalando Sans SemiExpanded");
+export const Zalando_Sans_SemiExpanded = /* @__PURE__ */ define("Zalando Sans SemiExpanded");
+export const ZCOOLKuaiLe = /* @__PURE__ */ define("ZCOOL KuaiLe");
+export const ZCOOL_KuaiLe = /* @__PURE__ */ define("ZCOOL KuaiLe");
+export const ZcoolKuaile = /* @__PURE__ */ define("ZCOOL KuaiLe");
+export const ZCOOLQingKeHuangYou = /* @__PURE__ */ define("ZCOOL QingKe HuangYou");
+export const ZCOOL_QingKe_HuangYou = /* @__PURE__ */ define("ZCOOL QingKe HuangYou");
+export const ZcoolQingkeHuangyou = /* @__PURE__ */ define("ZCOOL QingKe HuangYou");
+export const ZCOOLXiaoWei = /* @__PURE__ */ define("ZCOOL XiaoWei");
+export const ZCOOL_XiaoWei = /* @__PURE__ */ define("ZCOOL XiaoWei");
+export const ZcoolXiaowei = /* @__PURE__ */ define("ZCOOL XiaoWei");
+export const ZenAntique = /* @__PURE__ */ define("Zen Antique");
+export const Zen_Antique = /* @__PURE__ */ define("Zen Antique");
+export const ZenAntiqueSoft = /* @__PURE__ */ define("Zen Antique Soft");
+export const Zen_Antique_Soft = /* @__PURE__ */ define("Zen Antique Soft");
+export const ZenDots = /* @__PURE__ */ define("Zen Dots");
+export const Zen_Dots = /* @__PURE__ */ define("Zen Dots");
+export const ZenKakuGothicAntique = /* @__PURE__ */ define("Zen Kaku Gothic Antique");
+export const Zen_Kaku_Gothic_Antique = /* @__PURE__ */ define("Zen Kaku Gothic Antique");
+export const ZenKakuGothicNew = /* @__PURE__ */ define("Zen Kaku Gothic New");
+export const Zen_Kaku_Gothic_New = /* @__PURE__ */ define("Zen Kaku Gothic New");
+export const ZenKurenaido = /* @__PURE__ */ define("Zen Kurenaido");
+export const Zen_Kurenaido = /* @__PURE__ */ define("Zen Kurenaido");
+export const ZenLoop = /* @__PURE__ */ define("Zen Loop");
+export const Zen_Loop = /* @__PURE__ */ define("Zen Loop");
+export const ZenMaruGothic = /* @__PURE__ */ define("Zen Maru Gothic");
+export const Zen_Maru_Gothic = /* @__PURE__ */ define("Zen Maru Gothic");
+export const ZenOldMincho = /* @__PURE__ */ define("Zen Old Mincho");
+export const Zen_Old_Mincho = /* @__PURE__ */ define("Zen Old Mincho");
+export const ZenTokyoZoo = /* @__PURE__ */ define("Zen Tokyo Zoo");
+export const Zen_Tokyo_Zoo = /* @__PURE__ */ define("Zen Tokyo Zoo");
+export const Zeyada = /* @__PURE__ */ define("Zeyada");
+export const ZhiMangXing = /* @__PURE__ */ define("Zhi Mang Xing");
+export const Zhi_Mang_Xing = /* @__PURE__ */ define("Zhi Mang Xing");
+export const ZillaSlab = /* @__PURE__ */ define("Zilla Slab");
+export const Zilla_Slab = /* @__PURE__ */ define("Zilla Slab");
+export const ZillaSlabHighlight = /* @__PURE__ */ define("Zilla Slab Highlight");
+export const Zilla_Slab_Highlight = /* @__PURE__ */ define("Zilla Slab Highlight");
 
 export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "42dot Sans",
@@ -2186,15 +3709,13 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Adamina",
   "ADLaM Display",
   "Advent Pro",
-  "Adwaita Mono",
-  "Adwaita Sans",
   "Afacad",
   "Afacad Flux",
   "Agbalumo",
   "Agdasima",
-  "Aguafina Script",
+  "Agrave Pro",
   "Agu Display",
-  "Aileron",
+  "Aguafina Script",
   "Akatab",
   "Akaya Kanadaka",
   "Akaya Telivigala",
@@ -2213,10 +3734,11 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Alegreya Sans SC",
   "Alegreya SC",
   "Aleo",
-  "Alexandria",
   "Alex Brush",
+  "Alexandria",
   "Alfa Slab One",
   "Alice",
+  "Alien Block",
   "Alike",
   "Alike Angular",
   "Alkalami",
@@ -2270,12 +3792,12 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Antic Didone",
   "Antic Slab",
   "Anton",
-  "Antonio",
   "Anton SC",
+  "Antonio",
   "Anuphan",
   "Anybody",
   "Aoboshi One",
-  "Apfel Grotezk",
+  "AR One Sans",
   "Arapey",
   "Arbutus",
   "Arbutus Slab",
@@ -2283,16 +3805,14 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Archivo",
   "Archivo Black",
   "Archivo Narrow",
+  "Are You Serious",
   "Aref Ruqaa",
   "Aref Ruqaa Ink",
-  "Are You Serious",
-  "Argentum Sans",
   "Arima",
   "Arima Madurai",
   "Arimo",
   "Arizonia",
   "Armata",
-  "AR One Sans",
   "Arsenal",
   "Arsenal SC",
   "Artifika",
@@ -2300,6 +3820,7 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Arya",
   "Asap",
   "Asap Condensed",
+  "Asap Sharp",
   "Asar",
   "Asimovian",
   "Asset",
@@ -2327,11 +3848,9 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "B612 Mono",
   "Babylonica",
   "Bacasime Antique",
-  "Badeen Display",
   "Bad Script",
+  "Badeen Display",
   "Bagel Fat One",
-  "Bagnard",
-  "Bagnard Sans",
   "Bahiana",
   "Bahianita",
   "Bai Jamjuree",
@@ -2367,6 +3886,7 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "BBH Sans Bartle",
   "BBH Sans Bogle",
   "BBH Sans Hegarty",
+  "Be Vietnam Pro",
   "Beau Rivage",
   "Bebas Neue",
   "Beiruti",
@@ -2387,10 +3907,7 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Betania Patmos In GDL",
   "Beth Ellen",
   "Bevan",
-  "Be Vietnam Pro",
   "BhuTuka Expanded One",
-  "Bigelow Rules",
-  "Bigshot One",
   "Big Shoulders",
   "Big Shoulders Display",
   "Big Shoulders Inline",
@@ -2400,6 +3917,8 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Big Shoulders Stencil Display",
   "Big Shoulders Stencil Text",
   "Big Shoulders Text",
+  "Bigelow Rules",
+  "Bigshot One",
   "Bilbo",
   "Bilbo Swash Caps",
   "BioRhyme",
@@ -2424,19 +3943,15 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "BIZ UDMincho",
   "BIZ UDPGothic",
   "BIZ UDPMincho",
-  "BJCree",
   "BJ Cree",
+  "BJCree",
   "Black And White Picture",
   "Black Han Sans",
   "Black Ops One",
-  "Blackout Midnight",
-  "Blackout Sunrise",
-  "Blackout Two AM",
   "Blaka",
   "Blaka Hollow",
   "Blaka Ink",
   "Blinker",
-  "Bluu Next",
   "Bodoni Moda",
   "Bodoni Moda SC",
   "Bokor",
@@ -2453,8 +3968,6 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Bpmf Iansui",
   "Bpmf Zihi Kai Std",
   "Braah One",
-  "Bravura",
-  "Bravura Text",
   "Brawler",
   "Bree Serif",
   "Bricolage Grotesque",
@@ -2476,6 +3989,7 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Butcherman",
   "Butterfly Kids",
   "Bytesized",
+  "Caacupe One",
   "Cabin",
   "Cabin Condensed",
   "Cabin Sketch",
@@ -2484,10 +3998,10 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Cagliostro",
   "Cairo",
   "Cairo Play",
+  "Cal Sans",
   "Caladea",
   "Calistoga",
   "Calligraffitti",
-  "Cal Sans",
   "Cambay",
   "Cambo",
   "Candal",
@@ -2526,6 +4040,7 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Chau Philomene One",
   "Chela One",
   "Chelsea Market",
+  "Chenla",
   "Cherish",
   "Cherry Bomb One",
   "Cherry Cream Soda",
@@ -2541,33 +4056,29 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Chocolate Classical Sans",
   "Chokokutai",
   "Chonburi",
-  "Chunk Five",
   "Cinzel",
   "Cinzel Decorative",
-  "Clear Sans",
+  "Clarity City",
   "Clicker Script",
   "Climate Crisis",
   "Coda",
-  "Coda Caption",
   "Codystar",
   "Coiny",
   "Combo",
   "Comfortaa",
   "Comforter",
   "Comforter Brush",
-  "Comic Mono",
   "Comic Neue",
   "Comic Relief",
   "Coming Soon",
   "Comme",
   "Commissioner",
-  "Commit Mono",
   "Concert One",
   "Condiment",
+  "Content",
   "Contrail One",
   "Convergence",
   "Cookie",
-  "Cooper Hewitt",
   "Copse",
   "Coral Pixels",
   "Corben",
@@ -2607,10 +4118,6 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "David Libre",
   "Dawning of a New Day",
   "Days One",
-  "DejaVu Math",
-  "DejaVu Mono",
-  "DejaVu Sans",
-  "DejaVu Serif",
   "Dekko",
   "Dela Gothic One",
   "Delicious Handrawn",
@@ -2640,17 +4147,6 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "DotGothic16",
   "Doto",
   "Dr Sugiyama",
-  "DSEG14 Classic",
-  "DSEG14 Classic Mini",
-  "DSEG14 Modern",
-  "DSEG14 Modern Mini",
-  "DSEG7 Classic",
-  "DSEG7 Classic Mini",
-  "DSEG7 Modern",
-  "DSEG7 Modern Mini",
-  "DSEG7 SEGG CHAN",
-  "DSEG7 SEGG CHAN Mini",
-  "DSEG Weather",
   "Duru Sans",
   "Dynalight",
   "DynaPuff",
@@ -2676,8 +4172,8 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Edu VIC WA NT Beginner",
   "Edu VIC WA NT Hand",
   "Edu VIC WA NT Hand Pre",
-  "Electrolize",
   "El Messiri",
+  "Electrolize",
   "Elms Sans",
   "Elsie",
   "Elsie Swash Caps",
@@ -2730,11 +4226,11 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Finlandica Headline",
   "Finlandica Text",
   "Fira Code",
-  "FiraGO",
   "Fira Mono",
   "Fira Sans",
   "Fira Sans Condensed",
   "Fira Sans Extra Condensed",
+  "Firjar",
   "Fjalla One",
   "Fjord One",
   "Flamenco",
@@ -2764,35 +4260,9 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Fuggles",
   "Funnel Display",
   "Funnel Sans",
-  "Fusion Kai G",
-  "Fusion Kai J",
-  "Fusion Kai T",
-  "Fusion Pixel 10px Monospaced JP",
-  "Fusion Pixel 10px Monospaced KR",
-  "Fusion Pixel 10px Monospaced SC",
-  "Fusion Pixel 10px Monospaced TC",
-  "Fusion Pixel 10px Proportional JP",
-  "Fusion Pixel 10px Proportional KR",
-  "Fusion Pixel 10px Proportional SC",
-  "Fusion Pixel 10px Proportional TC",
-  "Fusion Pixel 12px Monospaced JP",
-  "Fusion Pixel 12px Monospaced KR",
-  "Fusion Pixel 12px Monospaced SC",
-  "Fusion Pixel 12px Monospaced TC",
-  "Fusion Pixel 12px Proportional JP",
-  "Fusion Pixel 12px Proportional KR",
-  "Fusion Pixel 12px Proportional SC",
-  "Fusion Pixel 12px Proportional TC",
-  "Fusion Pixel 8px Monospaced JP",
-  "Fusion Pixel 8px Monospaced KR",
-  "Fusion Pixel 8px Monospaced SC",
-  "Fusion Pixel 8px Monospaced TC",
-  "Fusion Pixel 8px Proportional JP",
-  "Fusion Pixel 8px Proportional KR",
-  "Fusion Pixel 8px Proportional SC",
-  "Fusion Pixel 8px Proportional TC",
   "Fustat",
   "Fuzzy Bubbles",
+  "Ga Maamli",
   "Gabarito",
   "Gabriela",
   "Gaegu",
@@ -2801,17 +4271,15 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Galada",
   "Galdeano",
   "Galindo",
-  "Ga Maamli",
   "Gamja Flower",
   "Gantari",
   "Gasoek One",
   "Gayathri",
   "Geist",
   "Geist Mono",
-  "Geist Sans",
+  "Geist Pixel",
   "Gelasio",
   "Gemunu Libre",
-  "Genjyuu Gothic",
   "Genos",
   "Gentium Book Basic",
   "Gentium Book Plus",
@@ -2819,6 +4287,7 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Geo",
   "Geologica",
   "Geom",
+  "Geomini",
   "Georama",
   "Geostar",
   "Geostar Fill",
@@ -2883,7 +4352,6 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Hanuman",
   "Happy Monkey",
   "Harmattan",
-  "Hauora Sans",
   "Headland One",
   "Hedvig Letters Sans",
   "Hedvig Letters Serif",
@@ -2892,6 +4360,7 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Hepta Slab",
   "Herr Von Muellerhoff",
   "Hi Melody",
+  "Hibur Mono",
   "Hina Mincho",
   "Hind",
   "Hind Guntur",
@@ -2909,9 +4378,6 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Huninn",
   "Hurricane",
   "Iansui",
-  "iA Writer Duo",
-  "iA Writer Mono",
-  "iA Writer Quattro",
   "Ibarra Real Nova",
   "IBM Plex Mono",
   "IBM Plex Sans",
@@ -2927,7 +4393,6 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Iceberg",
   "Iceland",
   "Idiqlat",
-  "Imbue",
   "IM Fell Double Pica",
   "IM Fell Double Pica SC",
   "IM Fell DW Pica",
@@ -2938,6 +4403,7 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "IM Fell French Canon SC",
   "IM Fell Great Primer",
   "IM Fell Great Primer SC",
+  "Imbue",
   "Imperial Script",
   "Imprima",
   "Inclusive Sans",
@@ -2955,15 +4421,11 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Intel One Mono",
   "Inter",
   "Inter Tight",
-  "Iosevka",
-  "Iosevka Aile",
   "Iosevka Charon",
   "Iosevka Charon Mono",
-  "Iosevka Curly",
-  "Iosevka Curly Slab",
-  "Iosevka Etoile",
   "Irish Grover",
   "Island Moments",
+  "Isometra",
   "Istok Web",
   "Italiana",
   "Italianno",
@@ -3003,7 +4465,6 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Judson",
   "Julee",
   "Julius Sans One",
-  "Junction",
   "Junge",
   "Jura",
   "Just Another Hand",
@@ -3025,8 +4486,9 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Kapakana",
   "Karantina",
   "Karla",
+  "Karla Tamil Inclined",
+  "Karla Tamil Upright",
   "Karma",
-  "Karmilla",
   "Katibeh",
   "Kaushan Script",
   "Kavivanar",
@@ -3038,6 +4500,7 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Kelly Slab",
   "Kenia",
   "Khand",
+  "Khmer",
   "Khula",
   "Kings",
   "Kirang Haerang",
@@ -3047,8 +4510,8 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Knewave",
   "Kodchasan",
   "Kode Mono",
-  "KoHo",
   "Koh Santepheap",
+  "KoHo",
   "Kolker Brush",
   "Konkhmer Sleokchher",
   "Kosugi",
@@ -3057,6 +4520,7 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Koulen",
   "Kranky",
   "Kreon",
+  "Kripa",
   "Kristi",
   "Krona One",
   "Krub",
@@ -3078,7 +4542,6 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Lato",
   "Lavishly Yours",
   "League Gothic",
-  "League Mono",
   "League Script",
   "League Spartan",
   "Leckerli One",
@@ -3094,7 +4557,6 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Lexend Peta",
   "Lexend Tera",
   "Lexend Zetta",
-  "Lextrall",
   "Libertinus Keyboard",
   "Libertinus Math",
   "Libertinus Mono",
@@ -3121,8 +4583,8 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Lily Script One",
   "Limelight",
   "Linden Hill",
-  "Linefont",
   "LINE Seed JP",
+  "Linefont",
   "Lisu Bosa",
   "Liter",
   "Literata",
@@ -3136,10 +4598,10 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Londrina Solid",
   "Long Cang",
   "Lora",
-  "Loved by the King",
   "Love Light",
-  "Lovers Quarrel",
   "Love Ya Like A Sister",
+  "Loved by the King",
+  "Lovers Quarrel",
   "Luckiest Guy",
   "Lugrasimo",
   "Lumanosimo",
@@ -3149,9 +4611,16 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Luxurious Roman",
   "Luxurious Script",
   "LXGW Marker Gothic",
-  "LXGW WenKai",
   "LXGW WenKai Mono TC",
   "LXGW WenKai TC",
+  "M PLUS 1",
+  "M PLUS 1 Code",
+  "M PLUS 1p",
+  "M PLUS 2",
+  "M PLUS Code Latin",
+  "M PLUS Rounded 1c",
+  "M PLUS U",
+  "Ma Shan Zheng",
   "Macondo",
   "Macondo Swash Caps",
   "Mada",
@@ -3170,7 +4639,6 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Mansalva",
   "Manuale",
   "Manufacturing Consent",
-  "Maple Mono",
   "Marcellus",
   "Marcellus SC",
   "Marck Script",
@@ -3183,9 +4651,9 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Martel Sans",
   "Martian Mono",
   "Marvel",
-  "Ma Shan Zheng",
   "Matangi",
   "Mate",
+  "Mate SC",
   "Matemasie",
   "Material Icons",
   "Material Icons Outlined",
@@ -3196,7 +4664,6 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Material Symbols Outlined",
   "Material Symbols Rounded",
   "Material Symbols Sharp",
-  "Mate SC",
   "Maven Pro",
   "McLaren",
   "Mea Culpa",
@@ -3216,7 +4683,6 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Metal Mania",
   "Metamorphous",
   "Metrophobic",
-  "Metropolis",
   "Michroma",
   "Micro 5",
   "Micro 5 Charted",
@@ -3245,21 +4711,16 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Momo Trust Display",
   "Momo Trust Sans",
   "Mona Sans",
-  "Monaspace Argon",
-  "Monaspace Krypton",
-  "Monaspace Neon",
-  "Monaspace Radon",
-  "Monaspace Xenon",
   "Monda",
   "Monofett",
   "Monomakh",
   "Monomaniac One",
-  "Mononoki",
   "Monoton",
   "Monsieur La Doulaise",
   "Montaga",
   "Montagu Slab",
   "MonteCarlo",
+  "Montenegrin Gothic One",
   "Montez",
   "Montserrat",
   "Montserrat Alternates",
@@ -3274,13 +4735,6 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Mouse Memoirs",
   "Mozilla Headline",
   "Mozilla Text",
-  "M PLUS 1",
-  "M PLUS 1 Code",
-  "M PLUS 1p",
-  "M PLUS 2",
-  "M PLUS Code Latin",
-  "M PLUS Rounded 1c",
-  "M PLUS U",
   "Mr Bedfort",
   "Mr Dafoe",
   "Mr De Haviland",
@@ -3294,8 +4748,8 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Mulish",
   "Murecho",
   "MuseoModerno",
-  "Mynerve",
   "My Soul",
+  "Mynerve",
   "Mystery Quest",
   "Nabla",
   "Namdhinggo",
@@ -3307,29 +4761,28 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Narnoor",
   "Nata Sans",
   "National Park",
-  "Nebula Sans",
   "Neonderthaw",
   "Nerko One",
   "Neucha",
   "Neuton",
   "New Amsterdam",
   "New Rocker",
+  "New Tegomin",
   "News Cycle",
   "Newsreader",
-  "New Tegomin",
   "Niconne",
   "Niramit",
   "Nixie One",
   "Nobile",
   "Nokora",
   "Norican",
-  "Norwester",
   "Nosifer",
   "Notable",
   "Nothing You Could Do",
   "Noticia Text",
+  "Noto Color Emoji",
+  "Noto Emoji",
   "Noto Kufi Arabic",
-  "Noto Mono",
   "Noto Music",
   "Noto Naskh Arabic",
   "Noto Nastaliq Urdu",
@@ -3403,6 +4856,7 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Noto Sans Linear A",
   "Noto Sans Linear B",
   "Noto Sans Lisu",
+  "Noto Sans Lycian",
   "Noto Sans Lydian",
   "Noto Sans Mahajani",
   "Noto Sans Malayalam",
@@ -3426,8 +4880,8 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Noto Sans Nabataean",
   "Noto Sans Nag Mundari",
   "Noto Sans Nandinagari",
-  "Noto Sans Newa",
   "Noto Sans New Tai Lue",
+  "Noto Sans Newa",
   "Noto Sans NKo",
   "Noto Sans NKo Unjoined",
   "Noto Sans Nushu",
@@ -3520,6 +4974,7 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Noto Serif Lao",
   "Noto Serif Makasar",
   "Noto Serif Malayalam",
+  "Noto Serif Myanmar",
   "Noto Serif NP Hmong",
   "Noto Serif Old Uyghur",
   "Noto Serif Oriya",
@@ -3556,19 +5011,14 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Offside",
   "Oi",
   "Ojuju",
-  "Oldenburg",
   "Old Standard TT",
+  "Oldenburg",
   "Ole",
   "Oleo Script",
   "Oleo Script Swash Caps",
   "Onest",
   "Oooh Baby",
-  "OpenDyslexic",
-  "Open Runde",
   "Open Sans",
-  "Open Sauce One",
-  "Open Sauce Sans",
-  "Open Sauce Two",
   "Oranienbaum",
   "Orbit",
   "Orbitron",
@@ -3576,14 +5026,13 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Orelega One",
   "Orienta",
   "Original Surfer",
-  "Ostrich Sans",
   "Oswald",
   "Outfit",
+  "Over the Rainbow",
   "Overlock",
   "Overlock SC",
   "Overpass",
   "Overpass Mono",
-  "Over the Rainbow",
   "Ovo",
   "Oxanium",
   "Oxygen",
@@ -3610,23 +5059,19 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Patua One",
   "Pavanam",
   "Paytone One",
-  "Peace Sans",
   "Peddana",
   "Peralta",
   "Permanent Marker",
   "Petemoss",
   "Petit Formal Script",
   "Petrona",
+  "Phetsarath",
   "Philosopher",
   "Phudu",
   "Piazzolla",
   "Piedra",
   "Pinyon Script",
   "Pirata One",
-  "Pitagon Sans",
-  "Pitagon Sans Mono",
-  "Pitagon Sans Text",
-  "Pitagon Serif",
   "Pixelify Sans",
   "Plaster",
   "Platypi",
@@ -3744,6 +5189,7 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Playwrite VN Guides",
   "Playwrite ZA",
   "Playwrite ZA Guides",
+  "Pliant",
   "Plus Jakarta Sans",
   "Pochaevsk",
   "Podkova",
@@ -3766,7 +5212,6 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Prata",
   "Preahvihear",
   "Press Start 2P",
-  "Pretendard",
   "Pridi",
   "Princess Sofia",
   "Prociono",
@@ -3820,6 +5265,10 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Ravi Prakash",
   "Readex Pro",
   "Recursive",
+  "Red Hat Display",
+  "Red Hat Mono",
+  "Red Hat Text",
+  "Red Rose",
   "Redacted",
   "Redacted Script",
   "Redaction",
@@ -3832,11 +5281,7 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Reddit Mono",
   "Reddit Sans",
   "Reddit Sans Condensed",
-  "Red Hat Display",
-  "Red Hat Mono",
-  "Red Hat Text",
   "Redressed",
-  "Red Rose",
   "Reem Kufi",
   "Reem Kufi Fun",
   "Reem Kufi Ink",
@@ -3859,8 +5304,8 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Roboto Slab",
   "Rochester",
   "Rock 3D",
-  "RocknRoll One",
   "Rock Salt",
+  "RocknRoll One",
   "Rokkitt",
   "Romanesco",
   "Ropa Sans",
@@ -3939,6 +5384,7 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Schoolbell",
   "Science Gothic",
   "Scope One",
+  "Scoutie Sans",
   "Seaweed Script",
   "Secular One",
   "Sedan",
@@ -3967,12 +5413,14 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Shojumaru",
   "Short Stack",
   "Shrikhand",
+  "Siemreap",
   "Sigmar",
   "Sigmar One",
   "Signika",
   "Signika Negative",
   "Silkscreen",
   "Simonetta",
+  "Single Day",
   "Sintony",
   "Sirin Stencil",
   "Sirivennela",
@@ -3988,10 +5436,10 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Smooch",
   "Smooch Sans",
   "Smythe",
+  "SN Pro",
   "Sniglet",
   "Snippet",
   "Snowburst One",
-  "SN Pro",
   "Sofadi One",
   "Sofia",
   "Sofia Sans",
@@ -4001,16 +5449,17 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Solitreo",
   "Solway",
   "Sometype Mono",
+  "Song Myung",
   "Sono",
   "Sonsie One",
   "Sora",
   "Sorts Mill Goudy",
+  "Sour Gummy",
   "Source Code Pro",
   "Source Sans 3",
   "Source Sans Pro",
   "Source Serif 4",
   "Source Serif Pro",
-  "Sour Gummy",
   "Space Grotesk",
   "Space Mono",
   "Special Elite",
@@ -4048,10 +5497,12 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Strait",
   "Strichpunkt Sans",
   "Style Script",
+  "Stylish",
   "Sue Ellen Francisco",
   "Suez One",
   "Sulphur Point",
   "Sumana",
+  "Sunflower",
   "Sunshiney",
   "Supermercado One",
   "Sura",
@@ -4063,7 +5514,6 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Swanky and Moo Moo",
   "Syncopate",
   "Syne",
-  "Syne Italic",
   "Syne Mono",
   "Syne Tactile",
   "Tac One",
@@ -4097,6 +5547,7 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Timmana",
   "Tinos",
   "Tiny5",
+  "Tiny5 Duo",
   "Tiro Bangla",
   "Tiro Devanagari Hindi",
   "Tiro Devanagari Marathi",
@@ -4133,11 +5584,8 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Ultra",
   "Unbounded",
   "Uncial Antiqua",
-  "Uncut Sans",
   "Underdog",
   "Unica One",
-  "Unifont",
-  "UnifontEX",
   "UnifrakturCook",
   "UnifrakturMaguntia",
   "Unkempt",
@@ -4146,6 +5594,7 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "UoqMunThenKhung",
   "Updock",
   "Urbanist",
+  "Valley Sans",
   "Vampiro One",
   "Varela",
   "Varela Round",
@@ -4181,7 +5630,6 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Wellfleet",
   "Wendy One",
   "Whisper",
-  "WIN95FA",
   "WindSong",
   "Winky Rough",
   "Winky Sans",
@@ -4189,15 +5637,10 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Wittgenstein",
   "Wix Madefor Display",
   "Wix Madefor Text",
-  "Workbench",
   "Work Sans",
+  "Workbench",
   "Xanh Mono",
-  "YakuHanJP",
-  "YakuHanJPs",
-  "YakuHanMP",
-  "YakuHanMPs",
-  "YakuHanRP",
-  "YakuHanRPs",
+  "Xmind",
   "Yaldevi",
   "Yanone Kaffeesatz",
   "Yantramanav",
@@ -4223,6 +5666,8 @@ export const ALL_GOOGLE_FONTS: ReadonlyArray<string> = [
   "Yuji Mai",
   "Yuji Syuku",
   "Yusei Magic",
+  "Yuyu",
+  "Yuyu Short",
   "Zain",
   "Zalando Sans",
   "Zalando Sans Expanded",

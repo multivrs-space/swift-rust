@@ -1,6 +1,6 @@
 {
   "name": "@swift-rust/font",
-  "version": "0.3.3",
+  "version": "0.4.0",
   "description": "Font component for swift-rust.",
   "license": "MIT",
   "homepage": "https://swift-rust.multivrs.space/",
@@ -29,11 +29,11 @@
     }
   },
   "files": [
-    "dist",
-    "src/local"
+    "dist"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
+    "update-google": "bun scripts/update-google.mjs",
     "dev": "tsc -p tsconfig.json --watch",
     "lint": "biome check --no-errors-on-unmatched $(pwd)/src",
     "test": "bun test",
