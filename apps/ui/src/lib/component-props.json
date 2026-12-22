@@ -1206,6 +1206,75 @@
       ]
     }
   ],
+  "dot-field": [
+    {
+      "name": "DotField",
+      "attributes": true,
+      "props": [
+        {
+          "name": "pattern",
+          "type": "\"swell\" | \"drops\" | \"tide\"",
+          "required": false,
+          "default": "\"swell\"",
+          "description": "How the dots move: slow hills, rings from falling drops, or a wave that washes across."
+        },
+        {
+          "name": "gap",
+          "type": "number",
+          "required": false,
+          "default": "18",
+          "description": "Pixels between dots."
+        },
+        {
+          "name": "size",
+          "type": "number",
+          "required": false,
+          "default": "3",
+          "description": "Radius of a dot at the top of a wave, in pixels."
+        },
+        {
+          "name": "speed",
+          "type": "number",
+          "required": false,
+          "default": "1",
+          "description": "How fast it moves. 1 is normal, 2 is twice as fast."
+        },
+        {
+          "name": "color",
+          "type": "string",
+          "required": false,
+          "description": "Any CSS colour. Leave out to use the text colour."
+        },
+        {
+          "name": "crestColor",
+          "type": "string",
+          "required": false,
+          "description": "Colour at the top of a wave. Leave out to use one colour."
+        },
+        {
+          "name": "quiet",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "Fades the dots behind the content, so it stays easy to read."
+        },
+        {
+          "name": "interactive",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "Dots move aside for the pointer, and a press sends out a ring."
+        },
+        {
+          "name": "paused",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Holds the dots still."
+        }
+      ]
+    }
+  ],
   "drawer": [
     {
       "name": "Drawer",

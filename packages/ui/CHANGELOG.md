@@ -1,5 +1,11 @@
 # @swift-rust/ui
 
+## 0.9.0
+
+### Minor Changes
+
+- Add `DotField`: dots that move in hills, rings or a tide behind your content. They fade behind text, move aside for the pointer, and stay still for people who prefer less motion.
+
 ## 0.8.0
 
 ### Minor Changes

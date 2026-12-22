@@ -17,7 +17,8 @@ export type CategoryId =
   | "feedback"
   | "content"
   | "chat"
-  | "layout";
+  | "layout"
+  | "backgrounds";
 
 export interface Category {
   id: CategoryId;
@@ -76,6 +77,12 @@ export const CATEGORIES: Category[] = [
     description: "Ratios, resizable panels, scroll areas and direction.",
     icon: "M4 4h16v16H4zM4 10h16M14 10v10",
   },
+  {
+    id: "backgrounds",
+    name: "Backgrounds",
+    description: "Moving surfaces to put behind a heading or a whole section.",
+    icon: "M3 9c3-4 6-4 9 0s6 4 9 0M3 16c3-4 6-4 9 0s6 4 9 0",
+  },
 ];
 
 export interface ComponentEntry {
@@ -120,6 +127,13 @@ export const COMPONENTS: ComponentEntry[] = [
   { name: "Date Picker", slug: "date-picker", category: "forms", status: "available" },
   { name: "Dialog", slug: "dialog", category: "overlays", status: "available" },
   { name: "Direction", slug: "direction", category: "layout", status: "available" },
+  {
+    name: "Dot Field",
+    slug: "dot-field",
+    category: "backgrounds",
+    status: "available",
+    original: true,
+  },
   { name: "Drawer", slug: "drawer", category: "overlays", status: "available" },
   { name: "Dropdown Menu", slug: "dropdown-menu", category: "overlays", status: "available" },
   { name: "Empty", slug: "empty", category: "feedback", status: "available" },

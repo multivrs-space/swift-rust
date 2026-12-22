@@ -55,15 +55,20 @@ function WithCode({ text }: { text: string }) {
 function Preview({
   slug,
   code,
+  fill = false,
   children,
 }: {
   slug: string;
+  /** The example is a surface of its own, so it covers the stage. */
+  fill?: boolean;
   code: string;
   children: React.ReactNode;
 }) {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
-      <Stage className="flex min-h-64 items-center justify-center rounded-3xl p-4 sm:p-12">
+      <Stage
+        className={`flex min-h-64 items-center justify-center rounded-3xl ${fill ? "overflow-hidden" : "p-4 sm:p-12"}`}
+      >
         <OnStage slug={slug}>{children}</OnStage>
       </Stage>
       <ExampleCode code={code} />
@@ -97,6 +102,7 @@ export default function ComponentPage({ params }: { params: { slug: string } }) 
   }
 
   const doc = COMPONENT_DOCS[slug];
+  const isBackground = entry.category === "backgrounds";
   const usage = COMPONENT_USAGE[slug];
   const installable = entry.status === "featured" || entry.status === "available";
   const description =
@@ -153,7 +159,7 @@ export default function ComponentPage({ params }: { params: { slug: string } }) 
           {description}
         </p>
 
-        {Example && (
+        {Example && !isBackground && (
           <div className="sticky top-20 z-20 mt-8 before:absolute before:inset-x-0 before:-top-8 before:h-8 before:bg-bg">
             <StyleSwitcher scope="#playground" />
           </div>
@@ -161,15 +167,17 @@ export default function ComponentPage({ params }: { params: { slug: string } }) 
 
         {Example && (
           <Section id="example" title="Example">
-            <Preview slug={slug} code={read(`${slug}.tsx`)}>
+            <Preview slug={slug} fill={isBackground} code={read(`${slug}.tsx`)}>
               <Example />
             </Preview>
-            <p className="mt-4 text-sm leading-relaxed text-fg-muted">
-              Pick a style at the top to see every example in it. The code changes too.{" "}
-              <a className="text-fg underline underline-offset-4" href="/docs/theming#styles">
-                How styles work
-              </a>
-            </p>
+            {!isBackground && (
+              <p className="mt-4 text-sm leading-relaxed text-fg-muted">
+                Pick a style at the top to see every example in it. The code changes too.{" "}
+                <a className="text-fg underline underline-offset-4" href="/docs/theming#styles">
+                  How styles work
+                </a>
+              </p>
+            )}
           </Section>
         )}
 
@@ -209,7 +217,7 @@ export default function ComponentPage({ params }: { params: { slug: string } }) 
                       <p className="mt-2 mb-5 max-w-2xl leading-relaxed text-fg-muted">
                         <WithCode text={example.description} />
                       </p>
-                      <Preview slug={slug} code={example.code}>
+                      <Preview slug={slug} fill={isBackground} code={example.code}>
                         <Shown />
                       </Preview>
                     </section>
