@@ -1,5 +1,11 @@
 # @swift-rust/ui
 
+## 0.27.0
+
+### Minor Changes
+
+- Add `GoldenSeams`: words like broken pottery mended with gold. Cracks run through the letters by themselves and under the pointer, gold fills them, and a press breaks the letters apart until they fly back together.
+
 ## 0.26.0
 
 ### Minor Changes

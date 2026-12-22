@@ -57,6 +57,7 @@ export const COMPONENTS: Record<string, ComponentInfo> = {
   "file-upload": { name: "file-upload", files: ["file-upload.tsx"] },
   "foggy-window": { name: "foggy-window", files: ["foggy-window.tsx", "draw-words.ts"] },
   form: { name: "form", files: ["form.tsx"] },
+  "golden-seams": { name: "golden-seams", files: ["golden-seams.tsx", "draw-words.ts"] },
   "hover-card": { name: "hover-card", files: ["hover-card.tsx"] },
   input: { name: "input", files: ["input.tsx", "design.ts"] },
   "input-group": { name: "input-group", files: ["input-group.tsx"] },

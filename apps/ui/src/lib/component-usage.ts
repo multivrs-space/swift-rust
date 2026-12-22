@@ -335,6 +335,12 @@ export const COMPONENT_USAGE: Record<string, ComponentUsage> = {
   <Button type="submit">Join</Button>
 </Form>`,
   },
+  "golden-seams": {
+    when: "Use it for one or two words with some weight, such as the name of a pottery studio, a repair service or a story about starting again. It needs big, very bold letters, so there is room for the gold.",
+    code: `<GoldenSeams as="h1" className="text-8xl font-black">
+  Mended
+</GoldenSeams>`,
+  },
   "hover-card": {
     when: "Use it for a look at what is behind a link. It doesn't open on a touch screen, so put nothing in it that people can't find elsewhere.",
     code: `<HoverCard>

@@ -191,6 +191,13 @@ export const COMPONENTS: ComponentEntry[] = [
     original: true,
   },
   { name: "Form", slug: "form", category: "forms", status: "available" },
+  {
+    name: "Golden Seams",
+    slug: "golden-seams",
+    category: "text",
+    status: "available",
+    original: true,
+  },
   { name: "Hover Card", slug: "hover-card", category: "overlays", status: "available" },
   { name: "Input", slug: "input", category: "forms", status: "featured" },
   { name: "Input Group", slug: "input-group", category: "forms", status: "available" },
