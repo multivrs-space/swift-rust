@@ -8,6 +8,7 @@ export function Breadcrumb({
   children,
   className,
 }: {
+  /** What to put between items. */
   separator?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
@@ -24,7 +25,13 @@ export function Breadcrumb({
   );
 }
 
-export function BreadcrumbItem({ children, className }: { children: React.ReactNode; className?: string }) {
+export function BreadcrumbItem({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
   return <li className={cn("inline-flex items-center gap-1.5", className)}>{children}</li>;
 }
 

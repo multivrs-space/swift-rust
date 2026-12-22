@@ -14,13 +14,12 @@ export function ToggleGroup({
   onValueChange,
   className,
   children,
-}: {
+  ...props
+}: Omit<React.HTMLAttributes<HTMLDivElement>, "defaultValue"> & {
   type?: "single" | "multiple";
   value?: string | string[];
   defaultValue?: string | string[];
   onValueChange?: (v: string | string[]) => void;
-  className?: string;
-  children: React.ReactNode;
 }) {
   const norm = (v: string | string[] | undefined) =>
     v === undefined ? [] : Array.isArray(v) ? v : [v];
@@ -35,7 +34,15 @@ export function ToggleGroup({
   };
   return (
     <ToggleGroupContext.Provider value={{ value, toggle }}>
-      <div role="group" className={cn("inline-flex gap-0.5 rounded-md border border-border p-0.5", className)}>
+      {/* biome-ignore lint/a11y/useSemanticElements: a fieldset brings form styling a toolbar does not want */}
+      <div
+        role="group"
+        className={cn(
+          "ui-field inline-flex gap-0.5 rounded-md border border-border p-0.5",
+          className,
+        )}
+        {...props}
+      >
         {children}
       </div>
     </ToggleGroupContext.Provider>
@@ -46,10 +53,9 @@ export function ToggleGroupItem({
   value,
   className,
   children,
-}: {
+  ...props
+}: Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "value"> & {
   value: string;
-  className?: string;
-  children: React.ReactNode;
 }) {
   const ctx = React.useContext(ToggleGroupContext);
   const active = ctx?.value.includes(value);
@@ -62,9 +68,10 @@ export function ToggleGroupItem({
       className={cn(
         "inline-flex h-8 min-w-8 items-center justify-center gap-2 rounded px-2.5 text-sm font-medium transition-colors",
         "hover:bg-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/50",
-        "data-[state=on]:bg-secondary data-[state=on]:text-secondary-foreground [&_svg]:size-4",
+        "ui-toggle data-[state=on]:bg-secondary data-[state=on]:text-secondary-foreground [&_svg]:size-4",
         className,
       )}
+      {...props}
     >
       {children}
     </button>

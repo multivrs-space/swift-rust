@@ -9,7 +9,7 @@ export const Slider = React.forwardRef<HTMLInputElement, SliderProps>(
       type="range"
       ref={ref}
       className={cn(
-        "h-1.5 w-full cursor-pointer appearance-none rounded-full bg-secondary accent-primary",
+        "ui-track ui-check h-1.5 w-full cursor-pointer appearance-none rounded-full bg-secondary accent-primary",
         "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/50",
         "disabled:cursor-not-allowed disabled:opacity-50",
         className,

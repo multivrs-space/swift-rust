@@ -1,0 +1,660 @@
+/*
+ * swift-rust ui designs.
+ * Add a class such as "design-glass" to one component or to any wrapper:
+ * everything inside follows it. Each design is a set of variables, so a new
+ * one is a single block at the end of this file.
+ */
+
+[class*="design-"] {
+  --d-accent: var(--color-primary);
+  --d-on-accent: var(--color-primary-foreground);
+  --d-text: var(--color-foreground);
+  --d-hi: light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.07));
+  --d-lo: light-dark(rgb(0 0 0 / 0.14), rgb(0 0 0 / 0.6));
+  --d-radius: 0.5rem;
+  --d-radius-card: 0.75rem;
+  --d-border: 1px;
+  --d-font: inherit;
+  --d-weight: 500;
+  --d-blur: none;
+  --d-press: none;
+  --d-solid-image: none;
+  --d-solid-strength: 100%;
+  --d-solid-line: transparent;
+  --d-solid-shadow: 0 0 #0000;
+  --d-solid-shadow-press: var(--d-solid-shadow);
+  --d-glow: 0px;
+  --d-control: var(--color-background);
+  --d-control-line: var(--color-input);
+  --d-control-shadow: 0 0 #0000;
+  --d-control-shadow-press: var(--d-control-shadow);
+  --d-field: var(--d-control);
+  --d-field-line: var(--d-control-line);
+  --d-field-shadow: 0 0 #0000;
+  --d-field-radius: var(--d-radius);
+  --d-card: var(--color-card);
+  --d-card-line: var(--color-border);
+  --d-card-shadow: 0 0 #0000;
+  --d-pop: var(--color-popover);
+  --d-pop-line: var(--color-border);
+  --d-pop-shadow: 0 12px 32px -8px rgb(0 0 0 / 0.3);
+  --d-thumb-shadow: var(--d-control-shadow);
+  --d-track: color-mix(in srgb, var(--color-foreground) 14%, transparent);
+  --d-track-shadow: 0 0 #0000;
+  --d-row: var(--color-muted);
+  --d-on-row: inherit;
+}
+
+.dark [class*="design-"],
+.dark[class*="design-"] {
+  --d-hi: rgb(255 255 255 / 0.07);
+  --d-lo: rgb(0 0 0 / 0.6);
+}
+
+[class*="design-"] :is(.ui-solid, .ui-control, .ui-field, .ui-card, .ui-pop),
+:is(.ui-solid, .ui-control, .ui-field, .ui-card, .ui-pop)[class*="design-"] {
+  border-style: solid;
+  border-width: var(--d-border);
+  font-family: var(--d-font);
+}
+
+[class*="design-"] :is(.ui-solid, .ui-control),
+:is(.ui-solid, .ui-control)[class*="design-"] {
+  border-radius: var(--d-radius);
+  font-weight: var(--d-weight);
+  transition:
+    transform 0.12s,
+    box-shadow 0.15s,
+    background-color 0.15s,
+    filter 0.15s;
+}
+
+[class*="design-"] .ui-solid,
+.ui-solid[class*="design-"] {
+  background:
+    var(--d-solid-image),
+    color-mix(in srgb, var(--ui-tone, var(--d-accent)) var(--d-solid-strength), transparent);
+  border-color: var(--d-solid-line);
+  box-shadow:
+    var(--d-solid-shadow),
+    0 0 var(--d-glow) color-mix(in srgb, var(--ui-tone, var(--d-accent)) 60%, transparent);
+  color: var(--ui-on-tone, var(--d-on-accent));
+  backdrop-filter: var(--d-blur);
+}
+
+[class*="design-"] .ui-solid:hover,
+.ui-solid[class*="design-"]:hover {
+  filter: brightness(1.06);
+}
+
+[class*="design-"] .ui-solid:active,
+.ui-solid[class*="design-"]:active {
+  transform: var(--d-press);
+  box-shadow: var(--d-solid-shadow-press);
+}
+
+[class*="design-"] .ui-control,
+.ui-control[class*="design-"] {
+  background: var(--d-control);
+  border-color: var(--d-control-line);
+  box-shadow: var(--d-control-shadow);
+  color: var(--d-text);
+  backdrop-filter: var(--d-blur);
+}
+
+[class*="design-"] button.ui-control:active,
+button.ui-control[class*="design-"]:active,
+a.ui-control[class*="design-"]:active {
+  transform: var(--d-press);
+  box-shadow: var(--d-control-shadow-press);
+}
+
+[class*="design-"] .ui-field,
+.ui-field[class*="design-"] {
+  border-radius: var(--d-field-radius);
+  background: var(--d-field);
+  border-color: var(--d-field-line);
+  box-shadow: var(--d-field-shadow);
+  color: var(--d-text);
+  backdrop-filter: var(--d-blur);
+}
+
+[class*="design-"] .ui-card,
+.ui-card[class*="design-"] {
+  border-radius: var(--d-radius-card);
+  background: var(--d-card);
+  border-color: var(--d-card-line);
+  box-shadow: var(--d-card-shadow);
+  color: var(--d-text);
+  backdrop-filter: var(--d-blur);
+}
+
+[class*="design-"] .ui-pop,
+.ui-pop[class*="design-"] {
+  border-radius: var(--d-radius-card);
+  background: var(--d-pop);
+  border-color: var(--d-pop-line);
+  box-shadow: var(--d-pop-shadow);
+  color: var(--d-text);
+  backdrop-filter: var(--d-blur);
+}
+
+[class*="design-"] .ui-tint,
+.ui-tint[class*="design-"] {
+  --d-text: color-mix(in srgb, var(--ui-tone) 60%, var(--color-foreground));
+  background: color-mix(in srgb, var(--ui-tone) 14%, var(--color-background));
+  color: color-mix(in srgb, var(--ui-tone) 60%, var(--color-foreground));
+}
+
+[class*="design-"] .ui-fill,
+.ui-fill[class*="design-"] {
+  background: var(--d-solid-image), var(--d-accent);
+  color: var(--d-on-accent);
+  box-shadow: 0 0 var(--d-glow) color-mix(in srgb, var(--d-accent) 60%, transparent);
+}
+
+[class*="design-"] .ui-track,
+.ui-track[class*="design-"] {
+  background-color: var(--d-track);
+  box-shadow: var(--d-track-shadow);
+}
+
+[class*="design-"] .ui-switch:checked + .ui-track {
+  background: var(--d-solid-image), var(--d-accent);
+}
+
+[class*="design-"] .ui-outline {
+  border-color: color-mix(in srgb, var(--d-text) 50%, transparent);
+}
+
+[class*="design-"] :is(.ui-bar, .ui-dot) {
+  background-image: var(--d-solid-image);
+  box-shadow: 0 0 var(--d-glow) color-mix(in srgb, var(--d-accent) 45%, transparent);
+}
+
+[class*="design-"] .ui-chart,
+.ui-chart[class*="design-"] {
+  color: var(--d-text);
+}
+
+[class*="design-"] .ui-check {
+  accent-color: var(--d-accent);
+}
+
+[class*="design-"] .ui-row:is(:hover, :focus, .ui-on) {
+  background: var(--d-row);
+  color: var(--d-on-row);
+}
+
+[class*="design-"] .ui-shape,
+.ui-shape[class*="design-"] {
+  border-radius: revert-layer;
+}
+
+[class*="design-"] .ui-group > *:not(:first-child, :last-child) {
+  border-radius: 0;
+}
+
+[class*="design-"] .ui-group:not([aria-orientation="vertical"]) > *:first-child:not(:last-child) {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+[class*="design-"] .ui-group:not([aria-orientation="vertical"]) > *:last-child:not(:first-child) {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+
+[class*="design-"] .ui-field .ui-control {
+  box-shadow: var(--d-thumb-shadow);
+}
+
+[class*="design-"] .ui-toggle {
+  border-radius: var(--d-radius);
+}
+
+[class*="design-"] .ui-toggle[data-state="on"],
+.ui-toggle[class*="design-"][data-state="on"] {
+  background: var(--d-solid-image), var(--d-accent);
+  color: var(--d-on-accent);
+}
+
+/* Quiet and rounded: fills instead of borders. */
+.design-soft {
+  --d-radius: 0.9rem;
+  --d-radius-card: 1.5rem;
+  --d-control: color-mix(in srgb, var(--color-foreground) 9%, transparent);
+  --d-control-line: transparent;
+  --d-field: color-mix(in srgb, var(--color-foreground) 7%, transparent);
+  --d-thumb-shadow:
+    0 1px 3px rgb(0 0 0 / 0.25), inset 0 0 0 99px light-dark(#fff, rgb(255 255 255 / 0.12));
+  --d-card: light-dark(
+    var(--color-background),
+    color-mix(in srgb, var(--color-foreground) 9%, var(--color-background))
+  );
+  --d-card-line: transparent;
+  --d-card-shadow: 0 16px 40px -28px rgb(0 0 0 / 0.4);
+  --d-pop-line: transparent;
+}
+
+/* Tactile: lit from above, with an edge that sinks when pressed. */
+.design-3d {
+  --d-radius: 0.6rem;
+  --d-radius-card: 1rem;
+  --d-solid-image: linear-gradient(
+    rgb(255 255 255 / 0.22),
+    rgb(255 255 255 / 0) 55%,
+    rgb(0 0 0 / 0.1)
+  );
+  --d-solid-line: rgb(0 0 0 / 0.25);
+  --d-solid-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.4), inset 0 -3px 0 rgb(0 0 0 / 0.28),
+    0 4px 8px -3px rgb(0 0 0 / 0.45);
+  --d-solid-shadow-press: inset 0 2px 3px rgb(0 0 0 / 0.3);
+  --d-press: translateY(2px);
+  --d-control: linear-gradient(
+    color-mix(in srgb, var(--color-background), white 9%),
+    color-mix(in srgb, var(--color-background), var(--color-foreground) 5%)
+  );
+  --d-control-shadow:
+    inset 0 1px 0 var(--d-hi), inset 0 -3px 0 var(--d-lo), 0 4px 8px -4px rgb(0 0 0 / 0.4);
+  --d-control-shadow-press: inset 0 2px 3px var(--d-lo);
+  --d-field: color-mix(in srgb, var(--color-background), var(--color-foreground) 3%);
+  --d-field-shadow: inset 0 2px 4px var(--d-lo), 0 1px 0 var(--d-hi);
+  --d-card: linear-gradient(color-mix(in srgb, var(--color-card), white 6%), var(--color-card));
+  --d-card-shadow:
+    inset 0 1px 0 var(--d-hi), inset 0 -4px 0 var(--d-lo), 0 14px 24px -14px rgb(0 0 0 / 0.5);
+  --d-track-shadow: inset 0 1px 3px var(--d-lo);
+}
+
+/* Liquid glass: put it over an image or a colour, not a plain page. */
+.design-glass {
+  --d-radius: 999px;
+  --d-field-radius: 1rem;
+  --d-radius-card: 1.5rem;
+  --d-blur: blur(18px) saturate(1.8);
+  --d-solid-strength: 78%;
+  --d-solid-image: linear-gradient(160deg, rgb(255 255 255 / 0.35), rgb(255 255 255 / 0) 45%);
+  --d-solid-line: rgb(255 255 255 / 0.35);
+  --d-solid-shadow: inset 0 1px 1px rgb(255 255 255 / 0.55), 0 8px 24px -8px rgb(0 0 0 / 0.4);
+  --d-control: linear-gradient(
+    150deg,
+    rgb(255 255 255 / 0.34),
+    rgb(255 255 255 / 0.08) 50%,
+    rgb(255 255 255 / 0.18)
+  );
+  --d-control-line: rgb(255 255 255 / 0.32);
+  --d-control-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 0.6), inset 0 -1px 1px rgb(255 255 255 / 0.15),
+    0 8px 24px -8px rgb(0 0 0 / 0.35);
+  --d-press: scale(0.97);
+  --d-field: color-mix(in srgb, var(--color-background) 38%, transparent);
+  --d-field-shadow: inset 0 1px 3px rgb(0 0 0 / 0.2);
+  --d-card:
+    linear-gradient(150deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.03) 60%),
+    color-mix(in srgb, var(--color-background) 52%, transparent);
+  --d-card-line: rgb(255 255 255 / 0.26);
+  --d-card-shadow: inset 0 1px 1px rgb(255 255 255 / 0.4), 0 20px 48px -20px rgb(0 0 0 / 0.5);
+  --d-pop:
+    linear-gradient(150deg, rgb(255 255 255 / 0.14), transparent 60%),
+    color-mix(in srgb, var(--color-popover) 72%, transparent);
+  --d-pop-line: rgb(255 255 255 / 0.26);
+  --d-track: color-mix(in srgb, var(--color-foreground) 18%, transparent);
+  --d-row: color-mix(in srgb, var(--color-foreground) 12%, transparent);
+}
+
+/* Neumorphic: raised from, or pressed into, the page. */
+.design-neo {
+  --d-radius: 0.9rem;
+  --d-radius-card: 1.5rem;
+  --d-control: color-mix(in srgb, var(--color-background), var(--color-foreground) 6%);
+  --d-control-line: transparent;
+  --d-control-shadow: 5px 5px 11px var(--d-lo), -5px -5px 11px var(--d-hi);
+  --d-control-shadow-press: inset 4px 4px 8px var(--d-lo), inset -4px -4px 8px var(--d-hi);
+  --d-solid-shadow: 5px 5px 11px var(--d-lo), -5px -5px 11px var(--d-hi);
+  --d-solid-shadow-press: inset 3px 3px 7px rgb(0 0 0 / 0.4);
+  --d-field-shadow: inset 4px 4px 8px var(--d-lo), inset -4px -4px 8px var(--d-hi);
+  --d-card: var(--d-control);
+  --d-card-line: transparent;
+  --d-card-shadow: 9px 9px 20px var(--d-lo), -9px -9px 20px var(--d-hi);
+  --d-pop: var(--d-control);
+  --d-pop-line: transparent;
+  --d-track: var(--d-control);
+  --d-track-shadow: inset 2px 2px 5px var(--d-lo), inset -2px -2px 5px var(--d-hi);
+}
+
+/* Neo-brutalist: thick lines, hard shadows, one loud colour. */
+.design-brutal {
+  --d-accent: #ffd60a;
+  --d-on-accent: #0a0a0a;
+  --d-radius: 0px;
+  --d-radius-card: 0px;
+  --d-border: 2px;
+  --d-weight: 700;
+  --d-solid-line: var(--color-foreground);
+  --d-solid-shadow: 4px 4px 0 var(--color-foreground);
+  --d-solid-shadow-press: 1px 1px 0 var(--color-foreground);
+  --d-press: translate(3px, 3px);
+  --d-control-line: var(--color-foreground);
+  --d-control-shadow: 4px 4px 0 var(--color-foreground);
+  --d-control-shadow-press: 1px 1px 0 var(--color-foreground);
+  --d-field-shadow: 3px 3px 0 var(--color-foreground);
+  --d-thumb-shadow: 0 0 #0000;
+  --d-card-line: var(--color-foreground);
+  --d-card-shadow: 6px 6px 0 var(--color-foreground);
+  --d-pop-line: var(--color-foreground);
+  --d-pop-shadow: 6px 6px 0 var(--color-foreground);
+  --d-track-shadow: 0 0 0 2px var(--color-foreground);
+  --d-row: #ffd60a;
+  --d-on-row: #0a0a0a;
+  --chart-1: #ff4fa3;
+  --chart-2: #1f6bff;
+  --chart-3: #f0a000;
+  --chart-4: #7a3cff;
+}
+
+/* Colour that runs across fills and around edges. */
+.design-gradient {
+  --d-sweep: linear-gradient(100deg, #ff7a18, #f0386b 50%, #3f5efb);
+  --d-accent: #f0386b;
+  --d-on-accent: #fff;
+  --d-radius: 0.75rem;
+  --d-radius-card: 1.25rem;
+  --d-solid-image: var(--d-sweep) border-box;
+  --d-solid-shadow: 0 8px 22px -10px #f0386b;
+  --d-control:
+    linear-gradient(var(--color-background), var(--color-background)) padding-box,
+    var(--d-sweep) border-box;
+  --d-control-line: transparent;
+  --d-border: 1.5px;
+  --d-card:
+    linear-gradient(var(--color-card), var(--color-card)) padding-box, var(--d-sweep) border-box;
+  --d-card-line: transparent;
+  --d-card-shadow: 0 24px 48px -32px #f0386b;
+  --d-pop:
+    linear-gradient(var(--color-popover), var(--color-popover)) padding-box,
+    var(--d-sweep) border-box;
+  --d-pop-line: transparent;
+  --chart-1: #f0386b;
+  --chart-2: #5b8cff;
+  --chart-3: #d9831a;
+  --chart-4: #2bb39a;
+}
+
+.design-gradient .ui-solid[class*="[--ui-tone:"],
+.design-gradient.ui-solid[class*="[--ui-tone:"] {
+  background: var(--ui-tone);
+}
+
+/* Clay: puffy, matte and warm. */
+.design-clay {
+  --d-accent: #ff9b7a;
+  --d-on-accent: #38130a;
+  --d-puff:
+    inset 0 -5px 8px light-dark(rgb(0 0 0 / 0.16), rgb(0 0 0 / 0.3)),
+    inset 0 5px 8px light-dark(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.18));
+  --d-radius: 1.1rem;
+  --d-radius-card: 2rem;
+  --d-weight: 600;
+  --d-solid-shadow: var(--d-puff), 0 10px 18px -10px rgb(0 0 0 / 0.55);
+  --d-solid-shadow-press: inset 0 4px 8px rgb(0 0 0 / 0.25);
+  --d-press: scale(0.96);
+  --d-control: color-mix(in srgb, var(--color-background), var(--d-accent) 18%);
+  --d-control-line: transparent;
+  --d-control-shadow: var(--d-puff), 0 10px 18px -12px rgb(0 0 0 / 0.5);
+  --d-control-shadow-press: inset 0 4px 8px rgb(0 0 0 / 0.2);
+  --d-field: color-mix(in srgb, var(--color-background), var(--d-accent) 8%);
+  --d-field-shadow: inset 0 4px 8px rgb(0 0 0 / 0.14);
+  --d-card: color-mix(in srgb, var(--color-background), var(--d-accent) 13%);
+  --d-card-line: transparent;
+  --d-card-shadow: var(--d-puff), 0 24px 36px -24px rgb(0 0 0 / 0.55);
+  --d-pop: var(--d-card);
+  --d-pop-line: transparent;
+  --d-track: color-mix(in srgb, var(--color-background), var(--d-accent) 25%);
+  --d-track-shadow: inset 0 2px 4px rgb(0 0 0 / 0.2);
+  --d-row: color-mix(in srgb, var(--color-background), var(--d-accent) 30%);
+  --chart-1: #d9583a;
+  --chart-2: #4f74d9;
+  --chart-3: #2f9170;
+  --chart-4: #b8790a;
+}
+
+.dark .design-clay,
+.dark.design-clay {
+  --d-puff: inset 0 -5px 8px rgb(0 0 0 / 0.3), inset 0 4px 7px rgb(255 255 255 / 0.16);
+}
+
+/* Lit edges, made for dark pages. */
+.design-glow {
+  --d-accent: light-dark(#00866b, #2ff5c8);
+  --d-on-accent: light-dark(#fff, #04130f);
+  --d-edge: color-mix(in srgb, var(--d-accent) 50%, transparent);
+  --d-radius: 0.6rem;
+  --d-radius-card: 1rem;
+  --d-glow: 22px;
+  --d-control: color-mix(in srgb, var(--color-background), var(--d-accent) 7%);
+  --d-control-line: var(--d-edge);
+  --d-control-shadow: 0 0 14px -4px var(--d-edge), inset 0 0 14px -8px var(--d-accent);
+  --d-field-shadow: inset 0 0 12px -7px var(--d-accent);
+  --d-card:
+    radial-gradient(
+      120% 80% at 50% 0%,
+      color-mix(in srgb, var(--d-accent) 16%, transparent),
+      transparent 70%
+    ),
+    var(--color-card);
+  --d-card-line: var(--d-edge);
+  --d-card-shadow: 0 0 36px -12px var(--d-accent);
+  --d-pop-line: var(--d-edge);
+  --d-pop-shadow: 0 0 32px -8px var(--d-accent);
+  --d-row: color-mix(in srgb, var(--d-accent) 20%, transparent);
+  --chart-1: light-dark(#00866b, #2ff5c8);
+  --chart-2: light-dark(#7a4be0, #b98cff);
+  --chart-3: light-dark(#b8720a, #ffb13d);
+  --chart-4: light-dark(#d43a6a, #ff6b9a);
+}
+
+.dark .design-glow,
+.dark.design-glow {
+  --d-accent: #2ff5c8;
+  --d-on-accent: #04130f;
+}
+
+/* Nineties desktop: grey faces and bevels. */
+.design-retro {
+  --d-accent: #000080;
+  --d-on-accent: #fff;
+  --d-text: #000;
+  --d-face: #c3c7cb;
+  --d-raised:
+    inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #868a8e, inset 2px 2px #dfdfdf;
+  --d-sunken:
+    inset 1px 1px #868a8e, inset -1px -1px #fff, inset 2px 2px #000, inset -2px -2px #dfdfdf;
+  --d-radius: 0px;
+  --d-radius-card: 0px;
+  --d-border: 0px;
+  --d-weight: 400;
+  --d-font: Tahoma, "MS Sans Serif", Geneva, sans-serif;
+  --d-solid-shadow: inset -1px -1px #000, inset 1px 1px #8f8fd8, inset -2px -2px #00004a;
+  --d-solid-shadow-press: inset 2px 2px #00003a;
+  --d-press: translate(1px, 1px);
+  --d-control: var(--d-face);
+  --d-control-shadow: var(--d-raised);
+  --d-control-shadow-press: var(--d-sunken);
+  --d-field: #fff;
+  --d-field-shadow: var(--d-sunken);
+  --d-card: var(--d-face);
+  --d-card-shadow: var(--d-raised);
+  --d-pop: var(--d-face);
+  --d-pop-shadow: var(--d-raised), 4px 4px 0 rgb(0 0 0 / 0.35);
+  --d-track: #fff;
+  --d-track-shadow: var(--d-sunken);
+  --d-row: #000080;
+  --d-on-row: #fff;
+  --chart-1: #000080;
+  --chart-2: #b00000;
+  --chart-3: #007a7a;
+  --chart-4: #7a5a00;
+}
+
+/* Phosphor on black. */
+.design-terminal {
+  --d-accent: #46f58a;
+  --d-on-accent: #04140a;
+  --d-text: #a9f7c4;
+  --d-screen:
+    repeating-linear-gradient(rgb(255 255 255 / 0.025) 0 1px, transparent 1px 3px), #06110b;
+  --d-radius: 0px;
+  --d-radius-card: 0px;
+  --d-font: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --d-control: var(--d-screen);
+  --d-control-line: #2b9a57;
+  --d-card: var(--d-screen);
+  --d-card-line: #1f6e3e;
+  --d-pop: var(--d-screen);
+  --d-pop-line: #2b9a57;
+  --d-track: #12331f;
+  --d-row: #46f58a;
+  --d-on-row: #04140a;
+  --chart-1: #46f58a;
+  --chart-2: #ffb02e;
+  --chart-3: #3fb8ff;
+  --chart-4: #ff6b8a;
+}
+
+/* Drawn by hand: uneven corners, pencil-weight lines. */
+.design-sketch {
+  --d-radius: 255px 14px 225px 14px / 14px 225px 14px 255px;
+  --d-radius-card: 255px 18px 225px 18px / 18px 225px 18px 255px;
+  --d-border: 2px;
+  --d-solid-line: var(--color-foreground);
+  --d-control-line: var(--color-foreground);
+  --d-control-shadow: 2px 3px 0 -1px var(--d-lo);
+  --d-press: rotate(-0.6deg) scale(0.98);
+  --d-card-line: var(--color-foreground);
+  --d-card-shadow: 4px 5px 0 -2px var(--d-lo);
+  --d-pop-line: var(--color-foreground);
+  --d-track-shadow: 0 0 0 1.5px var(--color-foreground);
+}
+
+:is(.design-retro, .design-terminal)
+  :is(.ui-card, .ui-pop, .ui-field, .ui-control)
+  :is(.text-muted-foreground, .text-foreground):not(.ui-solid *, .ui-row:is(:hover, .ui-on) *),
+:is(.design-retro, .design-terminal):is(.ui-card, .ui-pop) .text-muted-foreground {
+  color: color-mix(in srgb, var(--d-text) 78%, transparent);
+}
+
+/* Charts. */
+.design-glass .ui-chart .text-muted-foreground {
+  color: color-mix(in srgb, var(--d-text) 82%, transparent);
+}
+:is(.design-brutal, .design-sketch) :is(.ui-bar, .ui-dot) {
+  border: 2px solid var(--color-foreground);
+}
+.design-brutal .ui-bar {
+  border-radius: 0;
+}
+.design-sketch .ui-bar {
+  border-radius: 6px 3px 0 0;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent 0 4px,
+    color-mix(in srgb, var(--color-background) 65%, transparent) 4px 7px
+  );
+}
+.design-retro .ui-bar {
+  border-radius: 0;
+  box-shadow:
+    inset 1px 1px rgb(255 255 255 / 0.5),
+    inset -1px -1px rgb(0 0 0 / 0.5);
+}
+.design-terminal .ui-bar {
+  border-radius: 0;
+  background-image: repeating-linear-gradient(transparent 0 4px, #06110b 4px 6px);
+}
+.design-glow .ui-chart-line {
+  filter: drop-shadow(0 0 4px color-mix(in srgb, currentColor 55%, transparent));
+}
+
+.ui-chart-draw {
+  animation: ui-chart-draw 0.7s cubic-bezier(0.3, 0.7, 0.2, 1) backwards;
+}
+.ui-chart-grow,
+.ui-chart-drop,
+.ui-chart-widen {
+  transform-origin: bottom;
+  animation: ui-chart-grow 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.ui-chart-drop {
+  transform-origin: top;
+}
+.ui-chart-widen {
+  transform-origin: left;
+  animation-name: ui-chart-widen;
+}
+.ui-chart-pop,
+.ui-chart-spin {
+  animation: ui-chart-pop 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.ui-chart-ring {
+  animation: ui-chart-ring 0.7s cubic-bezier(0.3, 0.7, 0.2, 1) backwards;
+}
+.ui-chart-lit {
+  animation: ui-chart-lit 0.2s backwards;
+}
+@keyframes ui-chart-draw {
+  from {
+    clip-path: inset(-10% 100% -10% -2%);
+  }
+  to {
+    clip-path: inset(-10% -2%);
+  }
+}
+@keyframes ui-chart-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes ui-chart-widen {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes ui-chart-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+@keyframes ui-chart-ring {
+  from {
+    stroke-dasharray: 0 100;
+  }
+}
+@keyframes ui-chart-lit {
+  from {
+    stroke-opacity: 0.15;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [class*="ui-chart-"] {
+    animation: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [class*="design-"] :is(.ui-solid, .ui-control),
+  :is(.ui-solid, .ui-control)[class*="design-"] {
+    transition: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .design-glass {
+    --d-blur: none;
+    --d-control: var(--color-secondary);
+    --d-field: var(--color-background);
+    --d-card: var(--color-card);
+    --d-pop: var(--color-popover);
+  }
+}

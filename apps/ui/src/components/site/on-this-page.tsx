@@ -31,9 +31,7 @@ export function OnThisPage({ items }: { items: TocItem[] }) {
 
   return (
     <div className="sticky top-20">
-      <p className="mb-3 text-[0.7rem] font-semibold uppercase tracking-widest text-fg-subtle">
-        On this page
-      </p>
+      <p className="mb-3 text-[0.7rem] font-semibold  text-fg-subtle">On this page</p>
       <nav className="flex flex-col gap-1 text-sm">
         {items.map((it) => (
           <a
@@ -42,7 +40,7 @@ export function OnThisPage({ items }: { items: TocItem[] }) {
             className={
               (it.depth ? "pl-3 " : "") +
               "transition-colors " +
-              (active === it.id ? "text-accent" : "text-fg-muted hover:text-fg")
+              (active === it.id ? "text-fg" : "text-fg-muted hover:text-fg")
             }
           >
             {it.label}

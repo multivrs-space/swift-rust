@@ -1,97 +1,109 @@
 import type { Metadata } from "swift-rust";
-import { OnThisPage } from "@/components/site/on-this-page";
-import { COMPONENT_COUNTS, COMPONENTS, type ComponentEntry } from "@/lib/components";
+import { OPEN_SCENES } from "@/components/site/open-scenes";
+import { OnStage, Stage } from "@/components/site/stage";
+import { StyleSwitcher } from "@/components/site/style-switcher";
+import type { Design } from "@/components/ui/design";
+import { EXAMPLES } from "@/examples";
+import { COMPONENT_DOCS } from "@/lib/component-docs";
+import { CATEGORIES, COMPONENT_COUNTS, COMPONENTS, type ComponentEntry } from "@/lib/components";
+import { DESIGN_LIST } from "@/lib/designs";
 
 export const metadata: Metadata = {
   title: "Components",
-  description: "Every component in the swift-rust ui registry, in order.",
+  description: "Every component in the swift-rust ui registry, shown in twelve styles.",
 };
 
-function ComponentLink({ c }: { c: ComponentEntry }) {
-  const dim = c.status === "soon";
+const ORDER: Design[] = [
+  "glass",
+  "brutal",
+  "soft",
+  "glow",
+  "clay",
+  "flat",
+  "retro",
+  "gradient",
+  "neo",
+  "terminal",
+  "sketch",
+  "3d",
+];
+
+function ComponentCard({ component, design }: { component: ComponentEntry; design: Design }) {
+  const Example = EXAMPLES[component.slug];
   return (
-    <a
-      href={`/docs/components/${c.slug}`}
-      className={
-        "group flex items-center justify-between gap-3 rounded-lg px-3 py-3 transition-colors " +
-        (dim ? "hover:bg-surface-2/60" : "hover:bg-surface-2")
-      }
-    >
-      <span className={`text-[0.95rem] ${dim ? "text-fg-subtle/55" : "text-fg"}`}>{c.name}</span>
-      {c.status === "soon" ? (
-        <span className="shrink-0 rounded-full border border-border px-2 py-0.5 text-[0.65rem] font-medium uppercase tracking-wide text-fg-subtle">
-          Soon
-        </span>
-      ) : c.original ? (
-        <span className="shrink-0 rounded-full border border-accent/40 bg-accent/10 px-2 py-0.5 text-[0.65rem] font-medium uppercase tracking-wide text-accent">
-          New
-        </span>
-      ) : c.status === "featured" ? (
-        <span className="size-1.5 shrink-0 rounded-full bg-accent" title="Featured">
-          <span className="sr-only">Featured</span>
-        </span>
-      ) : (
-        <span
-          aria-hidden
-          className="shrink-0 text-fg-subtle opacity-0 transition-opacity group-hover:opacity-100"
-        >
-          →
-        </span>
-      )}
-    </a>
+    <article className="group relative flex flex-col rounded-3xl bg-surface p-1.5 transition-colors hover:bg-surface-2">
+      <div className="overflow-hidden rounded-[1.15rem]" inert aria-hidden>
+        <Stage design={design} className="grid h-60 place-items-center overflow-hidden p-5">
+          <div className="stage-small flex w-full items-center justify-center">
+            {OPEN_SCENES[component.slug] ??
+              (Example && (
+                <OnStage slug={component.slug}>
+                  <Example />
+                </OnStage>
+              ))}
+          </div>
+        </Stage>
+      </div>
+      <div className="px-3.5 pb-4 pt-4">
+        <h3 className="text-lg font-medium tracking-tight">
+          <a
+            href={`/docs/components/${component.slug}`}
+            className="after:absolute after:inset-0 after:rounded-3xl focus-visible:outline-hidden focus-visible:after:outline-2 focus-visible:after:outline-accent"
+          >
+            {component.name}
+          </a>
+        </h3>
+        <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-fg-muted">
+          {COMPONENT_DOCS[component.slug]?.description}
+        </p>
+      </div>
+    </article>
   );
 }
 
 export default function ComponentsIndexPage() {
+  let shown = 0;
   return (
-    <div className="grid w-full gap-12 xl:grid-cols-[minmax(0,1fr)_12rem]">
-      <article className="mx-auto w-full min-w-0 max-w-3xl">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="text-[0.7rem] font-semibold uppercase tracking-widest text-accent">
-              Components
-            </p>
-            <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight sm:text-4xl">
-              Components
-            </h1>
-            <p className="mt-3 max-w-xl text-fg-muted">
-              Every component in the registry, in order. The{" "}
-              <span className="inline-flex items-center gap-1.5">
-                <span className="size-1.5 rounded-full bg-accent" /> featured
-              </span>{" "}
-              set carries the variant × size × design dimensions.
-            </p>
-          </div>
-          <div className="flex items-center gap-4 text-sm text-fg-muted">
-            <span>
-              <span className="font-display text-2xl font-semibold text-fg">
-                {COMPONENT_COUNTS.available}
-              </span>{" "}
-              ready
-            </span>
-            <span className="h-8 w-px bg-border" />
-            <span>
-              <span className="font-display text-2xl font-semibold text-fg">
-                {COMPONENT_COUNTS.total}
-              </span>{" "}
-              total
-            </span>
-          </div>
-        </div>
+    <div id="gallery">
+      <header className="grid items-end gap-5 pb-8 lg:grid-cols-2">
+        <h1 className="text-5xl font-medium tracking-[-0.045em] sm:text-6xl">Components</h1>
+        <p className="max-w-lg text-lg leading-relaxed text-fg-muted lg:justify-self-end">
+          {COMPONENT_COUNTS.available} components in {DESIGN_LIST.length} styles. Pick a style to
+          see all of them in it, then copy the code into your app.
+        </p>
+      </header>
 
-        <div
-          id="all-components"
-          className="mt-10 grid scroll-mt-24 grid-cols-1 gap-x-8 gap-y-px border-t border-border pt-2 sm:grid-cols-2 md:grid-cols-3"
-        >
-          {COMPONENTS.map((c) => (
-            <ComponentLink key={c.slug} c={c} />
-          ))}
-        </div>
-      </article>
+      <div className="sticky top-14 z-30 -mx-2 bg-bg/90 px-2 py-2 backdrop-blur-md">
+        <StyleSwitcher scope="#gallery" mixed />
+      </div>
 
-      <aside className="hidden xl:block">
-        <OnThisPage items={[{ id: "all-components", label: "All components" }]} />
-      </aside>
+      {CATEGORIES.map((category) => (
+        <section key={category.id} id={category.id} className="scroll-mt-32 pt-12">
+          <h2 className="text-2xl font-medium tracking-tight">{category.name}</h2>
+          <p className="mt-1.5 text-fg-muted">{category.description}</p>
+          <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {COMPONENTS.filter(
+              (component) => component.category === category.id && component.status !== "soon",
+            ).map((component) => (
+              <ComponentCard
+                key={component.slug}
+                component={component}
+                design={ORDER[shown++ % ORDER.length] ?? "flat"}
+              />
+            ))}
+          </div>
+        </section>
+      ))}
+
+      <section className="pt-14">
+        <h2 className="text-2xl font-medium tracking-tight">Coming next</h2>
+        <p className="mt-1.5 text-fg-muted">
+          {COMPONENTS.filter((component) => component.status === "soon")
+            .map((component) => component.name)
+            .join(" and ")}{" "}
+          are planned, and not in the registry yet.
+        </p>
+      </section>
     </div>
   );
 }

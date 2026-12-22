@@ -32,6 +32,7 @@ export interface LabelProps extends React.LabelHTMLAttributes<HTMLLabelElement> 
 
 export const Label = React.forwardRef<HTMLLabelElement, LabelProps>(
   ({ className, variant = "default", size = "default", ...props }, ref) => (
+    // biome-ignore lint/a11y/noLabelWithoutControl: the caller sets htmlFor or wraps the control
     <label
       ref={ref}
       className={cn(

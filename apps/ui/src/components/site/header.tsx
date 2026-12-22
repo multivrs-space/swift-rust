@@ -6,10 +6,11 @@ import { ThemeToggle } from "./theme-toggle";
 
 const GITHUB_URL = "https://github.com/multivrs-space/swift-rust";
 
+/** The blur sits on `::before`. On the header itself it would trap the full-screen menu inside it. */
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-50 border-b border-border bg-bg/95">
-      <div className="flex h-14 w-full items-center gap-6 px-4 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-50 before:absolute before:inset-0 before:-z-10 before:bg-bg/90 before:backdrop-blur-md">
+      <div className="flex h-14 w-full items-center gap-6 px-4 sm:px-6">
         <MobileMenu />
         <a
           href="/"
@@ -29,7 +30,7 @@ export function SiteHeader() {
             target="_blank"
             rel="noreferrer"
             aria-label="GitHub"
-            className="inline-flex size-9 items-center justify-center rounded-md border border-border bg-surface text-fg-muted transition-colors hover:border-border-strong hover:text-fg"
+            className="inline-flex size-9 items-center justify-center rounded-xl bg-surface text-fg-muted transition-colors hover:text-fg"
           >
             <span className="sr-only">Open GitHub repository</span>
             <svg viewBox="0 0 24 24" className="size-4" fill="currentColor" aria-hidden>

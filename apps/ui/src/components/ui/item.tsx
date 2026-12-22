@@ -1,11 +1,11 @@
-import * as React from "react";
+import type * as React from "react";
 import { cn } from "@/lib/utils";
 
 export function Item({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       className={cn(
-        "flex items-center gap-3 rounded-lg border border-border bg-card p-3 text-card-foreground",
+        "ui-card flex items-center gap-3 rounded-lg border border-border bg-card p-3 text-card-foreground",
         className,
       )}
       {...props}
@@ -33,7 +33,10 @@ export function ItemTitle({ className, ...props }: React.HTMLAttributes<HTMLPara
   return <p className={cn("truncate text-sm font-medium leading-none", className)} {...props} />;
 }
 
-export function ItemDescription({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) {
+export function ItemDescription({
+  className,
+  ...props
+}: React.HTMLAttributes<HTMLParagraphElement>) {
   return <p className={cn("truncate text-sm text-muted-foreground", className)} {...props} />;
 }
 

@@ -1,0 +1,155 @@
+import type { ComponentType } from "react";
+import * as accordion from "./accordion";
+import * as alert from "./alert";
+import * as alertDialog from "./alert-dialog";
+import * as aspectRatio from "./aspect-ratio";
+import * as attachment from "./attachment";
+import * as avatar from "./avatar";
+import * as badge from "./badge";
+import * as breadcrumb from "./breadcrumb";
+import * as bubble from "./bubble";
+import * as button from "./button";
+import * as buttonGroup from "./button-group";
+import * as calendar from "./calendar";
+import * as callout from "./callout";
+import * as card from "./card";
+import * as carousel from "./carousel";
+import * as chart from "./chart";
+import * as checkbox from "./checkbox";
+import * as code from "./code";
+import * as codeBlock from "./code-block";
+import * as collapsible from "./collapsible";
+import * as combobox from "./combobox";
+import * as command from "./command";
+import * as contextMenu from "./context-menu";
+import * as dataTable from "./data-table";
+import * as datePicker from "./date-picker";
+import * as dialog from "./dialog";
+import * as direction from "./direction";
+import * as drawer from "./drawer";
+import * as dropdownMenu from "./dropdown-menu";
+import * as empty from "./empty";
+import * as field from "./field";
+import * as fileUpload from "./file-upload";
+import * as form from "./form";
+import * as hoverCard from "./hover-card";
+import * as input from "./input";
+import * as inputGroup from "./input-group";
+import * as inputOtp from "./input-otp";
+import * as item from "./item";
+import * as kbd from "./kbd";
+import * as label from "./label";
+import * as linkButton from "./link-button";
+import * as marker from "./marker";
+import * as menubar from "./menubar";
+import * as message from "./message";
+import * as messageScroller from "./message-scroller";
+import * as nativeSelect from "./native-select";
+import * as navbar from "./navbar";
+import * as navigationMenu from "./navigation-menu";
+import * as pagination from "./pagination";
+import * as popover from "./popover";
+import * as progress from "./progress";
+import * as questionnaire from "./questionnaire";
+import * as radioGroup from "./radio-group";
+import * as resizable from "./resizable";
+import * as richTextEditor from "./rich-text-editor";
+import * as scrollArea from "./scroll-area";
+import * as select from "./select";
+import * as separator from "./separator";
+import * as sheet from "./sheet";
+import * as sidebar from "./sidebar";
+import * as skeleton from "./skeleton";
+import * as slider from "./slider";
+import * as sonner from "./sonner";
+import * as spinner from "./spinner";
+import * as stepper from "./stepper";
+import * as switches from "./switch";
+import * as table from "./table";
+import * as tabs from "./tabs";
+import * as textarea from "./textarea";
+import * as toast from "./toast";
+import * as toggle from "./toggle";
+import * as toggleGroup from "./toggle-group";
+import * as tooltip from "./tooltip";
+import * as trace from "./trace";
+import * as typography from "./typography";
+
+/** Every component's further examples, by file name and then by export. */
+export const MORE_EXAMPLES: Record<string, Record<string, ComponentType>> = {
+  accordion: accordion,
+  alert: alert,
+  "alert-dialog": alertDialog,
+  "aspect-ratio": aspectRatio,
+  attachment: attachment,
+  avatar: avatar,
+  badge: badge,
+  breadcrumb: breadcrumb,
+  bubble: bubble,
+  button: button,
+  "button-group": buttonGroup,
+  calendar: calendar,
+  callout: callout,
+  card: card,
+  carousel: carousel,
+  chart: chart,
+  checkbox: checkbox,
+  code: code,
+  "code-block": codeBlock,
+  collapsible: collapsible,
+  combobox: combobox,
+  command: command,
+  "context-menu": contextMenu,
+  "data-table": dataTable,
+  "date-picker": datePicker,
+  dialog: dialog,
+  direction: direction,
+  drawer: drawer,
+  "dropdown-menu": dropdownMenu,
+  empty: empty,
+  field: field,
+  "file-upload": fileUpload,
+  form: form,
+  "hover-card": hoverCard,
+  input: input,
+  "input-group": inputGroup,
+  "input-otp": inputOtp,
+  item: item,
+  kbd: kbd,
+  label: label,
+  "link-button": linkButton,
+  marker: marker,
+  menubar: menubar,
+  message: message,
+  "message-scroller": messageScroller,
+  "native-select": nativeSelect,
+  navbar: navbar,
+  "navigation-menu": navigationMenu,
+  pagination: pagination,
+  popover: popover,
+  progress: progress,
+  questionnaire: questionnaire,
+  "radio-group": radioGroup,
+  resizable: resizable,
+  "rich-text-editor": richTextEditor,
+  "scroll-area": scrollArea,
+  select: select,
+  separator: separator,
+  sheet: sheet,
+  sidebar: sidebar,
+  skeleton: skeleton,
+  slider: slider,
+  sonner: sonner,
+  spinner: spinner,
+  stepper: stepper,
+  switch: switches,
+  table: table,
+  tabs: tabs,
+  textarea: textarea,
+  toast: toast,
+  toggle: toggle,
+  "toggle-group": toggleGroup,
+  tooltip: tooltip,
+  trace: trace,
+  typography: typography,
+};

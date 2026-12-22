@@ -45,6 +45,13 @@ const GUIDE_ITEMS: SearchItem[] = [
     description: "Browse every component available in the registry.",
     keywords: "catalog registry all",
   },
+  {
+    title: "Charts",
+    href: "/docs/charts",
+    section: "Components",
+    description: "Pick a chart by what you want to show, and copy the code.",
+    keywords: "graph area line bar pie donut radar radial gauge scatter bubble heatmap sparkline",
+  },
 ];
 
 const COMPONENT_ITEMS: SearchItem[] = COMPONENTS.map((component) => ({

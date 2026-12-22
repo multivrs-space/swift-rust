@@ -1,0 +1,2890 @@
+{
+  "accordion": [
+    {
+      "name": "Accordion",
+      "attributes": false,
+      "props": [
+        {
+          "name": "type",
+          "type": "\"single\" | \"multiple\"",
+          "required": false,
+          "default": "\"single\"",
+          "description": "Whether one or several can be active."
+        },
+        {
+          "name": "defaultValue",
+          "type": "string | string[]",
+          "required": false,
+          "description": "The value to start with."
+        },
+        {
+          "name": "variant",
+          "type": "\"default\" | \"outline\" | \"secondary\" | \"ghost\"",
+          "required": false,
+          "default": "\"default\"",
+          "description": "What it means or how strongly it stands out."
+        },
+        {
+          "name": "size",
+          "type": "\"default\" | \"sm\" | \"lg\"",
+          "required": false,
+          "default": "\"default\"",
+          "description": "How big it is."
+        },
+        {
+          "name": "design",
+          "type": "\"flat\" | \"soft\" | \"3d\" | \"glass\" | \"neo\" | \"brutal\" | \"gradient\" | \"clay\" | \"glow\" | \"retro\" | \"terminal\" | \"sketch\"",
+          "required": false,
+          "description": "The visual style."
+        }
+      ]
+    },
+    {
+      "name": "AccordionContext",
+      "attributes": false,
+      "props": []
+    },
+    {
+      "name": "AccordionItem",
+      "attributes": false,
+      "props": [
+        {
+          "name": "value",
+          "type": "string",
+          "required": true,
+          "description": "The current value. Leave out to let the component keep track."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false,
+          "description": "Turns it off."
+        }
+      ]
+    },
+    {
+      "name": "AccordionTrigger",
+      "attributes": false,
+      "props": [
+        {
+          "name": "value",
+          "type": "string",
+          "required": false,
+          "description": "Defaults to the value of the item it sits in."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false,
+          "description": "Turns it off."
+        }
+      ]
+    },
+    {
+      "name": "AccordionContent",
+      "attributes": false,
+      "props": [
+        {
+          "name": "value",
+          "type": "string",
+          "required": false,
+          "description": "Defaults to the value of the item it sits in."
+        }
+      ]
+    }
+  ],
+  "alert": [
+    {
+      "name": "Alert",
+      "attributes": true,
+      "props": [
+        {
+          "name": "variant",
+          "type": "\"default\" | \"outline\" | \"secondary\" | \"destructive\" | \"success\" | \"warning\" | \"info\"",
+          "required": false,
+          "description": "What it means or how strongly it stands out."
+        },
+        {
+          "name": "tone",
+          "type": "\"default\" | \"outline\" | \"secondary\" | \"destructive\" | \"success\" | \"warning\" | \"info\"",
+          "required": false,
+          "description": "Deprecated."
+        },
+        {
+          "name": "size",
+          "type": "\"default\" | \"sm\" | \"lg\"",
+          "required": false,
+          "default": "\"default\"",
+          "description": "How big it is."
+        },
+        {
+          "name": "design",
+          "type": "\"flat\" | \"soft\" | \"3d\" | \"glass\" | \"neo\" | \"brutal\" | \"gradient\" | \"clay\" | \"glow\" | \"retro\" | \"terminal\" | \"sketch\"",
+          "required": false,
+          "description": "The visual style."
+        }
+      ]
+    },
+    {
+      "name": "AlertAction",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "AlertTitle",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "AlertDescription",
+      "attributes": true,
+      "props": []
+    }
+  ],
+  "alert-dialog": [
+    {
+      "name": "AlertDialog",
+      "attributes": false,
+      "props": [
+        {
+          "name": "open",
+          "type": "boolean",
+          "required": false,
+          "description": "Controls whether it is open. Leave out to let the component keep track."
+        },
+        {
+          "name": "defaultOpen",
+          "type": "boolean",
+          "required": false,
+          "description": "Whether it starts open."
+        },
+        {
+          "name": "onOpenChange",
+          "type": "(open: boolean) => void",
+          "required": false,
+          "description": "Called when it opens or closes."
+        }
+      ]
+    },
+    {
+      "name": "AlertDialogTrigger",
+      "attributes": true,
+      "props": [
+        {
+          "name": "asChild",
+          "type": "boolean",
+          "required": false,
+          "description": "Use the child element, such as a `<Button>`, instead of rendering a button."
+        }
+      ]
+    },
+    {
+      "name": "AlertDialogContent",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "AlertDialogHeader",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "AlertDialogFooter",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "AlertDialogTitle",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "AlertDialogDescription",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "AlertDialogAction",
+      "attributes": true,
+      "props": [
+        {
+          "name": "asChild",
+          "type": "boolean",
+          "required": false,
+          "description": "Use the child element, such as a `<Button>`, instead of rendering a button."
+        }
+      ]
+    },
+    {
+      "name": "AlertDialogCancel",
+      "attributes": true,
+      "props": [
+        {
+          "name": "asChild",
+          "type": "boolean",
+          "required": false,
+          "description": "Use the child element, such as a `<Button>`, instead of rendering a button."
+        }
+      ]
+    }
+  ],
+  "aspect-ratio": [
+    {
+      "name": "AspectRatio",
+      "attributes": true,
+      "props": [
+        {
+          "name": "ratio",
+          "type": "number",
+          "required": false,
+          "description": "Width divided by height."
+        }
+      ]
+    }
+  ],
+  "attachment": [
+    {
+      "name": "Attachment",
+      "attributes": true,
+      "props": [
+        {
+          "name": "name",
+          "type": "string",
+          "required": true,
+          "description": "The form field name."
+        },
+        {
+          "name": "detail",
+          "type": "string",
+          "required": false,
+          "description": "A short second line, such as \"PDF, 2.4 MB\"."
+        },
+        {
+          "name": "preview",
+          "type": "string",
+          "required": false,
+          "description": "Address of a small image to show in place of the file type."
+        },
+        {
+          "name": "href",
+          "type": "string",
+          "required": false,
+          "description": "Makes the name a link to the file."
+        },
+        {
+          "name": "status",
+          "type": "\"ready\" | \"uploading\" | \"failed\"",
+          "required": false,
+          "default": "\"ready\"",
+          "description": "How far along it is."
+        },
+        {
+          "name": "progress",
+          "type": "number",
+          "required": false,
+          "description": "Upload progress from 0 to 100."
+        },
+        {
+          "name": "error",
+          "type": "string",
+          "required": false,
+          "default": "\"Upload failed\"",
+          "description": "Replaces the detail when the status is \"failed\"."
+        },
+        {
+          "name": "actions",
+          "type": "ReactNode",
+          "required": false,
+          "description": "Buttons at the end, such as remove or retry."
+        }
+      ]
+    },
+    {
+      "name": "AttachmentList",
+      "attributes": true,
+      "props": []
+    }
+  ],
+  "avatar": [
+    {
+      "name": "Avatar",
+      "attributes": true,
+      "props": [
+        {
+          "name": "size",
+          "type": "\"default\" | \"sm\" | \"lg\" | \"xs\" | \"md\"",
+          "required": false,
+          "default": "\"default\"",
+          "description": "How big it is."
+        },
+        {
+          "name": "design",
+          "type": "\"flat\" | \"soft\" | \"3d\" | \"glass\" | \"neo\" | \"brutal\" | \"gradient\" | \"clay\" | \"glow\" | \"retro\" | \"terminal\" | \"sketch\"",
+          "required": false,
+          "description": "The visual style."
+        }
+      ]
+    },
+    {
+      "name": "AvatarImage",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "AvatarFallback",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "AvatarBadge",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "AvatarGroup",
+      "attributes": true,
+      "props": [
+        {
+          "name": "max",
+          "type": "number",
+          "required": false,
+          "description": "Shows this many, and counts the rest."
+        },
+        {
+          "name": "size",
+          "type": "\"default\" | \"sm\" | \"lg\" | \"xs\" | \"md\"",
+          "required": false,
+          "description": "The size of the count. Use the same one as the avatars."
+        }
+      ]
+    }
+  ],
+  "badge": [
+    {
+      "name": "Badge",
+      "attributes": true,
+      "props": [
+        {
+          "name": "variant",
+          "type": "\"default\" | \"outline\" | \"secondary\" | \"destructive\" | \"success\" | \"warning\"",
+          "required": false,
+          "default": "\"default\"",
+          "description": "What it means or how strongly it stands out."
+        },
+        {
+          "name": "size",
+          "type": "\"default\" | \"sm\" | \"lg\"",
+          "required": false,
+          "default": "\"default\"",
+          "description": "How big it is."
+        }
+      ]
+    }
+  ],
+  "breadcrumb": [
+    {
+      "name": "Breadcrumb",
+      "attributes": false,
+      "props": [
+        {
+          "name": "separator",
+          "type": "ReactNode",
+          "required": false,
+          "description": "What to put between items."
+        }
+      ]
+    },
+    {
+      "name": "BreadcrumbItem",
+      "attributes": false,
+      "props": []
+    },
+    {
+      "name": "BreadcrumbLink",
+      "attributes": false,
+      "props": [
+        {
+          "name": "href",
+          "type": "string",
+          "required": true,
+          "description": "Where it links to."
+        }
+      ]
+    },
+    {
+      "name": "BreadcrumbSeparator",
+      "attributes": false,
+      "props": []
+    },
+    {
+      "name": "BreadcrumbPage",
+      "attributes": false,
+      "props": []
+    }
+  ],
+  "bubble": [
+    {
+      "name": "Bubble",
+      "attributes": true,
+      "props": [
+        {
+          "name": "side",
+          "type": "\"start\" | \"end\"",
+          "required": false,
+          "default": "\"start\"",
+          "description": "\"end\" is for the reader's own messages."
+        },
+        {
+          "name": "variant",
+          "type": "\"default\" | \"outline\" | \"solid\" | \"plain\"",
+          "required": false,
+          "description": "What it means or how strongly it stands out."
+        }
+      ]
+    },
+    {
+      "name": "BubbleGroup",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "BubbleReaction",
+      "attributes": true,
+      "props": [
+        {
+          "name": "emoji",
+          "type": "string",
+          "required": true,
+          "description": "The reaction itself."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "What the emoji means, such as \"Thumbs up\"."
+        },
+        {
+          "name": "count",
+          "type": "number",
+          "required": false,
+          "default": "1",
+          "description": "How many people reacted."
+        },
+        {
+          "name": "active",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Whether the reader has reacted with it."
+        }
+      ]
+    }
+  ],
+  "button": [
+    {
+      "name": "Button",
+      "attributes": true,
+      "props": [
+        {
+          "name": "asChild",
+          "type": "boolean",
+          "required": false,
+          "description": "Use the child element instead of rendering one."
+        },
+        {
+          "name": "variant",
+          "type": "\"default\" | \"outline\" | \"secondary\" | \"ghost\" | \"destructive\" | \"link\"",
+          "required": false,
+          "default": "\"default\"",
+          "description": "What it means or how strongly it stands out."
+        },
+        {
+          "name": "size",
+          "type": "\"default\" | \"sm\" | \"lg\" | \"xs\" | \"md\" | \"icon\" | \"icon-xs\" | \"icon-sm\" | \"icon-md\" | \"icon-lg\"",
+          "required": false,
+          "default": "\"default\"",
+          "description": "How big it is."
+        },
+        {
+          "name": "design",
+          "type": "\"flat\" | \"soft\" | \"3d\" | \"glass\" | \"neo\" | \"brutal\" | \"gradient\" | \"clay\" | \"glow\" | \"retro\" | \"terminal\" | \"sketch\"",
+          "required": false,
+          "description": "The visual style."
+        }
+      ]
+    }
+  ],
+  "button-group": [
+    {
+      "name": "ButtonGroup",
+      "attributes": true,
+      "props": [
+        {
+          "name": "orientation",
+          "type": "\"horizontal\" | \"vertical\"",
+          "required": false,
+          "default": "\"horizontal\"",
+          "description": "The direction it runs in."
+        }
+      ]
+    }
+  ],
+  "calendar": [
+    {
+      "name": "Calendar",
+      "attributes": false,
+      "props": [
+        {
+          "name": "value",
+          "type": "Date | null",
+          "required": false,
+          "description": "The current value. Leave out to let the component keep track."
+        },
+        {
+          "name": "defaultValue",
+          "type": "Date",
+          "required": false,
+          "description": "The value to start with."
+        },
+        {
+          "name": "onChange",
+          "type": "(date: Date) => void",
+          "required": false,
+          "description": "Called with the new value."
+        },
+        {
+          "name": "isDisabled",
+          "type": "(date: Date) => boolean",
+          "required": false,
+          "description": "Return true for days that can't be chosen."
+        },
+        {
+          "name": "locale",
+          "type": "string",
+          "required": false,
+          "default": "\"en\"",
+          "description": "Language for month and day names, such as \"de\". Defaults to English."
+        }
+      ]
+    }
+  ],
+  "callout": [
+    {
+      "name": "Callout",
+      "attributes": true,
+      "props": [
+        {
+          "name": "tone",
+          "type": "\"default\" | \"destructive\" | \"success\" | \"warning\" | \"info\"",
+          "required": false,
+          "default": "\"default\"",
+          "description": "What the message means."
+        }
+      ]
+    }
+  ],
+  "card": [
+    {
+      "name": "Card",
+      "attributes": true,
+      "props": [
+        {
+          "name": "variant",
+          "type": "\"default\" | \"outline\" | \"secondary\" | \"ghost\"",
+          "required": false,
+          "default": "\"default\"",
+          "description": "What it means or how strongly it stands out."
+        },
+        {
+          "name": "size",
+          "type": "\"default\" | \"sm\" | \"lg\"",
+          "required": false,
+          "default": "\"default\"",
+          "description": "How big it is."
+        },
+        {
+          "name": "design",
+          "type": "\"flat\" | \"soft\" | \"3d\" | \"glass\" | \"neo\" | \"brutal\" | \"gradient\" | \"clay\" | \"glow\" | \"retro\" | \"terminal\" | \"sketch\"",
+          "required": false,
+          "description": "The visual style."
+        }
+      ]
+    },
+    {
+      "name": "CardHeader",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "CardTitle",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "CardDescription",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "CardAction",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "CardContent",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "CardFooter",
+      "attributes": true,
+      "props": []
+    }
+  ],
+  "carousel": [
+    {
+      "name": "Carousel",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "CarouselItem",
+      "attributes": true,
+      "props": []
+    }
+  ],
+  "chart": [
+    {
+      "name": "Chart",
+      "attributes": false,
+      "props": [
+        {
+          "name": "data",
+          "type": "ChartRow[]",
+          "required": true,
+          "description": "One object for each point, bar or slice."
+        },
+        {
+          "name": "x",
+          "type": "string",
+          "required": true,
+          "description": "The field that names each row. Dates such as \"2026-04-01\" are written out for you. In a scatter chart it is a number."
+        },
+        {
+          "name": "series",
+          "type": "(string | ChartSeries)[]",
+          "required": true,
+          "description": "The fields to draw, by name. Use `{ key, label, color }` to change how one looks."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "Says what the chart shows, for people who can't see it."
+        },
+        {
+          "name": "height",
+          "type": "number",
+          "required": false,
+          "default": "280",
+          "description": "Height of the drawing, in pixels."
+        },
+        {
+          "name": "format",
+          "type": "Intl.NumberFormatOptions",
+          "required": false,
+          "description": "How to write the numbers, such as `{ style: \"currency\", currency: \"EUR\" }`."
+        },
+        {
+          "name": "dateFormat",
+          "type": "Intl.DateTimeFormatOptions",
+          "required": false,
+          "description": "How to write the dates in `x`, such as `{ month: \"long\" }`."
+        },
+        {
+          "name": "locale",
+          "type": "string",
+          "required": false,
+          "default": "\"en-US\"",
+          "description": "The language numbers and dates are written in."
+        },
+        {
+          "name": "goal",
+          "type": "{ value: number; label: string }",
+          "required": false,
+          "description": "A dashed line to compare with, such as a target. For area, line, bar and scatter charts."
+        },
+        {
+          "name": "axes",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "Turn off to leave only the drawing, for a small chart beside a number."
+        },
+        {
+          "name": "max",
+          "type": "number",
+          "required": false,
+          "default": "100",
+          "description": "The value that fills a radial chart."
+        },
+        {
+          "name": "size",
+          "type": "string",
+          "required": false,
+          "description": "The field that sets how big each bubble is."
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": false,
+          "description": "The field with each point's name, for a scatter chart."
+        },
+        {
+          "name": "xLabel",
+          "type": "string",
+          "required": false,
+          "description": "What the numbers along the bottom are."
+        },
+        {
+          "name": "yLabel",
+          "type": "string",
+          "required": false,
+          "description": "What the numbers up the side are."
+        },
+        {
+          "name": "type",
+          "type": "\"area\" | \"pie\" | \"line\" | \"bar\" | \"radar\" | \"radial\" | \"scatter\" | \"heatmap\"",
+          "required": true,
+          "description": "What kind of chart to draw."
+        },
+        {
+          "name": "variant",
+          "type": "\"horizontal\" | \"smooth\" | \"linear\" | \"step\" | \"stacked\" | \"percent\" | \"dots\" | \"grouped\" | \"donut\" | \"pie\" | \"half\" | \"filled\" | \"line\" | \"rings\" | \"gauge\" | \"points\" | \"bubble\" | \"grid\"",
+          "required": false,
+          "description": "A version of that type. The first one is used if you leave it out."
+        }
+      ]
+    },
+    {
+      "name": "BarChart",
+      "attributes": false,
+      "props": [
+        {
+          "name": "data",
+          "type": "ChartDatum[]",
+          "required": true,
+          "description": "The rows or points to show."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "default": "\"Bar chart\"",
+          "description": "The visible label."
+        },
+        {
+          "name": "height",
+          "type": "number",
+          "required": false,
+          "description": "Height of the drawing."
+        }
+      ]
+    }
+  ],
+  "checkbox": [
+    {
+      "name": "Checkbox",
+      "attributes": true,
+      "props": []
+    }
+  ],
+  "code": [
+    {
+      "name": "Code",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "Pre",
+      "attributes": true,
+      "props": []
+    }
+  ],
+  "code-block": [
+    {
+      "name": "CodeBlock",
+      "attributes": false,
+      "props": [
+        {
+          "name": "code",
+          "type": "string",
+          "required": true,
+          "description": "The code to show and copy."
+        },
+        {
+          "name": "language",
+          "type": "string",
+          "required": false,
+          "description": "Shown in the header."
+        },
+        {
+          "name": "filename",
+          "type": "string",
+          "required": false,
+          "description": "Shown in the header instead of the language."
+        },
+        {
+          "name": "showLineNumbers",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Adds line numbers."
+        },
+        {
+          "name": "highlight",
+          "type": "number[]",
+          "required": false,
+          "description": "Lines to point out, counted from 1."
+        },
+        {
+          "name": "header",
+          "type": "ReactNode",
+          "required": false,
+          "description": "Shown above the code, such as a row of tabs. Replaces the file name."
+        }
+      ]
+    }
+  ],
+  "collapsible": [
+    {
+      "name": "Collapsible",
+      "attributes": false,
+      "props": [
+        {
+          "name": "defaultOpen",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Whether it starts open."
+        },
+        {
+          "name": "open",
+          "type": "boolean",
+          "required": false,
+          "description": "Controls whether it is open. Leave out to let the component keep track."
+        },
+        {
+          "name": "onOpenChange",
+          "type": "(v: boolean) => void",
+          "required": false,
+          "description": "Called when it opens or closes."
+        }
+      ]
+    },
+    {
+      "name": "CollapsibleTrigger",
+      "attributes": false,
+      "props": [
+        {
+          "name": "asChild",
+          "type": "boolean",
+          "required": false,
+          "description": "Use the child element instead of rendering one."
+        }
+      ]
+    },
+    {
+      "name": "CollapsibleContent",
+      "attributes": false,
+      "props": []
+    }
+  ],
+  "combobox": [
+    {
+      "name": "Combobox",
+      "attributes": false,
+      "props": [
+        {
+          "name": "options",
+          "type": "ComboboxOption[]",
+          "required": true,
+          "description": "The choices."
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "required": false,
+          "description": "The current value. Leave out to let the component keep track."
+        },
+        {
+          "name": "defaultValue",
+          "type": "string",
+          "required": false,
+          "default": "\"\"",
+          "description": "The value to start with."
+        },
+        {
+          "name": "onValueChange",
+          "type": "(value: string) => void",
+          "required": false,
+          "description": "Called with the new value."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "description": "Names the control, for example \"Country\"."
+        },
+        {
+          "name": "placeholder",
+          "type": "string",
+          "required": false,
+          "default": "\"Select…\"",
+          "description": "Shown while nothing is chosen or typed."
+        },
+        {
+          "name": "searchPlaceholder",
+          "type": "string",
+          "required": false,
+          "default": "\"Search…\"",
+          "description": "Shown in the empty search box."
+        },
+        {
+          "name": "emptyText",
+          "type": "string",
+          "required": false,
+          "default": "\"No results.\"",
+          "description": "Shown when nothing matches."
+        }
+      ]
+    }
+  ],
+  "command": [
+    {
+      "name": "Command",
+      "attributes": false,
+      "props": [
+        {
+          "name": "items",
+          "type": "CommandItem[]",
+          "required": true,
+          "description": "The entries to show."
+        },
+        {
+          "name": "onSelect",
+          "type": "(item: CommandItem) => void",
+          "required": false,
+          "description": "Called with the chosen item."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "default": "\"Commands\"",
+          "description": "Names the list, for example \"Commands\"."
+        },
+        {
+          "name": "placeholder",
+          "type": "string",
+          "required": false,
+          "default": "\"Type a command…\"",
+          "description": "Shown while nothing is chosen or typed."
+        },
+        {
+          "name": "emptyText",
+          "type": "string",
+          "required": false,
+          "default": "\"No results\"",
+          "description": "Shown when nothing matches."
+        }
+      ]
+    }
+  ],
+  "context-menu": [
+    {
+      "name": "ContextMenu",
+      "attributes": false,
+      "props": []
+    },
+    {
+      "name": "ContextMenuTrigger",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "ContextMenuContent",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "ContextMenuItem",
+      "attributes": true,
+      "props": [
+        {
+          "name": "asChild",
+          "type": "boolean",
+          "required": false,
+          "description": "Use the child element, such as a link, as the item."
+        },
+        {
+          "name": "keepOpen",
+          "type": "boolean",
+          "required": false,
+          "description": "Keep the menu open after this item is chosen."
+        }
+      ]
+    },
+    {
+      "name": "ContextMenuSeparator",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "ContextMenuLabel",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "ContextMenuShortcut",
+      "attributes": true,
+      "props": []
+    }
+  ],
+  "data-table": [
+    {
+      "name": "DataTable",
+      "attributes": false,
+      "props": [
+        {
+          "name": "columns",
+          "type": "DataTableColumn<T>[]",
+          "required": true,
+          "description": "What to show for each row."
+        },
+        {
+          "name": "data",
+          "type": "T[]",
+          "required": true,
+          "description": "The rows or points to show."
+        }
+      ]
+    }
+  ],
+  "date-picker": [
+    {
+      "name": "DatePicker",
+      "attributes": false,
+      "props": [
+        {
+          "name": "value",
+          "type": "Date | null",
+          "required": false,
+          "description": "The current value. Leave out to let the component keep track."
+        },
+        {
+          "name": "defaultValue",
+          "type": "Date",
+          "required": false,
+          "description": "The value to start with."
+        },
+        {
+          "name": "onChange",
+          "type": "(d: Date) => void",
+          "required": false,
+          "description": "Called with the new value."
+        },
+        {
+          "name": "isDisabled",
+          "type": "(date: Date) => boolean",
+          "required": false,
+          "description": "Return true for days that can't be chosen."
+        },
+        {
+          "name": "placeholder",
+          "type": "string",
+          "required": false,
+          "default": "\"Pick a date\"",
+          "description": "Shown while nothing is chosen or typed."
+        }
+      ]
+    }
+  ],
+  "dialog": [
+    {
+      "name": "Dialog",
+      "attributes": false,
+      "props": [
+        {
+          "name": "open",
+          "type": "boolean",
+          "required": false,
+          "description": "Controls whether it is open. Leave out to let the component keep track."
+        },
+        {
+          "name": "defaultOpen",
+          "type": "boolean",
+          "required": false,
+          "description": "Whether it starts open."
+        },
+        {
+          "name": "onOpenChange",
+          "type": "(open: boolean) => void",
+          "required": false,
+          "description": "Called when it opens or closes."
+        }
+      ]
+    },
+    {
+      "name": "DialogTrigger",
+      "attributes": true,
+      "props": [
+        {
+          "name": "asChild",
+          "type": "boolean",
+          "required": false,
+          "description": "Use the child element, such as a `<Button>`, instead of rendering a button."
+        }
+      ]
+    },
+    {
+      "name": "DialogContent",
+      "attributes": true,
+      "props": [
+        {
+          "name": "closeOnOutsidePress",
+          "type": "boolean",
+          "required": false,
+          "description": "Close when someone presses outside the panel."
+        }
+      ]
+    },
+    {
+      "name": "DialogHeader",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "DialogFooter",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "DialogTitle",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "DialogDescription",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "DialogClose",
+      "attributes": true,
+      "props": [
+        {
+          "name": "asChild",
+          "type": "boolean",
+          "required": false,
+          "description": "Use the child element, such as a `<Button>`, instead of rendering a button."
+        }
+      ]
+    }
+  ],
+  "direction": [
+    {
+      "name": "DirectionProvider",
+      "attributes": false,
+      "props": [
+        {
+          "name": "dir",
+          "type": "\"ltr\" | \"rtl\"",
+          "required": true,
+          "description": "The reading direction."
+        }
+      ]
+    }
+  ],
+  "drawer": [
+    {
+      "name": "Drawer",
+      "attributes": false,
+      "props": [
+        {
+          "name": "open",
+          "type": "boolean",
+          "required": false,
+          "description": "Controls whether it is open. Leave out to let the component keep track."
+        },
+        {
+          "name": "defaultOpen",
+          "type": "boolean",
+          "required": false,
+          "description": "Whether it starts open."
+        },
+        {
+          "name": "onOpenChange",
+          "type": "(open: boolean) => void",
+          "required": false,
+          "description": "Called when it opens or closes."
+        }
+      ]
+    },
+    {
+      "name": "DrawerTrigger",
+      "attributes": true,
+      "props": [
+        {
+          "name": "asChild",
+          "type": "boolean",
+          "required": false,
+          "description": "Use the child element, such as a `<Button>`, instead of rendering a button."
+        }
+      ]
+    },
+    {
+      "name": "DrawerContent",
+      "attributes": true,
+      "props": [
+        {
+          "name": "closeOnOutsidePress",
+          "type": "boolean",
+          "required": false,
+          "description": "Close when someone presses outside the panel."
+        }
+      ]
+    },
+    {
+      "name": "DrawerClose",
+      "attributes": true,
+      "props": [
+        {
+          "name": "asChild",
+          "type": "boolean",
+          "required": false,
+          "description": "Use the child element, such as a `<Button>`, instead of rendering a button."
+        }
+      ]
+    },
+    {
+      "name": "DrawerHeader",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "DrawerFooter",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "DrawerTitle",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "DrawerDescription",
+      "attributes": true,
+      "props": []
+    }
+  ],
+  "dropdown-menu": [
+    {
+      "name": "DropdownMenu",
+      "attributes": false,
+      "props": []
+    },
+    {
+      "name": "DropdownMenuTrigger",
+      "attributes": true,
+      "props": [
+        {
+          "name": "asChild",
+          "type": "boolean",
+          "required": false,
+          "description": "Use the child element instead of rendering one."
+        }
+      ]
+    },
+    {
+      "name": "DropdownMenuContent",
+      "attributes": true,
+      "props": [
+        {
+          "name": "align",
+          "type": "\"start\" | \"end\" | \"center\"",
+          "required": false,
+          "default": "\"start\"",
+          "description": "Which edge to line up with the trigger."
+        }
+      ]
+    },
+    {
+      "name": "DropdownMenuItem",
+      "attributes": true,
+      "props": [
+        {
+          "name": "asChild",
+          "type": "boolean",
+          "required": false,
+          "description": "Use the child element, such as a link, as the item."
+        },
+        {
+          "name": "keepOpen",
+          "type": "boolean",
+          "required": false,
+          "description": "Keep the menu open after this item is chosen."
+        }
+      ]
+    },
+    {
+      "name": "DropdownMenuSeparator",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "DropdownMenuLabel",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "DropdownMenuShortcut",
+      "attributes": true,
+      "props": []
+    }
+  ],
+  "empty": [
+    {
+      "name": "Empty",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "EmptyMedia",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "EmptyTitle",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "EmptyDescription",
+      "attributes": true,
+      "props": []
+    }
+  ],
+  "field": [
+    {
+      "name": "Field",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "FieldLabel",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "FieldDescription",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "FieldError",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "FieldGroup",
+      "attributes": true,
+      "props": []
+    }
+  ],
+  "file-upload": [
+    {
+      "name": "FileUpload",
+      "attributes": false,
+      "props": [
+        {
+          "name": "multiple",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "Allows more than one file."
+        },
+        {
+          "name": "accept",
+          "type": "string",
+          "required": false,
+          "description": "File types to allow, as in `<input accept>`."
+        },
+        {
+          "name": "maxSize",
+          "type": "number",
+          "required": false,
+          "description": "Largest allowed file, in bytes."
+        },
+        {
+          "name": "onFiles",
+          "type": "(files: File[]) => void",
+          "required": false,
+          "description": "Called with every chosen file when files are added or removed."
+        },
+        {
+          "name": "progress",
+          "type": "Record<string, number>",
+          "required": false,
+          "description": "Upload progress from 0 to 100, by file name. A bar shows only for files listed here."
+        }
+      ]
+    }
+  ],
+  "form": [
+    {
+      "name": "Form",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "FormField",
+      "attributes": false,
+      "props": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "description": "The visible label."
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "required": false,
+          "description": "Supporting text."
+        },
+        {
+          "name": "error",
+          "type": "string",
+          "required": false,
+          "description": "What went wrong."
+        }
+      ]
+    }
+  ],
+  "hover-card": [
+    {
+      "name": "HoverCard",
+      "attributes": false,
+      "props": [
+        {
+          "name": "openDelay",
+          "type": "number",
+          "required": false,
+          "default": "200",
+          "description": "Milliseconds to wait before opening."
+        }
+      ]
+    },
+    {
+      "name": "HoverCardTrigger",
+      "attributes": false,
+      "props": [
+        {
+          "name": "asChild",
+          "type": "boolean",
+          "required": false,
+          "description": "Use the child element instead of rendering one."
+        }
+      ]
+    },
+    {
+      "name": "HoverCardContent",
+      "attributes": false,
+      "props": [
+        {
+          "name": "align",
+          "type": "\"start\" | \"end\" | \"center\"",
+          "required": false,
+          "default": "\"center\"",
+          "description": "Which edge to line up with the trigger."
+        }
+      ]
+    }
+  ],
+  "input": [
+    {
+      "name": "Input",
+      "attributes": true,
+      "props": [
+        {
+          "name": "variant",
+          "type": "\"default\" | \"outline\" | \"secondary\" | \"ghost\" | \"destructive\"",
+          "required": false,
+          "default": "\"default\"",
+          "description": "What it means or how strongly it stands out."
+        },
+        {
+          "name": "size",
+          "type": "\"default\" | \"sm\" | \"lg\" | \"xs\" | \"md\"",
+          "required": false,
+          "default": "\"default\"",
+          "description": "How big it is."
+        },
+        {
+          "name": "design",
+          "type": "\"flat\" | \"soft\" | \"3d\" | \"glass\" | \"neo\" | \"brutal\" | \"gradient\" | \"clay\" | \"glow\" | \"retro\" | \"terminal\" | \"sketch\"",
+          "required": false,
+          "description": "The visual style."
+        }
+      ]
+    }
+  ],
+  "input-group": [
+    {
+      "name": "InputGroup",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "InputGroupAddon",
+      "attributes": true,
+      "props": [
+        {
+          "name": "align",
+          "type": "\"start\" | \"end\"",
+          "required": false,
+          "default": "\"start\"",
+          "description": "Which edge to line up with the trigger."
+        }
+      ]
+    }
+  ],
+  "input-otp": [
+    {
+      "name": "InputOTP",
+      "attributes": false,
+      "props": [
+        {
+          "name": "length",
+          "type": "number",
+          "required": false,
+          "default": "6",
+          "description": "How many boxes to show."
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "required": false,
+          "description": "The current value. Leave out to let the component keep track."
+        },
+        {
+          "name": "defaultValue",
+          "type": "string",
+          "required": false,
+          "default": "\"\"",
+          "description": "The value to start with."
+        },
+        {
+          "name": "onChange",
+          "type": "(value: string) => void",
+          "required": false,
+          "description": "Called with the new value."
+        },
+        {
+          "name": "onComplete",
+          "type": "(value: string) => void",
+          "required": false,
+          "description": "Called once every box is filled."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "default": "\"One-time code\"",
+          "description": "Names the group of boxes."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false,
+          "description": "Turns it off."
+        }
+      ]
+    }
+  ],
+  "item": [
+    {
+      "name": "Item",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "ItemMedia",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "ItemContent",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "ItemTitle",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "ItemDescription",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "ItemActions",
+      "attributes": true,
+      "props": []
+    }
+  ],
+  "kbd": [
+    {
+      "name": "Kbd",
+      "attributes": true,
+      "props": []
+    }
+  ],
+  "label": [
+    {
+      "name": "Label",
+      "attributes": true,
+      "props": [
+        {
+          "name": "variant",
+          "type": "\"default\" | \"secondary\" | \"destructive\"",
+          "required": false,
+          "default": "\"default\"",
+          "description": "What it means or how strongly it stands out."
+        },
+        {
+          "name": "size",
+          "type": "\"default\" | \"sm\" | \"lg\" | \"xs\" | \"md\"",
+          "required": false,
+          "default": "\"default\"",
+          "description": "How big it is."
+        }
+      ]
+    }
+  ],
+  "link-button": [
+    {
+      "name": "LinkButton",
+      "attributes": true,
+      "props": [
+        {
+          "name": "href",
+          "type": "string",
+          "required": true,
+          "description": "Where it links to."
+        },
+        {
+          "name": "arrow",
+          "type": "\"auto\" | \"forward\" | \"back\" | \"none\"",
+          "required": false,
+          "default": "\"none\"",
+          "description": "The arrow after the text. `auto` points up and out for other sites, and forward otherwise."
+        },
+        {
+          "name": "newTab",
+          "type": "boolean",
+          "required": false,
+          "description": "Opens a new tab. Leave out to do so only for other sites."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Takes away the link and marks it as unavailable."
+        },
+        {
+          "name": "variant",
+          "type": "\"default\" | \"outline\" | \"secondary\" | \"ghost\" | \"destructive\" | \"link\"",
+          "required": false,
+          "description": "What it means or how strongly it stands out."
+        },
+        {
+          "name": "size",
+          "type": "\"default\" | \"sm\" | \"lg\" | \"xs\" | \"md\" | \"icon\" | \"icon-xs\" | \"icon-sm\" | \"icon-md\" | \"icon-lg\"",
+          "required": false,
+          "description": "How big it is."
+        },
+        {
+          "name": "design",
+          "type": "\"flat\" | \"soft\" | \"3d\" | \"glass\" | \"neo\" | \"brutal\" | \"gradient\" | \"clay\" | \"glow\" | \"retro\" | \"terminal\" | \"sketch\"",
+          "required": false,
+          "description": "The visual style."
+        }
+      ]
+    }
+  ],
+  "marker": [
+    {
+      "name": "Marker",
+      "attributes": true,
+      "props": [
+        {
+          "name": "variant",
+          "type": "\"divider\" | \"note\" | \"status\"",
+          "required": false,
+          "default": "\"note\"",
+          "description": "\"divider\" draws a line either side, for dates and \"new messages\". \"note\" is a quiet line, for things like \"Ana joined\". \"status\" is announced to screen readers when it changes."
+        },
+        {
+          "name": "icon",
+          "type": "ReactNode",
+          "required": false,
+          "description": "An icon to show first."
+        },
+        {
+          "name": "busy",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Shows that work is still going on."
+        }
+      ]
+    }
+  ],
+  "menubar": [
+    {
+      "name": "Menubar",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "MenubarMenu",
+      "attributes": false,
+      "props": [
+        {
+          "name": "value",
+          "type": "string",
+          "required": true,
+          "description": "The current value. Leave out to let the component keep track."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "The visible label."
+        }
+      ]
+    },
+    {
+      "name": "MenubarItem",
+      "attributes": true,
+      "props": [
+        {
+          "name": "asChild",
+          "type": "boolean",
+          "required": false,
+          "description": "Use the child element, such as a link, as the item."
+        },
+        {
+          "name": "keepOpen",
+          "type": "boolean",
+          "required": false,
+          "description": "Keep the menu open after this item is chosen."
+        }
+      ]
+    },
+    {
+      "name": "MenubarSeparator",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "MenubarShortcut",
+      "attributes": true,
+      "props": []
+    }
+  ],
+  "message": [
+    {
+      "name": "Message",
+      "attributes": true,
+      "props": [
+        {
+          "name": "side",
+          "type": "\"start\" | \"end\"",
+          "required": false,
+          "default": "\"start\"",
+          "description": "\"end\" is for the reader's own messages."
+        },
+        {
+          "name": "author",
+          "type": "string",
+          "required": true,
+          "description": "Who sent it."
+        },
+        {
+          "name": "hideAuthor",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Hide the name on screen, for example in a two-person chat. Screen readers still get it."
+        },
+        {
+          "name": "avatar",
+          "type": "ReactNode",
+          "required": false,
+          "description": "Usually an `<Avatar>`."
+        },
+        {
+          "name": "time",
+          "type": "string",
+          "required": false,
+          "description": "When it was sent, as text to show."
+        },
+        {
+          "name": "dateTime",
+          "type": "string",
+          "required": false,
+          "description": "Machine-readable time for `time`, such as an ISO date."
+        },
+        {
+          "name": "footer",
+          "type": "ReactNode",
+          "required": false,
+          "description": "Buttons and other extras under the message."
+        }
+      ]
+    },
+    {
+      "name": "MessageList",
+      "attributes": true,
+      "props": []
+    }
+  ],
+  "message-scroller": [
+    {
+      "name": "MessageScroller",
+      "attributes": true,
+      "props": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "default": "\"Conversation\"",
+          "description": "Names the conversation for screen readers."
+        },
+        {
+          "name": "jumpLabel",
+          "type": "string",
+          "required": false,
+          "default": "\"Latest messages\"",
+          "description": "Text of the button that returns to the newest message."
+        },
+        {
+          "name": "onReachTop",
+          "type": "() => void",
+          "required": false,
+          "description": "Called when the reader nears the top. Use it to load earlier messages."
+        }
+      ]
+    }
+  ],
+  "native-select": [
+    {
+      "name": "NativeSelect",
+      "attributes": true,
+      "props": []
+    }
+  ],
+  "navbar": [
+    {
+      "name": "Navbar",
+      "attributes": true,
+      "props": [
+        {
+          "name": "links",
+          "type": "NavbarLink[]",
+          "required": true,
+          "description": "The links, in order. One with `items` becomes a menu."
+        },
+        {
+          "name": "brand",
+          "type": "ReactNode",
+          "required": false,
+          "description": "Your name or logo. Put it in a link to your home page."
+        },
+        {
+          "name": "actions",
+          "type": "ReactNode",
+          "required": false,
+          "description": "What sits at the end, such as a sign-in button."
+        },
+        {
+          "name": "layout",
+          "type": "\"bar\" | \"centered\" | \"floating\" | \"segmented\" | \"underline\"",
+          "required": false,
+          "default": "\"bar\"",
+          "description": "How it is arranged."
+        },
+        {
+          "name": "sticky",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Keeps it at the top while the page scrolls."
+        },
+        {
+          "name": "design",
+          "type": "\"flat\" | \"soft\" | \"3d\" | \"glass\" | \"neo\" | \"brutal\" | \"gradient\" | \"clay\" | \"glow\" | \"retro\" | \"terminal\" | \"sketch\"",
+          "required": false,
+          "description": "The visual style."
+        },
+        {
+          "name": "current",
+          "type": "string",
+          "required": false,
+          "description": "The address to mark as current. Leave out to use the page's own."
+        }
+      ]
+    }
+  ],
+  "navigation-menu": [
+    {
+      "name": "NavigationMenu",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "NavigationMenuList",
+      "attributes": false,
+      "props": []
+    },
+    {
+      "name": "NavigationMenuItem",
+      "attributes": false,
+      "props": [
+        {
+          "name": "value",
+          "type": "string",
+          "required": true,
+          "description": "The current value. Leave out to let the component keep track."
+        }
+      ]
+    },
+    {
+      "name": "NavigationMenuTrigger",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "NavigationMenuContent",
+      "attributes": false,
+      "props": [
+        {
+          "name": "value",
+          "type": "string",
+          "required": false,
+          "description": "Defaults to the value of the item it sits in."
+        }
+      ]
+    },
+    {
+      "name": "NavigationMenuLink",
+      "attributes": false,
+      "props": [
+        {
+          "name": "href",
+          "type": "string",
+          "required": true,
+          "description": "Where it links to."
+        }
+      ]
+    }
+  ],
+  "pagination": [
+    {
+      "name": "Pagination",
+      "attributes": false,
+      "props": [
+        {
+          "name": "page",
+          "type": "number",
+          "required": true,
+          "description": "The current page, from 1."
+        },
+        {
+          "name": "total",
+          "type": "number",
+          "required": true,
+          "description": "How many pages there are."
+        },
+        {
+          "name": "onChange",
+          "type": "(page: number) => void",
+          "required": true,
+          "description": "Called with the new value."
+        }
+      ]
+    }
+  ],
+  "popover": [
+    {
+      "name": "Popover",
+      "attributes": false,
+      "props": [
+        {
+          "name": "open",
+          "type": "boolean",
+          "required": false,
+          "description": "Controls whether it is open. Leave out to let the component keep track."
+        },
+        {
+          "name": "onOpenChange",
+          "type": "(open: boolean) => void",
+          "required": false,
+          "description": "Called when it opens or closes."
+        }
+      ]
+    },
+    {
+      "name": "PopoverTrigger",
+      "attributes": true,
+      "props": [
+        {
+          "name": "asChild",
+          "type": "boolean",
+          "required": false,
+          "description": "Use the child element instead of rendering one."
+        }
+      ]
+    },
+    {
+      "name": "PopoverContent",
+      "attributes": true,
+      "props": [
+        {
+          "name": "align",
+          "type": "\"start\" | \"end\" | \"center\"",
+          "required": false,
+          "default": "\"start\"",
+          "description": "Which edge to line up with the trigger."
+        }
+      ]
+    }
+  ],
+  "progress": [
+    {
+      "name": "Progress",
+      "attributes": true,
+      "props": [
+        {
+          "name": "value",
+          "type": "number",
+          "required": true,
+          "description": "The current value. Leave out to let the component keep track."
+        },
+        {
+          "name": "max",
+          "type": "number",
+          "required": false,
+          "default": "100",
+          "description": "The value that means complete."
+        }
+      ]
+    }
+  ],
+  "questionnaire": [
+    {
+      "name": "Questionnaire",
+      "attributes": false,
+      "props": [
+        {
+          "name": "questions",
+          "type": "Question[]",
+          "required": true,
+          "description": "The questions, in order."
+        },
+        {
+          "name": "defaultAnswers",
+          "type": "QuestionnaireAnswers",
+          "required": false,
+          "description": "Answers to start with, by question id."
+        },
+        {
+          "name": "onChange",
+          "type": "(answers: QuestionnaireAnswers) => void",
+          "required": false,
+          "description": "Called after every change, for example to save a draft."
+        },
+        {
+          "name": "onComplete",
+          "type": "(answers: QuestionnaireAnswers) => void",
+          "required": true,
+          "description": "Called when it is finished."
+        },
+        {
+          "name": "submitLabel",
+          "type": "string",
+          "required": false,
+          "default": "\"Finish\"",
+          "description": "Text of the last button."
+        }
+      ]
+    }
+  ],
+  "radio-group": [
+    {
+      "name": "RadioGroup",
+      "attributes": true,
+      "props": [
+        {
+          "name": "value",
+          "type": "string",
+          "required": false,
+          "description": "The current value. Leave out to let the component keep track."
+        },
+        {
+          "name": "onValueChange",
+          "type": "(v: string) => void",
+          "required": false,
+          "description": "Called with the new value."
+        },
+        {
+          "name": "defaultValue",
+          "type": "string",
+          "required": false,
+          "description": "The value to start with."
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": false,
+          "description": "The form field name."
+        }
+      ]
+    },
+    {
+      "name": "RadioGroupItem",
+      "attributes": false,
+      "props": [
+        {
+          "name": "value",
+          "type": "string",
+          "required": true,
+          "description": "The current value. Leave out to let the component keep track."
+        },
+        {
+          "name": "label",
+          "type": "ReactNode",
+          "required": false,
+          "description": "The visible label."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false,
+          "description": "Turns it off."
+        }
+      ]
+    }
+  ],
+  "resizable": [
+    {
+      "name": "ResizablePanelGroup",
+      "attributes": false,
+      "props": [
+        {
+          "name": "defaultSize",
+          "type": "number",
+          "required": false,
+          "default": "50",
+          "description": "Width of the first panel, as a percentage."
+        },
+        {
+          "name": "minSize",
+          "type": "number",
+          "required": false,
+          "default": "15",
+          "description": "Smallest first panel, as a percentage."
+        },
+        {
+          "name": "maxSize",
+          "type": "number",
+          "required": false,
+          "default": "85",
+          "description": "Largest first panel, as a percentage."
+        }
+      ]
+    },
+    {
+      "name": "ResizablePanel",
+      "attributes": false,
+      "props": [
+        {
+          "name": "index",
+          "type": "number",
+          "required": false,
+          "default": "0",
+          "description": "0 for the first panel, 1 for the second."
+        }
+      ]
+    },
+    {
+      "name": "ResizableHandle",
+      "attributes": false,
+      "props": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "default": "\"Resize panels\"",
+          "description": "The visible label."
+        }
+      ]
+    }
+  ],
+  "rich-text-editor": [
+    {
+      "name": "RichTextEditor",
+      "attributes": false,
+      "props": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": false,
+          "description": "The id of the writing area."
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "required": false,
+          "description": "The content as HTML. Leave out to let the component keep track."
+        },
+        {
+          "name": "defaultValue",
+          "type": "string",
+          "required": false,
+          "default": "\"\"",
+          "description": "The HTML to start with."
+        },
+        {
+          "name": "onValueChange",
+          "type": "(html: string, text: string) => void",
+          "required": false,
+          "description": "Called on every change, with the HTML and with the words alone."
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": false,
+          "description": "Sends the HTML with the form around it, under this name."
+        },
+        {
+          "name": "placeholder",
+          "type": "string",
+          "required": false,
+          "description": "Shown while nothing is chosen or typed."
+        },
+        {
+          "name": "tools",
+          "type": "RichTextTool[][]",
+          "required": false,
+          "description": "The buttons to show, in groups."
+        },
+        {
+          "name": "limit",
+          "type": "number",
+          "required": false,
+          "description": "The most characters to accept. Shows how many are left, and marks the field when it is over."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Turns it off."
+        },
+        {
+          "name": "design",
+          "type": "\"flat\" | \"soft\" | \"3d\" | \"glass\" | \"neo\" | \"brutal\" | \"gradient\" | \"clay\" | \"glow\" | \"retro\" | \"terminal\" | \"sketch\"",
+          "required": false,
+          "description": "The visual style."
+        },
+        {
+          "name": "contentClassName",
+          "type": "string",
+          "required": false,
+          "description": "Classes for the writing area, such as a different height."
+        }
+      ]
+    }
+  ],
+  "scroll-area": [
+    {
+      "name": "ScrollArea",
+      "attributes": true,
+      "props": []
+    }
+  ],
+  "select": [
+    {
+      "name": "Select",
+      "attributes": true,
+      "props": []
+    }
+  ],
+  "separator": [
+    {
+      "name": "Separator",
+      "attributes": true,
+      "props": [
+        {
+          "name": "orientation",
+          "type": "\"horizontal\" | \"vertical\"",
+          "required": false,
+          "default": "\"horizontal\"",
+          "description": "The direction it runs in."
+        }
+      ]
+    }
+  ],
+  "sheet": [
+    {
+      "name": "Sheet",
+      "attributes": false,
+      "props": [
+        {
+          "name": "side",
+          "type": "\"left\" | \"right\" | \"top\" | \"bottom\"",
+          "required": false,
+          "default": "\"right\"",
+          "description": "The edge of the screen it slides in from."
+        },
+        {
+          "name": "open",
+          "type": "boolean",
+          "required": false,
+          "description": "Controls whether it is open. Leave out to let the component keep track."
+        },
+        {
+          "name": "defaultOpen",
+          "type": "boolean",
+          "required": false,
+          "description": "Whether it starts open."
+        },
+        {
+          "name": "onOpenChange",
+          "type": "(open: boolean) => void",
+          "required": false,
+          "description": "Called when it opens or closes."
+        }
+      ]
+    },
+    {
+      "name": "SheetTrigger",
+      "attributes": true,
+      "props": [
+        {
+          "name": "asChild",
+          "type": "boolean",
+          "required": false,
+          "description": "Use the child element, such as a `<Button>`, instead of rendering a button."
+        }
+      ]
+    },
+    {
+      "name": "SheetContent",
+      "attributes": true,
+      "props": [
+        {
+          "name": "closeOnOutsidePress",
+          "type": "boolean",
+          "required": false,
+          "description": "Close when someone presses outside the panel."
+        }
+      ]
+    },
+    {
+      "name": "SheetTitle",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "SheetDescription",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "SheetClose",
+      "attributes": true,
+      "props": [
+        {
+          "name": "asChild",
+          "type": "boolean",
+          "required": false,
+          "description": "Use the child element, such as a `<Button>`, instead of rendering a button."
+        }
+      ]
+    }
+  ],
+  "sidebar": [
+    {
+      "name": "Sidebar",
+      "attributes": false,
+      "props": []
+    },
+    {
+      "name": "SidebarProvider",
+      "attributes": false,
+      "props": [
+        {
+          "name": "defaultOpen",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "Whether it starts open."
+        }
+      ]
+    },
+    {
+      "name": "SidebarHeader",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "SidebarContent",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "SidebarGroupLabel",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "SidebarItem",
+      "attributes": true,
+      "props": [
+        {
+          "name": "active",
+          "type": "boolean",
+          "required": false,
+          "description": "Marks the current item."
+        },
+        {
+          "name": "asChild",
+          "type": "boolean",
+          "required": false,
+          "description": "Use the child element, such as a link, as the item."
+        }
+      ]
+    },
+    {
+      "name": "SidebarTrigger",
+      "attributes": true,
+      "props": []
+    }
+  ],
+  "skeleton": [
+    {
+      "name": "Skeleton",
+      "attributes": true,
+      "props": []
+    }
+  ],
+  "slider": [
+    {
+      "name": "Slider",
+      "attributes": true,
+      "props": []
+    }
+  ],
+  "sonner": [
+    {
+      "name": "Toaster",
+      "attributes": false,
+      "props": [
+        {
+          "name": "duration",
+          "type": "number",
+          "required": false,
+          "default": "5000",
+          "description": "Milliseconds before a message goes away."
+        }
+      ]
+    }
+  ],
+  "spinner": [
+    {
+      "name": "Spinner",
+      "attributes": true,
+      "props": [
+        {
+          "name": "size",
+          "type": "\"default\" | \"sm\" | \"lg\"",
+          "required": false,
+          "default": "\"default\"",
+          "description": "How big it is."
+        }
+      ]
+    }
+  ],
+  "stepper": [
+    {
+      "name": "Stepper",
+      "attributes": false,
+      "props": [
+        {
+          "name": "steps",
+          "type": "StepItem[]",
+          "required": true,
+          "description": "The steps, in order."
+        },
+        {
+          "name": "current",
+          "type": "number",
+          "required": false,
+          "default": "0",
+          "description": "Position of the current step, from 0."
+        },
+        {
+          "name": "orientation",
+          "type": "\"horizontal\" | \"vertical\"",
+          "required": false,
+          "default": "\"horizontal\"",
+          "description": "The direction it runs in."
+        }
+      ]
+    }
+  ],
+  "switch": [
+    {
+      "name": "Switch",
+      "attributes": true,
+      "props": []
+    }
+  ],
+  "table": [
+    {
+      "name": "Table",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "TableHeader",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "TableHead",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "TableBody",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "TableRow",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "TableCell",
+      "attributes": true,
+      "props": []
+    }
+  ],
+  "tabs": [
+    {
+      "name": "Tabs",
+      "attributes": false,
+      "props": [
+        {
+          "name": "defaultValue",
+          "type": "string",
+          "required": false,
+          "description": "The value to start with."
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "required": false,
+          "description": "The current value. Leave out to let the component keep track."
+        },
+        {
+          "name": "onValueChange",
+          "type": "(v: string) => void",
+          "required": false,
+          "description": "Called with the new value."
+        }
+      ]
+    },
+    {
+      "name": "TabsList",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "TabsTrigger",
+      "attributes": true,
+      "props": [
+        {
+          "name": "value",
+          "type": "string",
+          "required": true,
+          "description": "The current value. Leave out to let the component keep track."
+        }
+      ]
+    },
+    {
+      "name": "TabsContent",
+      "attributes": true,
+      "props": [
+        {
+          "name": "value",
+          "type": "string",
+          "required": true,
+          "description": "The current value. Leave out to let the component keep track."
+        }
+      ]
+    }
+  ],
+  "textarea": [
+    {
+      "name": "Textarea",
+      "attributes": true,
+      "props": [
+        {
+          "name": "variant",
+          "type": "\"default\" | \"outline\" | \"secondary\" | \"ghost\" | \"destructive\"",
+          "required": false,
+          "default": "\"default\"",
+          "description": "What it means or how strongly it stands out."
+        },
+        {
+          "name": "design",
+          "type": "\"flat\" | \"soft\" | \"3d\" | \"glass\" | \"neo\" | \"brutal\" | \"gradient\" | \"clay\" | \"glow\" | \"retro\" | \"terminal\" | \"sketch\"",
+          "required": false,
+          "description": "The visual style."
+        }
+      ]
+    }
+  ],
+  "toast": [
+    {
+      "name": "ToastProvider",
+      "attributes": false,
+      "props": [
+        {
+          "name": "duration",
+          "type": "number",
+          "required": false,
+          "description": "Milliseconds before a message goes away."
+        }
+      ]
+    }
+  ],
+  "toggle": [
+    {
+      "name": "Toggle",
+      "attributes": true,
+      "props": [
+        {
+          "name": "pressed",
+          "type": "boolean",
+          "required": false,
+          "description": "Whether it is on."
+        },
+        {
+          "name": "variant",
+          "type": "\"default\" | \"outline\"",
+          "required": false,
+          "default": "\"default\"",
+          "description": "What it means or how strongly it stands out."
+        },
+        {
+          "name": "size",
+          "type": "\"default\" | \"sm\" | \"lg\"",
+          "required": false,
+          "default": "\"default\"",
+          "description": "How big it is."
+        }
+      ]
+    },
+    {
+      "name": "ToggleGroup",
+      "attributes": true,
+      "props": [
+        {
+          "name": "value",
+          "type": "string",
+          "required": true,
+          "description": "The current value. Leave out to let the component keep track."
+        },
+        {
+          "name": "onValueChange",
+          "type": "(v: string) => void",
+          "required": true,
+          "description": "Called with the new value."
+        }
+      ]
+    }
+  ],
+  "toggle-group": [
+    {
+      "name": "ToggleGroup",
+      "attributes": true,
+      "props": [
+        {
+          "name": "type",
+          "type": "\"single\" | \"multiple\"",
+          "required": false,
+          "default": "\"single\"",
+          "description": "Whether one or several can be active."
+        },
+        {
+          "name": "value",
+          "type": "string | string[]",
+          "required": false,
+          "description": "The current value. Leave out to let the component keep track."
+        },
+        {
+          "name": "defaultValue",
+          "type": "string | string[]",
+          "required": false,
+          "description": "The value to start with."
+        },
+        {
+          "name": "onValueChange",
+          "type": "(v: string | string[]) => void",
+          "required": false,
+          "description": "Called with the new value."
+        }
+      ]
+    },
+    {
+      "name": "ToggleGroupItem",
+      "attributes": true,
+      "props": [
+        {
+          "name": "value",
+          "type": "string",
+          "required": true,
+          "description": "The current value. Leave out to let the component keep track."
+        }
+      ]
+    }
+  ],
+  "tooltip": [
+    {
+      "name": "TooltipProvider",
+      "attributes": false,
+      "props": []
+    },
+    {
+      "name": "Tooltip",
+      "attributes": false,
+      "props": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "The visible label."
+        }
+      ]
+    }
+  ],
+  "trace": [
+    {
+      "name": "Trace",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "TraceStep",
+      "attributes": true,
+      "props": [
+        {
+          "name": "title",
+          "type": "ReactNode",
+          "required": true,
+          "description": "The main line of text."
+        },
+        {
+          "name": "status",
+          "type": "\"failed\" | \"done\" | \"running\" | \"waiting\"",
+          "required": false,
+          "default": "\"done\"",
+          "description": "How far along it is."
+        },
+        {
+          "name": "meta",
+          "type": "ReactNode",
+          "required": false,
+          "description": "Shown at the end of the line, such as a duration."
+        },
+        {
+          "name": "defaultOpen",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Start with the details open."
+        }
+      ]
+    }
+  ],
+  "typography": [
+    {
+      "name": "Heading",
+      "attributes": true,
+      "props": [
+        {
+          "name": "level",
+          "type": "1 | 4 | 3 | 2",
+          "required": false,
+          "default": "2",
+          "description": "The heading's place in the page outline."
+        },
+        {
+          "name": "size",
+          "type": "1 | 4 | 3 | 2",
+          "required": false,
+          "description": "Its size, when that should differ from its level."
+        }
+      ]
+    },
+    {
+      "name": "Text",
+      "attributes": true,
+      "props": [
+        {
+          "name": "variant",
+          "type": "\"body\" | \"small\" | \"lead\" | \"muted\"",
+          "required": false,
+          "default": "\"body\"",
+          "description": "What it means or how strongly it stands out."
+        }
+      ]
+    },
+    {
+      "name": "Quote",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "InlineCode",
+      "attributes": true,
+      "props": []
+    },
+    {
+      "name": "Prose",
+      "attributes": true,
+      "props": []
+    }
+  ]
+}

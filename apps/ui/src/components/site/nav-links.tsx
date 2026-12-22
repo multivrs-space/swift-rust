@@ -1,37 +1,28 @@
 "use client";
-import * as React from "react";
+
+import { usePathname } from "swift-rust/router";
 
 const LINKS = [
   { href: "/", label: "Home" },
   { href: "/docs", label: "Docs" },
   { href: "/docs/components", label: "Components" },
+  { href: "/docs/charts", label: "Charts" },
 ];
 
-const subscribeToPathname = (callback: () => void) => {
-  window.addEventListener("popstate", callback);
-  window.addEventListener("sr:navigate-end", callback);
-  return () => {
-    window.removeEventListener("popstate", callback);
-    window.removeEventListener("sr:navigate-end", callback);
-  };
-};
-
-const getPathname = () => window.location.pathname;
-const getServerPathname = () => "/";
+const OWN_SECTIONS = ["/docs/components", "/docs/charts"];
 
 function isActive(pathname: string, href: string): boolean {
-  if (href === "/") return pathname === "/";
-  if (href === "/docs/components") return pathname.startsWith("/docs/components");
-  if (href === "/docs")
+  if (OWN_SECTIONS.includes(href)) return pathname.startsWith(href);
+  if (href === "/docs") {
     return (
-      pathname === "/docs" ||
-      (pathname.startsWith("/docs") && !pathname.startsWith("/docs/components"))
+      pathname.startsWith("/docs") && !OWN_SECTIONS.some((section) => pathname.startsWith(section))
     );
+  }
   return pathname === href;
 }
 
 export function NavLinks() {
-  const path = React.useSyncExternalStore(subscribeToPathname, getPathname, getServerPathname);
+  const path = usePathname();
 
   return (
     <nav className="hidden items-center gap-1 xl:flex">
@@ -41,9 +32,10 @@ export function NavLinks() {
           <a
             key={link.href}
             href={link.href}
+            aria-current={active ? "page" : undefined}
             className={
-              "inline-flex h-9 items-center rounded-md px-3 text-sm leading-none transition-colors " +
-              (active ? "text-fg" : "text-fg-muted hover:text-fg")
+              "inline-flex h-9 items-center rounded-xl px-3 text-sm leading-none transition-colors " +
+              (active ? "bg-surface text-fg" : "text-fg-muted hover:text-fg")
             }
           >
             {link.label}

@@ -1,27 +1,47 @@
 "use client";
 import * as React from "react";
+import {
+  MenuItem,
+  type MenuItemProps,
+  MenuLabel,
+  MenuPanel,
+  MenuSeparator,
+  MenuShortcut,
+} from "@/components/ui/menu";
+import { useDismiss } from "@/components/ui/use-dismiss";
 import { cn } from "@/lib/utils";
 
-const DropdownContext = React.createContext<{ open: boolean; setOpen: (v: boolean) => void } | null>(null);
+const DropdownContext = React.createContext<{
+  open: boolean;
+  setOpen: (open: boolean) => void;
+  close: () => void;
+  id: string;
+} | null>(null);
+
+function useDropdown(part: string) {
+  const context = React.useContext(DropdownContext);
+  if (!context) throw new Error(`${part} must be used inside <DropdownMenu>`);
+  return context;
+}
 
 export function DropdownMenu({
+  className,
   children,
 }: {
+  className?: string;
   children: React.ReactNode;
 }) {
   const [open, setOpen] = React.useState(false);
   const ref = React.useRef<HTMLDivElement>(null);
-  React.useEffect(() => {
-    if (!open) return;
-    const onClick = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", onClick);
-    return () => document.removeEventListener("mousedown", onClick);
-  }, [open]);
+  const id = React.useId();
+  const close = () => {
+    setOpen(false);
+    ref.current?.querySelector<HTMLElement>("[aria-haspopup=menu]")?.focus();
+  };
+  useDismiss(ref, open, (byKeyboard) => (byKeyboard ? close() : setOpen(false)));
   return (
-    <DropdownContext.Provider value={{ open, setOpen }}>
-      <div ref={ref} className="relative inline-block">
+    <DropdownContext.Provider value={{ open, setOpen, close, id }}>
+      <div ref={ref} className={cn("relative inline-block", className)}>
         {children}
       </div>
     </DropdownContext.Provider>
@@ -31,55 +51,48 @@ export function DropdownMenu({
 export function DropdownMenuTrigger({
   asChild,
   children,
-}: {
-  asChild?: boolean;
-  children: React.ReactNode;
-}) {
-  const ctx = React.useContext(DropdownContext)!;
+  ...props
+}: React.ButtonHTMLAttributes<HTMLButtonElement> & { asChild?: boolean }) {
+  const { open, setOpen, id } = useDropdown("DropdownMenuTrigger");
+  const shared = {
+    ...props,
+    id: `${id}trigger`,
+    "aria-haspopup": "menu" as const,
+    "aria-expanded": open,
+    onClick: () => setOpen(!open),
+    onKeyDown: (event: React.KeyboardEvent) => {
+      if (event.key !== "ArrowDown") return;
+      event.preventDefault();
+      setOpen(true);
+    },
+  };
   if (asChild && React.isValidElement(children)) {
-    return React.cloneElement(children as React.ReactElement<{ onClick?: React.MouseEventHandler }>, {
-      onClick: () => ctx.setOpen(!ctx.open),
-    });
+    return React.cloneElement(children as React.ReactElement<object>, shared);
   }
-  return <button type="button" onClick={() => ctx.setOpen(!ctx.open)}>{children}</button>;
+  return (
+    <button type="button" {...shared}>
+      {children}
+    </button>
+  );
 }
 
 export function DropdownMenuContent({
   align = "start",
   className,
-  children,
-}: {
+  ...props
+}: React.HTMLAttributes<HTMLDivElement> & {
   align?: "start" | "end" | "center";
-  className?: string;
-  children: React.ReactNode;
 }) {
-  const ctx = React.useContext(DropdownContext)!;
-  if (!ctx.open) return null;
+  const { open, close, id } = useDropdown("DropdownMenuContent");
+  if (!open) return null;
   return (
-    <div
-      role="menu"
+    <MenuPanel
+      onClose={close}
+      aria-labelledby={`${id}trigger`}
       className={cn(
-        "absolute z-50 mt-1 min-w-[10rem] overflow-hidden rounded-md border border-border bg-popover p-1 text-foreground shadow-md",
+        "absolute top-full mt-1",
         align === "end" && "right-0",
         align === "center" && "left-1/2 -translate-x-1/2",
-        className,
-      )}
-    >
-      {children}
-    </div>
-  );
-}
-
-export function DropdownMenuItem({
-  className,
-  ...props
-}: React.HTMLAttributes<HTMLDivElement>) {
-  return (
-    <div
-      role="menuitem"
-      className={cn(
-        "relative flex cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden transition-colors",
-        "hover:bg-muted focus:bg-muted",
         className,
       )}
       {...props}
@@ -87,10 +100,18 @@ export function DropdownMenuItem({
   );
 }
 
-export function DropdownMenuSeparator() {
-  return <div className="my-1 h-px bg-border" />;
+export function DropdownMenuItem(props: MenuItemProps) {
+  return <MenuItem {...props} />;
 }
 
-export function DropdownMenuLabel({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("px-2 py-1.5 text-xs font-semibold text-muted-foreground", className)} {...props} />;
+export function DropdownMenuSeparator(props: React.HTMLAttributes<HTMLHRElement>) {
+  return <MenuSeparator {...props} />;
+}
+
+export function DropdownMenuLabel(props: React.HTMLAttributes<HTMLDivElement>) {
+  return <MenuLabel {...props} />;
+}
+
+export function DropdownMenuShortcut(props: React.HTMLAttributes<HTMLSpanElement>) {
+  return <MenuShortcut {...props} />;
 }

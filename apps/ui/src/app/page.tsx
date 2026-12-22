@@ -1,124 +1,90 @@
-import { DesignMorph } from "@/components/site/design-morph";
-import { Button } from "@/components/ui/button";
+import { CommandTabs } from "@/components/site/command-tabs";
+import { SCENES } from "@/components/site/scenes";
+import { Stage } from "@/components/site/stage";
+import { LinkButton } from "@/components/ui/link-button";
 import { COMPONENT_COUNTS } from "@/lib/components";
+import { DESIGN_LIST } from "@/lib/designs";
 
-const DIMENSIONS = [
-  {
-    name: "variant",
-    description: "Set the component's intent with familiar defaults.",
-    values: ["default", "outline", "secondary", "ghost"],
-  },
-  {
-    name: "size",
-    description: "Move from compact controls to spacious calls to action.",
-    values: ["xs", "sm", "default", "lg", "icon"],
-  },
-  {
-    name: "design",
-    description: "Change the surface treatment without changing the API.",
-    values: ["flat", "soft", "3d", "glass", "neo", "brutal"],
-  },
+const WALL = [
+  "glass",
+  "clay",
+  "brutal",
+  "glow",
+  "retro",
+  "3d",
+  "gradient",
+  "sketch",
+  "neo",
+  "terminal",
+  "soft",
+  "flat",
 ];
 
 export default function Home() {
   return (
-    <div>
-      <section className="border-b border-border px-6 py-24 text-center sm:px-8 sm:py-32 lg:px-12">
-        <a
-          href="/docs/components"
-          className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1.5 text-sm text-fg-muted transition-colors hover:border-border-strong hover:text-fg"
-        >
-          <span className="size-1.5 rounded-full bg-accent" />
-          {COMPONENT_COUNTS.total} components for Tailwind v4
-          <span aria-hidden>→</span>
-        </a>
-        <h1 className="mx-auto mt-8 max-w-5xl font-display text-5xl font-semibold leading-[1.02] tracking-[-0.04em] sm:text-7xl lg:text-8xl">
-          The component library for swift-rust.
+    <div className="px-4 sm:px-6">
+      <section className="grid gap-10 pb-14 pt-16 sm:pt-24 lg:grid-cols-[1.4fr_1fr] lg:items-end">
+        <h1 className="text-balance text-6xl font-medium leading-[0.95] tracking-[-0.055em] sm:text-7xl xl:text-8xl">
+          One set of components. Twelve ways to look.
         </h1>
-        <p className="mx-auto mt-6 max-w-2xl text-pretty text-lg leading-relaxed text-fg-muted sm:text-xl">
-          Beautifully designed, accessible components you can copy, customize, and make your own.
-          Open code, built for the framework.
-        </p>
-        <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
-          <Button asChild size="lg">
-            <a href="/docs">Get started</a>
-          </Button>
-          <Button asChild variant="outline" size="lg">
-            <a href="/docs/components">Browse components</a>
-          </Button>
-        </div>
-        <code className="mt-5 inline-flex rounded-md border border-border bg-surface px-3 py-2 font-mono text-sm text-fg-muted">
-          <span className="mr-2 select-none text-fg-subtle">$</span>
-          bunx @swift-rust/ui add button
-        </code>
-      </section>
-
-      <section className="border-b border-border p-4 sm:p-6 lg:p-8">
-        <DesignMorph />
-      </section>
-
-      <section className="border-b border-border">
-        <div className="grid lg:grid-cols-[0.7fr_1.3fr]">
-          <div className="border-b border-border p-8 sm:p-12 lg:border-r lg:border-b-0">
-            <span className="font-mono text-xs uppercase tracking-[0.2em] text-accent">
-              One API
-            </span>
-            <h2 className="mt-4 max-w-md font-display text-3xl font-semibold tracking-tight sm:text-4xl">
-              More range without more complexity.
-            </h2>
-            <p className="mt-4 max-w-md leading-relaxed text-fg-muted">
-              Every component shares the same predictable axes, so your interface stays consistent
-              as it grows.
-            </p>
+        <div className="grid gap-6 lg:justify-self-end">
+          <p className="max-w-md text-lg leading-relaxed text-fg-muted">
+            {COMPONENT_COUNTS.available} components for swift-rust and Tailwind v4. The code is
+            copied into your app, and one class changes the style of a button or a whole page.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <LinkButton href="/docs/components" size="lg" arrow="forward">
+              Browse components
+            </LinkButton>
+            <LinkButton href="/docs/installation" size="lg" variant="secondary">
+              Install
+            </LinkButton>
           </div>
-          <div className="grid sm:grid-cols-3">
-            {DIMENSIONS.map((dimension, index) => (
-              <div
-                key={dimension.name}
-                className="border-b border-border p-8 last:border-b-0 sm:border-r sm:border-b-0 sm:last:border-r-0"
+        </div>
+      </section>
+
+      <section aria-label="The twelve styles" className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {WALL.map((id, index) => {
+          const design = DESIGN_LIST.find((entry) => entry.id === id);
+          const Scene = SCENES[index % SCENES.length];
+          if (!design || !Scene) return null;
+          return (
+            <figure key={id} className="rounded-[2rem] bg-surface p-1.5">
+              <Stage
+                design={design.id}
+                className="grid min-h-80 place-items-center overflow-hidden rounded-[1.6rem] p-6"
               >
-                <span className="font-mono text-xs text-fg-subtle">0{index + 1}</span>
-                <h3 className="mt-8 font-mono text-sm text-accent">{dimension.name}</h3>
-                <p className="mt-3 text-sm leading-relaxed text-fg-muted">
-                  {dimension.description}
-                </p>
-                <div className="mt-6 flex flex-wrap gap-1.5">
-                  {dimension.values.map((value) => (
-                    <span
-                      key={value}
-                      className="rounded-md border border-border bg-surface px-2 py-1 font-mono text-xs text-fg-muted"
-                    >
-                      {value}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+                <Scene />
+              </Stage>
+              <figcaption className="flex items-baseline justify-between gap-4 px-4 pb-3.5 pt-3.5">
+                <span className="font-medium">{design.name}</span>
+                <span className="text-right text-sm text-fg-muted">{design.description}</span>
+              </figcaption>
+            </figure>
+          );
+        })}
       </section>
 
-      <section className="flex flex-col items-start justify-between gap-8 px-6 py-16 sm:px-8 md:flex-row md:items-center lg:px-12 lg:py-20">
+      <section className="grid gap-10 py-24 lg:grid-cols-2 lg:items-center">
         <div>
-          <h2 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
-            Start with the components you need.
+          <h2 className="max-w-lg text-4xl font-medium tracking-[-0.04em] sm:text-5xl">
+            Add one and change every line.
           </h2>
-          <p className="mt-3 max-w-2xl text-fg-muted">
-            Copy them into your project, keep every line, and shape the system around your product.
+          <p className="mt-5 max-w-lg text-lg leading-relaxed text-fg-muted">
+            The command copies the file into your project, with the files it needs. There is no
+            package to update, and nothing you cannot edit.
           </p>
         </div>
-        <Button asChild size="lg" className="shrink-0">
-          <a href="/docs/components">Explore all {COMPONENT_COUNTS.total}</a>
-        </Button>
+        <CommandTabs command="@swift-rust/ui add navbar link-button" />
       </section>
 
-      <footer className="flex flex-col gap-3 border-t border-border px-6 py-8 text-sm text-fg-subtle sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-12">
-        <span>swift-rust ui — open code for the swift-rust framework.</span>
+      <footer className="flex flex-wrap justify-between gap-3 border-t border-border py-8 text-sm text-fg-muted">
+        <span>swift-rust ui</span>
         <a
           className="transition-colors hover:text-fg"
           href="https://github.com/multivrs-space/swift-rust"
         >
-          GitHub →
+          Source on GitHub
         </a>
       </footer>
     </div>
