@@ -3361,6 +3361,32 @@
       ]
     }
   ],
+  "tape-shelf": [
+    {
+      "name": "TapeShelf",
+      "attributes": true,
+      "props": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "What the tapes are, for screen readers."
+        },
+        {
+          "name": "tapes",
+          "type": "Tape[]",
+          "required": true,
+          "description": "The tapes, from left to right."
+        },
+        {
+          "name": "onTape",
+          "type": "(index: number) => void",
+          "required": false,
+          "description": "Runs when another tape goes into the player."
+        }
+      ]
+    }
+  ],
   "text-wake": [
     {
       "name": "TextWake",

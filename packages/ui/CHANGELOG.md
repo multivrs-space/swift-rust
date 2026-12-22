@@ -1,5 +1,11 @@
 # @swift-rust/ui
 
+## 0.29.0
+
+### Minor Changes
+
+- Add `TapeShelf`: a box of cassettes and a player. A tape flies out of the box into the player, and its reels wind while the sound plays.
+
 ## 0.28.0
 
 ### Minor Changes
