@@ -555,6 +555,15 @@ export const COMPONENT_DOCS: Record<string, ComponentDoc> = {
       "Give it a name with `aria-label`, or with `aria-labelledby` and the id of a visible label.",
     ],
   },
+  "scratch-off": {
+    description: "A foil cover that people rub off to see what is underneath.",
+    accessibility: [
+      "The cover is a button. Enter or Space takes it off, and focus moves to what was underneath.",
+      "Nobody has to drag. A tap clears a patch, and a second tap in the same place clears the rest.",
+      "Screen readers don't read what is underneath until the cover is off.",
+      "Without JavaScript there is no cover, so nothing stays hidden.",
+    ],
+  },
   "scroll-area": {
     description: "A box that scrolls, with a slim scrollbar.",
     accessibility: [

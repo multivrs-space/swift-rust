@@ -1,5 +1,11 @@
 # @swift-rust/ui
 
+## 0.15.0
+
+### Minor Changes
+
+- Add `ScratchOff`: a foil or picture cover that people rub off. It also works with taps, a keyboard and a screen reader.
+
 ## 0.14.0
 
 ### Minor Changes

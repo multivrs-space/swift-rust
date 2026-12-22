@@ -76,6 +76,7 @@ export const COMPONENTS: Record<string, ComponentInfo> = {
   "radio-group": { name: "radio-group", files: ["radio-group.tsx"] },
   resizable: { name: "resizable", files: ["resizable.tsx"] },
   "rich-text-editor": { name: "rich-text-editor", files: ["rich-text-editor.tsx", "design.ts"] },
+  "scratch-off": { name: "scratch-off", files: ["scratch-off.tsx"] },
   "scroll-area": { name: "scroll-area", files: ["scroll-area.tsx"] },
   select: { name: "select", files: ["select.tsx"] },
   separator: { name: "separator", files: ["separator.tsx"] },
