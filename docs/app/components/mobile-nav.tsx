@@ -1,70 +1,34 @@
 "use client";
-import { useSyncExternalStore } from "react";
-import { NAV } from "../navigation";
 
-const subscribeToPathname = (callback: () => void) => {
-  window.addEventListener("popstate", callback);
-  window.addEventListener("sr:navigate-end", callback);
-  return () => {
-    window.removeEventListener("popstate", callback);
-    window.removeEventListener("sr:navigate-end", callback);
-  };
-};
-
-const getPathname = () => window.location.pathname.replace(/\/+$/, "") || "/";
-const getServerPathname = () => "";
+import { useEffect, useState } from "react";
+import { usePathname } from "swift-rust/router";
+import { NavList } from "./nav-list";
 
 export function MobileNav() {
-  const pathname = useSyncExternalStore(subscribeToPathname, getPathname, getServerPathname);
+  const path = usePathname();
+  const [open, setOpen] = useState(false);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: close after going to a page
+  useEffect(() => setOpen(false), [path]);
 
   return (
-    <div className="docs-mobile-nav">
-      <input
-        type="checkbox"
-        id="docs-nav-toggle"
-        className="docs-mobile-nav-checkbox"
-        aria-label="Toggle navigation menu"
-      />
-      <label htmlFor="docs-nav-toggle" className="docs-mobile-nav-toggle">
-        <svg
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-        >
-          <title>Open navigation</title>
-          <path d="M4 7h16M4 12h16M4 17h16" strokeLinecap="round" />
+    <div className="mobile-nav">
+      <button
+        type="button"
+        className="icon-button"
+        aria-expanded={open}
+        aria-label={open ? "Close menu" : "Open menu"}
+        onClick={() => setOpen(!open)}
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+          <path d={open ? "M6 6l12 12M18 6 6 18" : "M4 8h16M4 16h16"} strokeLinecap="round" />
         </svg>
-        <span className="sr-only">Toggle navigation menu</span>
-      </label>
-      <label htmlFor="docs-nav-toggle" className="docs-mobile-nav-backdrop">
-        <span className="sr-only">Close navigation menu</span>
-      </label>
-      <nav className="docs-mobile-nav-drawer">
-        {NAV.map((section) => (
-          <div key={section.title} className="docs-sidebar-section">
-            <h3>{section.title}</h3>
-            <ul>
-              {section.items.map((item) => {
-                const active = pathname === item.href;
-                return (
-                  <li key={item.href}>
-                    <a
-                      href={item.href}
-                      className={active ? "is-active" : undefined}
-                      aria-current={active ? "page" : undefined}
-                    >
-                      {item.label}
-                    </a>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ))}
-      </nav>
+      </button>
+      {open && (
+        <nav aria-label="Documentation">
+          <NavList all />
+        </nav>
+      )}
     </div>
   );
 }

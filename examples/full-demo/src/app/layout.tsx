@@ -1,43 +1,23 @@
 import type { ReactNode } from "react";
-import "./globals.css";
-import { Footer } from "@/components/footer";
-import { Nav } from "@/components/nav";
 import { Geist, GeistMono } from "swift-rust/font/google";
+import { SiteHeader } from "@/components/site-header";
+import { site } from "@/lib/site";
+import "./globals.css";
 
-const geist = Geist({ variable: true, subsets: ["latin"] });
-const geistMono = GeistMono({ variable: true, subsets: ["latin"] });
-
-const fontSansClass = geist.className;
-const fontMonoClass = geistMono.className;
+const geist = Geist({ subsets: ["latin"], variable: true });
+const geistMono = GeistMono({ subsets: ["latin"], variable: true });
 
 export const metadata = {
-  title: {
-    template: "%s | Swift Rust",
-    default: "Swift Rust — The React framework powered with Rust + Bun",
-  },
-  description:
-    "Swift Rust is a Next.js-compatible full-stack React framework powered with Rust + Bun. TSX, streaming SSR, four rendering modes, 10x faster than Next.js, single binary deploy.",
-  openGraph: {
-    title: "Swift Rust",
-    description: "The React framework powered with Rust + Bun.",
-    type: "website",
-  },
+  title: { default: site.name, template: `%s | ${site.name}` },
+  description: site.description,
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html
-      lang="en"
-      className={`${geist.variable ?? ""} ${geistMono.variable ?? ""} ${fontSansClass} ${fontMonoClass}`.trim()}
-      style={{
-        ["--font-sans" as string]: "'Geist', system-ui, sans-serif",
-        ["--font-mono" as string]: "'Geist Mono', ui-monospace, monospace",
-      }}
-    >
-      <body className="min-h-screen bg-bg font-sans text-fg antialiased">
-        <Nav />
-        <main className="min-h-[calc(100vh-3.5rem)]">{children}</main>
-        <Footer />
+    <html lang="en" className={`${geist.variable} ${geistMono.variable}`}>
+      <body className="flex min-h-screen flex-col antialiased">
+        <SiteHeader />
+        <main className="flex flex-1 flex-col">{children}</main>
       </body>
     </html>
   );

@@ -1,29 +1,18 @@
-import { posts } from "@/lib/posts";
+import type { RouteHandler } from "swift-rust/router";
+import { addPost, listPosts, type NewPost } from "@/lib/posts";
 
-export async function GET({ searchParams }: { searchParams: Record<string, string> }) {
-  const tag = searchParams.tag;
-  const filtered = tag ? posts.filter((p) => p.tags.includes(tag)) : posts;
-  const limit = Number.parseInt(searchParams.limit || "100", 10);
-  return Response.json({
-    posts: filtered.slice(0, limit),
-    total: filtered.length,
-    limit,
-  });
-}
+export const GET: RouteHandler = () => Response.json(listPosts());
 
-export async function POST({
-  body,
-}: { body: { title?: string; slug?: string; content?: string } }) {
-  if (!body?.title || !body?.slug) {
-    return Response.json({ error: "title and slug are required" }, { status: 400 });
+export const POST: RouteHandler = ({ body }) => {
+  const input = (body ?? {}) as Partial<NewPost>;
+  if (typeof input.title !== "string" || typeof input.body !== "string") {
+    return Response.json({ error: "title and body are required" }, { status: 400 });
   }
-  return Response.json(
-    {
-      id: String(Date.now()),
-      slug: body.slug,
-      title: body.title,
-      status: "created",
-    },
-    { status: 201 },
-  );
-}
+  const post = addPost({
+    title: input.title,
+    body: input.body,
+    summary: String(input.summary ?? ""),
+    tag: String(input.tag ?? "Notes"),
+  });
+  return Response.json(post, { status: 201 });
+};

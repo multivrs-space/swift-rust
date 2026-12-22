@@ -1,8 +1,9 @@
-import { beforeAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { expectIsolatedRouteContext } from "./endpoint-contract";
+import { PAGE_CHECKS } from "./page-contract";
 
 const ROOT = join(import.meta.dir, "..", "..");
 const FIX = join(import.meta.dir, "..", "fixtures", "app");
@@ -44,18 +45,37 @@ describe("VERCEL=1 selects the Vercel target (pinned output)", () => {
     expect(fonts.length).toBeGreaterThan(0);
     const funcs = [
       "_swift-rust/endpoints",
+      "ab",
+      "alias",
+      "boundary/click",
+      "boundary/fail",
+      "boundary/inside",
+      "crash",
       "ctx/[id]",
       "dash",
       "docs/[[...slug]]",
+      "family/child",
       "feed/preview/[id]",
+      "fresh",
+      "headed/live",
       "item/[id]",
+      "item/[id]/edit",
+      "loop",
       "meta/[slug]",
       "missing/[slug]",
+      "moved",
+      "notes",
+      "old",
       "photo/[id]",
+      "remembered",
       "serveraction-ssr",
       "shared/p/[id]",
       "shop",
+      "signup",
+      "slow/[id]",
+      "spin",
       "static-bad",
+      "timed",
       "widget",
     ];
     const pages = [
@@ -65,6 +85,8 @@ describe("VERCEL=1 selects the Vercel target (pinned output)", () => {
       "feed/index.html",
       "gallery/index.html",
       "grouped/index.html",
+      "headed/index.html",
+      "ids/index.html",
       "index.html",
       "meta/absolute/index.html",
       "meta/index.html",
@@ -85,6 +107,8 @@ describe("VERCEL=1 selects the Vercel target (pinned output)", () => {
       "fn-core.mjs",
       "framework-version.mjs",
       "hmr-client.js",
+      "html-tree.mjs",
+      "island-ids.mjs",
       "island-ssr.mjs",
       "metadata.mjs",
       "navigator.js",
@@ -97,6 +121,7 @@ describe("VERCEL=1 selects the Vercel target (pinned output)", () => {
         [".vc-config.json", "index.js", "package.json"].map((n) => `functions/${f}.func/${n}`),
       ),
       "static/404.html",
+      "static/manifest.webmanifest",
       "static/robots.txt",
       "static/sitemap.xml",
       ...pages.map((p) => `static/${p}`),
@@ -104,7 +129,7 @@ describe("VERCEL=1 selects the Vercel target (pinned output)", () => {
     ].sort();
     expect(rest).toEqual(expected);
   });
-  test("config.json routes are unchanged", () => {
+  test("config.json routes", () => {
     const routes = readJson(join(OUT, "config.json")).routes;
     const cache = { "Cache-Control": "public, max-age=31536000, immutable" };
     expect(routes.slice(0, 3)).toEqual([
@@ -132,11 +157,21 @@ describe("VERCEL=1 selects the Vercel target (pinned output)", () => {
       { src: "^/ctx/([^/]+)/?$", dest: "/ctx/[id]?__sr_p0=$1" },
       { src: "^/docs(?:/(.*))?/?$", dest: "/docs/[[...slug]]?__sr_p0=$1" },
       { src: "^/feed/preview/([^/]+)/?$", dest: "/feed/preview/[id]?__sr_p0=$1" },
+      { src: "^/headed/?$", headers: { "x-demo": "yes" }, continue: true },
       { src: "^/item/([^/]+)/?$", dest: "/item/[id]?__sr_p0=$1" },
+      { src: "^/item/([^/]+)/edit/?$", dest: "/item/[id]/edit?__sr_p0=$1" },
       { src: "^/meta/([^/]+)/?$", dest: "/meta/[slug]?__sr_p0=$1" },
       { src: "^/missing/([^/]+)/?$", dest: "/missing/[slug]?__sr_p0=$1" },
       { src: "^/photo/([^/]+)/?$", dest: "/photo/[id]?__sr_p0=$1" },
       { src: "^/shared/p/([^/]+)/?$", dest: "/shared/p/[id]?__sr_p0=$1" },
+      { src: "^/slow/([^/]+)/?$", dest: "/slow/[id]?__sr_p0=$1" },
+      {
+        src: "^/static-ok/?$",
+        headers: {
+          "Cache-Control": "public, max-age=0, s-maxage=31536000, stale-while-revalidate",
+        },
+        continue: true,
+      },
     ]);
   });
   test("vercel.json keeps bunVersion for Bun functions", () => {
@@ -198,21 +233,24 @@ describe("static rendering", () => {
 });
 
 describe("fonts", () => {
-  test("Google fonts are isolated into independent stylesheet links", () => {
+  test("Google fonts are served from the site itself", () => {
     const html = readStatic("index.html");
-    expect(html).toContain("fonts.googleapis.com/css2?family=Geist&display=swap");
-    expect(html).toContain("fonts.googleapis.com/css2?family=Roboto&display=swap");
-    expect(html).not.toContain("family=Geist&family=Roboto");
-    expect(html).not.toContain(":wght@300..900");
+    expect(html).not.toMatch(/fonts\.(googleapis|gstatic)\.com/);
+    const files = [...html.matchAll(/\/_swift-rust\/fonts\/google\/([\w-]+\.woff2)/g)].map(
+      (m) => m[1],
+    );
+    for (const family of ["geist", "roboto"]) {
+      expect(files.some((file) => file?.startsWith(`${family}-`))).toBe(true);
+    }
+    for (const file of files) {
+      expect(existsSync(join(STATIC, "_swift-rust", "fonts", "google", file ?? ""))).toBe(true);
+    }
   });
   test("local font classes and variables are injected from the layout", () => {
     const html = readStatic("index.html");
     expect(html).toContain("data-swift-rust-local-fonts");
-    expect(html).toContain(".__swift_rust_font_lausanne");
-    expect(html).toContain(".__swift_rust_font_lausanne_variable");
-  });
-  test("bundled local fonts are emitted to the output", () => {
-    expect(existsSync(join(STATIC, "_swift-rust", "fonts", "Lausanne.otf"))).toBe(true);
+    expect(html).toContain(".__swift_rust_font_example_sans");
+    expect(html).toContain(".__swift_rust_font_example_sans_variable");
   });
 });
 
@@ -468,4 +506,55 @@ describe("route context isolation (Vercel function)", () => {
       return res.text();
     });
   });
+});
+
+type OutputRoute = {
+  src?: string;
+  dest?: string;
+  handle?: string;
+  headers?: Record<string, string>;
+  continue?: boolean;
+  status?: number;
+};
+
+// Serves the output the way config.json describes: static files, then functions.
+async function serveOutput(req: Request): Promise<Response> {
+  const url = new URL(req.url);
+  const extra = new Headers();
+  let target = url;
+  for (const route of readJson(join(OUT, "config.json")).routes as OutputRoute[]) {
+    if (route.handle || route.status) break;
+    const match = url.pathname.match(new RegExp(`^(?:${route.src})$`));
+    if (!match) continue;
+    for (const [name, value] of Object.entries(route.headers ?? {})) extra.set(name, value);
+    if (route.continue || !route.dest) continue;
+    target = new URL(
+      route.dest.replace(/\$(\d)/g, (_, i) => match[Number(i)] ?? ""),
+      url,
+    );
+    for (const [name, value] of url.searchParams) target.searchParams.append(name, value);
+    break;
+  }
+  const path = decodeURIComponent(target.pathname).replace(/^\/|\/$/g, "");
+  const file = [path, join(path, "index.html")]
+    .map((p) => join(STATIC, p))
+    .find((p) => existsSync(p) && statSync(p).isFile());
+  let res: Response;
+  if (file) res = new Response(readFileSync(file));
+  else if (existsSync(join(FN, `${path}.func`))) {
+    const mod = await import(join(FN, `${path}.func`, "index.js"));
+    const handler = typeof mod.default === "function" ? mod.default : mod.default.fetch;
+    const answer: Response = await handler(new Request(target.href, req));
+    res = new Response(answer.body, answer);
+  } else res = new Response(readFileSync(join(STATIC, "404.html")), { status: 404 });
+  for (const [name, value] of extra) if (!res.headers.has(name)) res.headers.set(name, value);
+  return res;
+}
+
+describe("pages behind Vercel's routing", () => {
+  const server = Bun.serve({ port: 0, hostname: "127.0.0.1", idleTimeout: 30, fetch: serveOutput });
+  afterAll(() => server.stop(true));
+  for (const [name, run] of PAGE_CHECKS) {
+    test(`page contract: ${name}`, () => run(`http://127.0.0.1:${server.port}`, false));
+  }
 });

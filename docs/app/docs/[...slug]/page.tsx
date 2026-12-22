@@ -1,50 +1,35 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
-import { cwd } from "node:process";
+import { notFound } from "swift-rust/router";
+import { DocPage, DocShell } from "@/app/components/doc-page";
+import { Markdown } from "@/app/components/markdown";
+import { listErrorCodes, readErrorDoc } from "@/app/error-docs";
+import { PAGES, pageAt } from "@/app/navigation";
 
-interface DocFrontmatter {
-  title?: string;
-  summary?: string;
-  code?: string;
-  category?: string;
-}
+type Props = { params: { slug: string[] | string } };
 
-const DOCS_ROOT = join(cwd(), "..", "errors", "docs");
+const slugFrom = ({ params }: Props) => [params.slug].flat().join("/");
 
 export function generateStaticParams() {
-  if (!existsSync(DOCS_ROOT)) return [];
-  return readdirSync(DOCS_ROOT)
-    .filter((f) => f.endsWith(".md"))
-    .map((f) => ({ slug: f.replace(/\.md$/, "") }));
+  const pages = PAGES.filter((page) => page.href !== "/docs").map((page) => page.href.slice(6));
+  return [...pages, ...listErrorCodes()].map((slug) => ({ slug: slug.split("/") }));
 }
 
-export default async function DocPage({ params }: { params: Promise<{ slug: string[] }> }) {
-  const { slug } = await params;
-  const file = `${slug.join("/")}.md`;
-  const path = join(DOCS_ROOT, file);
-  if (!existsSync(path)) return <h1>Not found</h1>;
-  const content = readFileSync(path, "utf8");
-  const fm = parseFrontmatter(content);
-  const heading = fm.title ?? slug[slug.length - 1] ?? "Doc";
+export function generateMetadata(props: Props) {
+  const slug = slugFrom(props);
+  const page = pageAt(`/docs/${slug}`);
+  if (page) return { title: page.title, description: page.description };
+  const error = readErrorDoc(slug);
+  return { title: error ? `${error.code}: ${error.title}` : "Not found" };
+}
+
+export default function Page(props: Props) {
+  const slug = slugFrom(props);
+  const page = pageAt(`/docs/${slug}`);
+  if (page) return <DocPage page={page} />;
+  const error = readErrorDoc(slug);
+  if (!error) notFound();
   return (
-    <article>
-      <h1>{heading}</h1>
-      {fm.summary ? <p>{fm.summary}</p> : null}
-      <pre>
-        <code>{content}</code>
-      </pre>
-    </article>
+    <DocShell title={error.title} chapter={error.code}>
+      <Markdown source={error.body} />
+    </DocShell>
   );
-}
-
-function parseFrontmatter(content: string): DocFrontmatter {
-  const match = content.match(/^---\n([\s\S]*?)\n---/);
-  if (!match?.[1]) return {};
-  const fm: DocFrontmatter = {};
-  for (const line of match[1].split("\n")) {
-    const i = line.indexOf(":");
-    if (i < 0) continue;
-    fm[line.slice(0, i).trim() as keyof DocFrontmatter] = line.slice(i + 1).trim();
-  }
-  return fm;
 }

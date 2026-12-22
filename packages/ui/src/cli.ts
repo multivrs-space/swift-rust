@@ -1,83 +1,15 @@
 #!/usr/bin/env node
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as p from "@clack/prompts";
 import pc from "picocolors";
+import { COMPONENTS } from "./components.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 const PACKAGE_ROOT = join(__dirname, "..");
 const REGISTRY_DIR = join(PACKAGE_ROOT, "registry");
-
-type ComponentMap = Record<string, { files: string[]; dependencies?: string[] }>;
-
-const COMPONENTS: ComponentMap = {
-  accordion: { files: ["accordion.tsx"] },
-  alert: { files: ["alert.tsx"] },
-  "alert-dialog": { files: ["alert-dialog.tsx"] },
-  "aspect-ratio": { files: ["aspect-ratio.tsx"] },
-  avatar: { files: ["avatar.tsx"] },
-  badge: { files: ["badge.tsx"] },
-  breadcrumb: { files: ["breadcrumb.tsx"] },
-  button: { files: ["button.tsx"] },
-  "button-group": { files: ["button-group.tsx"] },
-  calendar: { files: ["calendar.tsx"] },
-  callout: { files: ["callout.tsx"] },
-  card: { files: ["card.tsx"] },
-  carousel: { files: ["carousel.tsx"] },
-  chart: { files: ["chart.tsx"] },
-  checkbox: { files: ["checkbox.tsx"] },
-  code: { files: ["code.tsx"] },
-  "code-block": { files: ["code-block.tsx"] },
-  collapsible: { files: ["collapsible.tsx"] },
-  combobox: { files: ["combobox.tsx"] },
-  command: { files: ["command.tsx"] },
-  "context-menu": { files: ["context-menu.tsx"] },
-  "data-table": { files: ["data-table.tsx"] },
-  "date-picker": { files: ["date-picker.tsx"] },
-  dialog: { files: ["dialog.tsx"] },
-  direction: { files: ["direction.tsx"] },
-  drawer: { files: ["drawer.tsx"] },
-  "dropdown-menu": { files: ["dropdown-menu.tsx"] },
-  empty: { files: ["empty.tsx"] },
-  field: { files: ["field.tsx"] },
-  "file-upload": { files: ["file-upload.tsx"] },
-  form: { files: ["form.tsx"] },
-  "hover-card": { files: ["hover-card.tsx"] },
-  input: { files: ["input.tsx"] },
-  "input-group": { files: ["input-group.tsx"] },
-  "input-otp": { files: ["input-otp.tsx"] },
-  item: { files: ["item.tsx"] },
-  kbd: { files: ["kbd.tsx"] },
-  label: { files: ["label.tsx"] },
-  menubar: { files: ["menubar.tsx"] },
-  "native-select": { files: ["native-select.tsx"] },
-  "navigation-menu": { files: ["navigation-menu.tsx"] },
-  pagination: { files: ["pagination.tsx"] },
-  popover: { files: ["popover.tsx"] },
-  progress: { files: ["progress.tsx"] },
-  "radio-group": { files: ["radio-group.tsx"] },
-  resizable: { files: ["resizable.tsx"] },
-  "scroll-area": { files: ["scroll-area.tsx"] },
-  select: { files: ["select.tsx"] },
-  separator: { files: ["separator.tsx"] },
-  sheet: { files: ["sheet.tsx"] },
-  sidebar: { files: ["sidebar.tsx"] },
-  skeleton: { files: ["skeleton.tsx"] },
-  slider: { files: ["slider.tsx"] },
-  sonner: { files: ["sonner.tsx"] },
-  spinner: { files: ["spinner.tsx"] },
-  stepper: { files: ["stepper.tsx"] },
-  switch: { files: ["switch.tsx"] },
-  table: { files: ["table.tsx"] },
-  tabs: { files: ["tabs.tsx"] },
-  textarea: { files: ["textarea.tsx"] },
-  toast: { files: ["toast.tsx"] },
-  toggle: { files: ["toggle.tsx"] },
-  "toggle-group": { files: ["toggle-group.tsx"] },
-  tooltip: { files: ["tooltip.tsx"] },
-};
 
 const UTILS_FILE = join(REGISTRY_DIR, "lib", "utils.ts");
 
@@ -237,13 +169,11 @@ async function ensureTsconfigPath(
   const json = JSON.parse(raw) as {
     compilerOptions?: { baseUrl?: string; paths?: Record<string, string[]> };
   };
-  const aliasKey = alias.replace("/*", "");
   const current = json.compilerOptions ?? {};
   const paths = current.paths ?? {};
-  if (!Object.keys(paths).some((k) => k === alias.replace("/*", ""))) {
-    paths[aliasKey] = srcDir ? ["./src/*"] : ["./*"];
+  if (!paths[alias]) {
+    paths[alias] = srcDir ? ["./src/*"] : ["./*"];
     current.paths = paths;
-    if (!current.baseUrl) current.baseUrl = ".";
     json.compilerOptions = current;
     await writeFile(tsconfigPath, `${JSON.stringify(json, null, 2)}\n`);
   }
@@ -279,6 +209,52 @@ async function installComponent(
     files.push(`${result === "skipped" ? pc.yellow("~") : pc.green("+")} ${file}`);
   }
   return { status: "added", files };
+}
+
+/** Before 1.14, swift-rust read a stylesheet's imports from the project root. */
+async function importsFromProjectRoot(projectRoot: string): Promise<boolean> {
+  const manifest = join(projectRoot, "node_modules", "swift-rust", "package.json");
+  if (!(await pathExists(manifest))) return false;
+  const { version = "" } = JSON.parse(await readFile(manifest, "utf8")) as { version?: string };
+  const [major = 0, minor = 0] = version.split(".").map(Number);
+  return major < 1 || (major === 1 && minor < 14);
+}
+
+const DESIGNS_FILE = "designs.css";
+const STYLESHEETS = [
+  "src/app/globals.css",
+  "app/globals.css",
+  "src/styles/globals.css",
+  "styles/globals.css",
+];
+
+/** Copies the design classes and imports them from the app's stylesheet. */
+async function installDesigns(
+  projectRoot: string,
+  targetDir: string,
+  overwrite: boolean,
+): Promise<string> {
+  const dest = join(projectRoot, targetDir, DESIGNS_FILE);
+  const result = await copyFile(join(REGISTRY_DIR, "components", DESIGNS_FILE), dest, overwrite);
+  const line = `${result === "skipped" ? pc.yellow("~") : pc.green("+")} ${DESIGNS_FILE}`;
+  for (const file of STYLESHEETS) {
+    const stylesheet = join(projectRoot, file);
+    if (!(await pathExists(stylesheet))) continue;
+    const css = await readFile(stylesheet, "utf8");
+    if (css.includes(DESIGNS_FILE)) return line;
+    const base = (await importsFromProjectRoot(projectRoot)) ? projectRoot : dirname(stylesheet);
+    const path = relative(base, dest).split(sep).join("/");
+    const rule = `@import "${path.startsWith(".") ? path : `./${path}`}";`;
+    const imports = [...css.matchAll(/^@import [^;]+;/gm)];
+    const last = imports.at(-1);
+    const at = last ? last.index + last[0].length : 0;
+    await writeFile(
+      stylesheet,
+      last ? `${css.slice(0, at)}\n${rule}${css.slice(at)}` : `${rule}\n\n${css}`,
+    );
+    return `${line}\n${pc.green("+")} ${file} now imports it`;
+  }
+  return `${line}\n${pc.yellow("!")} Import ${join(targetDir, DESIGNS_FILE)} in your stylesheet.`;
 }
 
 async function installUtils(
@@ -380,7 +356,7 @@ async function runAddInternal(
     namesToAdd = Object.keys(COMPONENTS);
   }
 
-  if (names.length === 0) {
+  if (namesToAdd.length === 0) {
     if (yes) {
       p.log.error("No components specified. Use --all or pass component names.");
       process.exit(1);
@@ -444,6 +420,8 @@ async function runAddInternal(
     }
   }
 
+  results.push(await installDesigns(projectRoot, targetDir, overwrite));
+
   spinner.stop(`Added ${namesToAdd.length} component${namesToAdd.length > 1 ? "s" : ""}`);
   p.log.message(results.join("\n"));
   p.outro(`${pc.green("Done!")} Components are ready in ${pc.cyan(targetDir)}.`);
@@ -452,38 +430,7 @@ async function runAddInternal(
 async function runList(): Promise<void> {
   const names = Object.keys(COMPONENTS).sort();
   p.log.message(`${pc.bold(pc.cyan(`${names.length} components available:`))}\n`);
-  const groups: Record<string, string[]> = {
-    Forms: [
-      "button",
-      "input",
-      "textarea",
-      "checkbox",
-      "radio-group",
-      "select",
-      "switch",
-      "slider",
-      "label",
-      "form",
-    ],
-    Layout: [
-      "card",
-      "separator",
-      "tabs",
-      "accordion",
-      "sheet",
-      "dialog",
-      "popover",
-      "dropdown-menu",
-      "navigation-menu",
-      "breadcrumb",
-      "pagination",
-    ],
-    Feedback: ["alert", "callout", "toast", "spinner", "skeleton", "progress"],
-    Display: ["avatar", "badge", "kbd", "code", "table", "command", "toggle"],
-  };
-  for (const [group, groupNames] of Object.entries(groups)) {
-    p.log.message(`  ${pc.bold(group)}: ${groupNames.map((n) => pc.cyan(n)).join(", ")}`);
-  }
+  p.log.message(names.map((name) => pc.cyan(name)).join(", "));
 }
 
 function parseArgs(args: string[]): Record<string, string | boolean | string[]> {

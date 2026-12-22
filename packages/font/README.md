@@ -26,12 +26,8 @@ export const myFont = localFont({ src: "./fonts/MyFont.woff2" });
 // then import it by name: import { myFont } from "./fonts";
 ```
 
-The package also ships named local faces you can import directly, like Google fonts:
-
-```tsx
-import { Lausanne, VarentGrotesk } from "swift-rust/font/local";
-```
-
 ## Available Google families
 
-`Inter`, `Roboto`, `Poppins`, `Manrope`, `IBM Plex Sans`, `JetBrains Mono`. Add your own by exporting from `@swift-rust/font/google`.
+Every family on Google Fonts. Write the name with underscores, as in Next.js, or as one word: "Open Sans" is `Open_Sans` or `OpenSans`.
+
+When Google adds a family, run `bun run update-google` in this package to add it here.

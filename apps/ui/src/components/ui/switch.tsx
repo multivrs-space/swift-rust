@@ -6,10 +6,17 @@ export type SwitchProps = React.InputHTMLAttributes<HTMLInputElement>;
 export const Switch = React.forwardRef<HTMLInputElement, SwitchProps>(
   ({ className, ...props }, ref) => (
     <label className="inline-flex cursor-pointer items-center">
-      <input type="checkbox" ref={ref} className="peer sr-only" {...props} />
+      <input
+        type="checkbox"
+        // biome-ignore lint/a11y/useAriaPropsForRole: a checkbox reports its own checked state
+        role="switch"
+        ref={ref}
+        className="ui-switch peer sr-only"
+        {...props}
+      />
       <span
         className={cn(
-          "relative h-5 w-9 rounded-full bg-input transition-colors",
+          "ui-track relative h-5 w-9 rounded-full bg-input transition-colors",
           "peer-checked:bg-primary",
           "peer-focus-visible:ring-2 peer-focus-visible:ring-ring/50 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-background",
           "peer-disabled:cursor-not-allowed peer-disabled:opacity-50",

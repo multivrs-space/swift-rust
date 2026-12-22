@@ -7,40 +7,37 @@ export interface CodeBlockProps {
   language?: string;
   filename?: string;
   showLineNumbers?: boolean;
+  /** Lines to point out, counted from 1. */
+  highlight?: number[];
+  /** Shown above the code, such as a row of tabs. Replaces the file name. */
+  header?: React.ReactNode;
   className?: string;
 }
 
-function escapeHtml(s: string): string {
-  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
+const TOKEN =
+  /(\/\/.*|\/\*.*?\*\/|^\s*#.*)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`)|(?<=(?<!\w)<|<\/)([A-Za-z][\w.]*)|\b(import|export|from|default|function|return|const|let|var|type|interface|extends|implements|new|await|async|if|else|for|while|switch|case|break|class|public|private|readonly|as)\b(?!=)/g;
 
-const KEYWORDS =
-  /\b(import|export|from|default|function|return|const|let|var|type|interface|extends|implements|new|await|async|if|else|for|while|switch|case|break|class|public|private|readonly|as)\b/g;
+const STYLES = [
+  "italic opacity-50",
+  "text-orange-800 dark:text-orange-200",
+  "font-semibold",
+  "opacity-55",
+];
 
-// Highlight a single (already-trusted, dev-authored) line. Order matters:
-// numbers run before any markup is injected so digit-bearing class names
-// (e.g. text-sky-400) are never re-matched.
-function highlightSegment(code: string): string {
-  let e = escapeHtml(code);
-  e = e.replace(/\b(\d+(?:\.\d+)?)\b/g, '<span class="text-amber-400">$1</span>');
-  e = e.replace(KEYWORDS, '<span class="text-fuchsia-400">$1</span>');
-  e = e.replace(/(&lt;\/?)([A-Za-z][\w.]*)/g, '$1<span class="text-sky-400">$2</span>');
-  return e;
-}
-
-function highlightLine(line: string): string {
-  const re = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`)/g;
-  let out = "";
+function highlightLine(line: string): React.ReactNode[] {
+  const out: React.ReactNode[] = [];
   let last = 0;
-  let m: RegExpExecArray | null;
-  // biome-ignore lint/suspicious/noAssignInExpressions: scanner loop
-  while ((m = re.exec(line)) !== null) {
-    out += highlightSegment(line.slice(last, m.index));
-    if (m[1]) out += `<span class="text-zinc-500">${escapeHtml(m[1])}</span>`;
-    else out += `<span class="text-emerald-400">${escapeHtml(m[2] ?? "")}</span>`;
-    last = re.lastIndex;
+  for (const match of line.matchAll(TOKEN)) {
+    const style = STYLES[match.slice(1).findIndex((group) => group !== undefined)];
+    out.push(line.slice(last, match.index));
+    out.push(
+      <span key={match.index} className={style}>
+        {match[0]}
+      </span>,
+    );
+    last = match.index + match[0].length;
   }
-  out += highlightSegment(line.slice(last));
+  out.push(line.slice(last));
   return out;
 }
 
@@ -48,11 +45,63 @@ export function CodeBlock({
   code,
   language,
   filename,
-  showLineNumbers = true,
+  showLineNumbers = false,
+  highlight = [],
+  header,
   className,
 }: CodeBlockProps) {
-  const [copied, setCopied] = React.useState(false);
   const lines = code.replace(/\n$/, "").split("\n");
+  const plain = language === "text";
+
+  return (
+    <div
+      className={cn(
+        "ui-card group/code relative overflow-hidden rounded-2xl bg-muted text-foreground",
+        className,
+      )}
+    >
+      {(header || filename) && (
+        <div className="flex min-h-11 items-center pl-5 pr-14 pt-2 text-[0.8125rem] text-muted-foreground">
+          {header ?? filename}
+        </div>
+      )}
+      <div className="absolute -right-1 top-2.5 z-10 bg-inherit pr-3.5">
+        <CopyButton code={code} />
+      </div>
+      <div className={cn("overflow-x-auto pb-5", header || filename ? "pt-1.5" : "pt-5")}>
+        <pre className="w-max min-w-full font-mono text-[0.8125rem] leading-[1.75]">
+          <code>
+            {lines.map((line, i) => (
+              <span
+                // biome-ignore lint/suspicious/noArrayIndexKey: lines never move
+                key={i}
+                className={cn(
+                  "block pl-5 pr-14",
+                  highlight.includes(i + 1) &&
+                    "bg-foreground/[0.07] shadow-[inset_2px_0] shadow-orange-500",
+                )}
+              >
+                {showLineNumbers && (
+                  <span
+                    aria-hidden
+                    className="mr-5 inline-block w-5 select-none text-right tabular-nums opacity-35"
+                  >
+                    {i + 1}
+                  </span>
+                )}
+                {plain ? line : highlightLine(line)}
+                {"\n"}
+              </span>
+            ))}
+          </code>
+        </pre>
+      </div>
+    </div>
+  );
+}
+
+function CopyButton({ code }: { code: string }) {
+  const [copied, setCopied] = React.useState(false);
 
   const copy = async () => {
     try {
@@ -60,59 +109,36 @@ export function CodeBlock({
       setCopied(true);
       setTimeout(() => setCopied(false), 1600);
     } catch {
-      /* ignore */
+      setCopied(false);
     }
   };
 
   return (
-    <div className={cn("overflow-hidden rounded-xl border border-border bg-[#0b0b0e] text-zinc-100", className)}>
-      {(filename || language) && (
-        <div className="flex items-center justify-between border-b border-white/10 px-4 py-2">
-          <span className="font-mono text-xs text-zinc-400">{filename ?? language}</span>
-          <CopyButton copied={copied} onCopy={copy} />
-        </div>
-      )}
-      <div className="relative">
-        {!filename && !language && (
-          <div className="absolute right-2 top-2 z-10">
-            <CopyButton copied={copied} onCopy={copy} subtle />
-          </div>
-        )}
-        <div className="overflow-x-auto">
-          <pre className="py-3 font-mono text-[0.8rem] leading-relaxed">
-            {lines.map((line, i) => (
-              // eslint-disable-next-line react/no-array-index-key
-              <div key={i} className="flex px-4">
-                {showLineNumbers && (
-                  <span className="mr-4 w-6 shrink-0 select-none text-right text-zinc-600">{i + 1}</span>
-                )}
-                {/* biome-ignore lint/security/noDangerouslySetInnerHtml: dev-authored code */}
-                <code className="whitespace-pre" dangerouslySetInnerHTML={{ __html: highlightLine(line) || "&nbsp;" }} />
-              </div>
-            ))}
-          </pre>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function CopyButton({ copied, onCopy, subtle }: { copied: boolean; onCopy: () => void; subtle?: boolean }) {
-  return (
     <button
       type="button"
-      onClick={onCopy}
-      aria-label="Copy code"
-      className={cn(
-        "inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-zinc-400 transition-colors hover:bg-white/10 hover:text-zinc-100",
-        subtle && "bg-white/5",
-      )}
+      onClick={copy}
+      aria-label={copied ? "Copied" : "Copy code"}
+      className="grid size-8 place-items-center rounded-lg text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
     >
-      {copied ? (
-        <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="M20 6 9 17l-5-5" strokeLinecap="round" strokeLinejoin="round" /></svg>
-      ) : (
-        <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg>
-      )}
+      <svg
+        viewBox="0 0 24 24"
+        className="size-4"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden
+      >
+        {copied ? (
+          <path d="M20 6 9 17l-5-5" />
+        ) : (
+          <>
+            <rect x="9" y="8" width="11" height="12" rx="2" />
+            <path d="M5 15V6a2 2 0 0 1 2-2h8" />
+          </>
+        )}
+      </svg>
     </button>
   );
 }

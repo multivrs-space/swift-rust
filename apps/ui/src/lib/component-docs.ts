@@ -1,45 +1,29 @@
 export interface ComponentDoc {
   description: string;
-  usage?: string;
+  /** How it works with a keyboard and screen reader, and what is left to you. */
+  accessibility?: string[];
   composition?: string;
-}
-
-function example(slug: string, imports: string, markup: string) {
-  return `import { ${imports} } from "@/components/ui/${slug}";
-
-${markup}`;
 }
 
 export const COMPONENT_DOCS: Record<string, ComponentDoc> = {
   accordion: {
-    description:
-      "A vertically stacked set of interactive headings. Set type, variant, size, and design once on the root.",
-    usage: example(
-      "accordion",
-      "Accordion, AccordionContent, AccordionItem, AccordionTrigger",
-      `<Accordion type="single" defaultValue="shipping">
-  <AccordionItem value="shipping">
-    <AccordionTrigger value="shipping">When will it arrive?</AccordionTrigger>
-    <AccordionContent value="shipping">Usually within three business days.</AccordionContent>
-  </AccordionItem>
-</Accordion>`,
-    ),
+    description: "Stacked sections that open and close.",
+    accessibility: [
+      "Each heading is a button that says whether its section is open.",
+      "Tab moves between headings. Enter or Space opens and closes one.",
+      "Pass `disabled` to `AccordionTrigger` to stop a section from opening.",
+    ],
     composition: `Accordion
 └── AccordionItem
     ├── AccordionTrigger
     └── AccordionContent`,
   },
   alert: {
-    description:
-      "A callout for contextual feedback with semantic variants for information, success, warnings, and errors.",
-    usage: example(
-      "alert",
-      "Alert, AlertDescription, AlertTitle",
-      `<Alert variant="info">
-  <AlertTitle>Heads up</AlertTitle>
-  <AlertDescription>Your changes were saved.</AlertDescription>
-</Alert>`,
-    ),
+    description: "A message about something that just happened or needs attention.",
+    accessibility: [
+      'It has `role="alert"`, so screen readers read it out when it appears.',
+      "For text that is always on the page, use a Callout instead.",
+    ],
     composition: `Alert
 ├── Icon
 ├── AlertTitle
@@ -47,25 +31,12 @@ export const COMPONENT_DOCS: Record<string, ComponentDoc> = {
 └── AlertAction`,
   },
   "alert-dialog": {
-    description:
-      "A modal confirmation that interrupts a flow for an important decision and keeps focus on the required response.",
-    usage: example(
-      "alert-dialog",
-      "AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger",
-      `<AlertDialog>
-  <AlertDialogTrigger>Delete account</AlertDialogTrigger>
-  <AlertDialogContent>
-    <AlertDialogHeader>
-      <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-      <AlertDialogDescription>This action cannot be undone.</AlertDialogDescription>
-    </AlertDialogHeader>
-    <AlertDialogFooter>
-      <AlertDialogCancel>Cancel</AlertDialogCancel>
-      <AlertDialogAction>Continue</AlertDialogAction>
-    </AlertDialogFooter>
-  </AlertDialogContent>
-</AlertDialog>`,
-    ),
+    description: "Asks people to confirm before something serious happens.",
+    accessibility: [
+      "Focus stays inside until someone chooses, and then returns to the button that opened it.",
+      "Escape cancels. Pressing outside does nothing, so a choice can't be made by accident.",
+      "The title and description are read out when it opens. Always include both.",
+    ],
     composition: `AlertDialog
 ├── AlertDialogTrigger
 └── AlertDialogContent
@@ -77,116 +48,93 @@ export const COMPONENT_DOCS: Record<string, ComponentDoc> = {
         └── AlertDialogAction`,
   },
   "aspect-ratio": {
-    description: "Keeps media or other content inside a predictable width-to-height ratio.",
-    usage: example(
-      "aspect-ratio",
-      "AspectRatio",
-      `<AspectRatio ratio={16 / 9}>
-  <img src="/cover.jpg" alt="Project cover" className="size-full object-cover" />
-</AspectRatio>`,
-    ),
+    description: "Keeps an image or video in one shape at every width.",
+    accessibility: ["It only sets the shape. Give the image inside its own `alt` text."],
+  },
+  attachment: {
+    description: "A file in a message or form, with its upload progress, errors and actions.",
+    accessibility: [
+      "Give buttons in `actions` a label that includes the file name, such as “Remove report.pdf”.",
+      "The status is written out in words as well as shown in colour.",
+      "Upload progress is exposed as a progress bar.",
+    ],
+    composition: `AttachmentList
+└── Attachment`,
   },
   avatar: {
-    description:
-      "Represents a person or entity with an image and a reliable text fallback across five sizes and seven designs.",
-    usage: example(
-      "avatar",
-      "Avatar, AvatarFallback, AvatarImage",
-      `<Avatar size="lg" design="gradient">
-  <AvatarImage src="/avatar.jpg" alt="Ada Lovelace" />
-  <AvatarFallback>AL</AvatarFallback>
-</Avatar>`,
-    ),
-    composition: `Avatar
-├── AvatarImage
-└── AvatarFallback`,
+    description: "A picture of a person, with initials when there is none.",
+    accessibility: [
+      'Give `AvatarImage` an `alt` with the person\'s name, or `alt=""` when the name is written beside it.',
+      "`AvatarBadge` is only a colour. If it means something, such as being online, write that in it with `sr-only` text.",
+    ],
+    composition: `AvatarGroup
+└── Avatar
+    ├── AvatarImage
+    ├── AvatarFallback
+    └── AvatarBadge`,
   },
   badge: {
-    description: "A compact label for statuses, categories, counts, and short pieces of metadata.",
-    usage: example(
-      "badge",
-      "Badge",
-      `<Badge variant="success">Active</Badge>
-<Badge variant="outline" size="sm">Beta</Badge>`,
-    ),
+    description: "A small label for a status, count or category.",
+    accessibility: ["Say what the badge means in its text. Don't rely on colour alone."],
   },
   breadcrumb: {
-    description: "Shows the current page's place within a hierarchy of navigable links.",
-    usage: example(
-      "breadcrumb",
-      "Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbPage, BreadcrumbSeparator",
-      `<Breadcrumb>
-  <BreadcrumbItem><BreadcrumbLink href="/">Home</BreadcrumbLink></BreadcrumbItem>
-  <BreadcrumbSeparator />
-  <BreadcrumbItem><BreadcrumbLink href="/docs">Docs</BreadcrumbLink></BreadcrumbItem>
-  <BreadcrumbSeparator />
-  <BreadcrumbItem><BreadcrumbPage>Breadcrumb</BreadcrumbPage></BreadcrumbItem>
-</Breadcrumb>`,
-    ),
+    description: "Shows where a page sits and links back up.",
+    accessibility: [
+      "It is a navigation landmark named “Breadcrumb”.",
+      "The last item is marked as the current page, and separators are hidden from screen readers.",
+    ],
     composition: `Breadcrumb
 ├── BreadcrumbItem
 │   └── BreadcrumbLink
 ├── BreadcrumbSeparator
-└── BreadcrumbItem
-    └── BreadcrumbPage`,
+└── BreadcrumbPage`,
+  },
+  bubble: {
+    description: "One piece of a conversation, on the left for others or the right for the reader.",
+    accessibility: [
+      "Colour and side aren't announced. Wrap bubbles in a Message so people know who wrote them.",
+      "A reaction is a toggle button. Give every one a `label`.",
+    ],
+    composition: `BubbleGroup
+└── Bubble
+    └── BubbleReaction`,
   },
   button: {
-    description:
-      "An action control with six variants, ten sizes, and seven visual designs. Use asChild to style a link as a button.",
-    usage: example(
-      "button",
-      "Button",
-      `<Button design="3d">Get started</Button>
-<Button variant="outline" design="glass">Browse</Button>
-<Button asChild><a href="/docs">Docs</a></Button>`,
-    ),
+    description: "Starts an action. Comes in six variants, ten sizes and twelve styles.",
+    accessibility: [
+      "It is a real button, so Enter and Space work and it can be reached with Tab.",
+      "Icon-only buttons need an `aria-label`.",
+      "Use `asChild` with a link when it goes to another page.",
+      'It submits the form it sits in unless you set `type="button"`.',
+    ],
   },
   "button-group": {
-    description:
-      "Visually joins related buttons into one compact control while preserving each action.",
-    usage: example(
-      "button-group",
-      "ButtonGroup",
-      `import { Button } from "@/components/ui/button";
-
-<ButtonGroup>
-  <Button variant="outline">Day</Button>
-  <Button variant="outline">Week</Button>
-  <Button variant="outline">Month</Button>
-</ButtonGroup>`,
-    ),
+    description: "Joins related buttons into one control.",
+    accessibility: ['It has `role="group"`. Name it with `aria-label`.'],
     composition: `ButtonGroup
 ├── Button
 ├── Button
 └── Button`,
   },
   calendar: {
-    description:
-      "A single-date calendar with month navigation and controlled or uncontrolled selection.",
-    usage: example(
-      "calendar",
-      "Calendar",
-      `<Calendar
-  defaultValue={new Date()}
-  onChange={(date) => console.log(date)}
-/>`,
-    ),
+    description: "A month to choose a day from.",
+    accessibility: [
+      "One day can be reached with Tab. Arrow keys move by day and by week.",
+      "Home and End go to the start and end of the week. Page Up and Page Down change the month.",
+      "Each day is read out in full, such as “Thursday, June 18, 2026”.",
+    ],
+  },
+  callout: {
+    description: "A tinted note inside an article or form.",
+    accessibility: [
+      "It is plain content in the page and isn't announced. For something that just happened, use an Alert.",
+    ],
   },
   card: {
-    description:
-      "A flexible surface for grouping related content, actions, and supporting copy with interchangeable designs.",
-    usage: example(
-      "card",
-      "Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle",
-      `<Card design="glass">
-  <CardHeader>
-    <CardTitle>Team plan</CardTitle>
-    <CardDescription>For growing product teams.</CardDescription>
-  </CardHeader>
-  <CardContent>Unlimited projects and shared workspaces.</CardContent>
-  <CardFooter>Manage plan</CardFooter>
-</Card>`,
-    ),
+    description: "A surface that groups related content.",
+    accessibility: [
+      "It adds no role. Use a heading that fits your page outline inside `CardTitle` if the default doesn't.",
+    ],
     composition: `Card
 ├── CardHeader
 │   ├── CardTitle
@@ -196,117 +144,80 @@ export const COMPONENT_DOCS: Record<string, ComponentDoc> = {
 └── CardFooter`,
   },
   carousel: {
-    description:
-      "A horizontally scrollable, snap-aligned collection with previous and next controls.",
-    usage: example(
-      "carousel",
-      "Carousel, CarouselItem",
-      `<Carousel>
-  {[1, 2, 3].map((item) => (
-    <CarouselItem key={item}>Slide {item}</CarouselItem>
-  ))}
-</Carousel>`,
-    ),
+    description: "A row of items that scrolls sideways and snaps into place.",
+    accessibility: [
+      "Name it with `aria-label`.",
+      "The strip can be focused, and arrow keys scroll it. The previous and next buttons do the same.",
+      "Scrolling isn't animated for people who prefer less motion.",
+    ],
     composition: `Carousel
 ├── CarouselItem
 ├── CarouselItem
 └── CarouselItem`,
   },
   chart: {
-    description: "A dependency-free SVG bar chart for compact categorical comparisons.",
-    usage: example(
-      "chart",
-      "BarChart",
-      `<BarChart
-  data={[
-    { label: "Mon", value: 12 },
-    { label: "Tue", value: 19 },
-    { label: "Wed", value: 8 },
-  ]}
-/>`,
-    ),
+    description:
+      "Eight types of chart in 24 variants, from areas and bars to gauges and heatmaps. It needs no library.",
+    accessibility: [
+      "Set `label` to say what the chart shows.",
+      "Press Tab to reach a chart, then the arrow keys to read each point. Screen readers say the values.",
+      "In area and line charts, hold Shift with the arrow keys to compare two points. Press Escape to stop.",
+      "The Table button shows the same numbers as a table.",
+      "The colours stay apart for people with colour blindness. If you change them, check yours too.",
+      "It doesn't move for people who ask their device for less motion.",
+    ],
   },
   checkbox: {
-    description: "A native checkbox styled for consistent selected, focused, and disabled states.",
-    usage: example(
-      "checkbox",
-      "Checkbox",
-      `<label className="flex items-center gap-2">
-  <Checkbox defaultChecked />
-  Accept the terms
-</label>`,
-    ),
+    description: "Turns one option on or off.",
+    accessibility: [
+      "It is the browser's own checkbox. Space turns it on and off.",
+      "Put it inside a `<label>`, or link one with `id` and `htmlFor`.",
+    ],
+  },
+  code: {
+    description: "Inline code and simple blocks of plain text.",
+    accessibility: ["Both parts are plain `<code>` and `<pre>` elements."],
   },
   "code-block": {
-    description:
-      "Displays source code with optional syntax highlighting, filename, line numbers, and copying.",
-    usage: example(
-      "code-block",
-      "CodeBlock",
-      `<CodeBlock
-  filename="button.tsx"
-  language="tsx"
-  code={'<Button>Save</Button>'}
-/>`,
-    ),
+    description: "Code with colours, line numbers and a copy button.",
+    accessibility: [
+      "The copy button is labelled “Copy code”, and says “Copied” afterwards.",
+      "Line numbers can't be selected, so they don't end up in a manual copy.",
+    ],
   },
   collapsible: {
-    description: "Reveals or hides a content region from a compact interactive trigger.",
-    usage: example(
-      "collapsible",
-      "Collapsible, CollapsibleContent, CollapsibleTrigger",
-      `<Collapsible defaultOpen>
-  <CollapsibleTrigger>Recent activity</CollapsibleTrigger>
-  <CollapsibleContent>Three commits pushed today.</CollapsibleContent>
-</Collapsible>`,
-    ),
+    description: "One section that opens and closes.",
+    accessibility: [
+      "The trigger says whether the content is open, also with `asChild`.",
+      "Closed content is taken off the page, so it can't be reached by accident.",
+    ],
     composition: `Collapsible
 ├── CollapsibleTrigger
 └── CollapsibleContent`,
   },
   combobox: {
-    description: "A searchable option picker for longer lists where a native select is not enough.",
-    usage: example(
-      "combobox",
-      "Combobox",
-      `<Combobox
-  options={[
-    { value: "next", label: "Next.js" },
-    { value: "swift-rust", label: "swift-rust" },
-  ]}
-  placeholder="Choose a framework"
-/>`,
-    ),
+    description: "A searchable list for picking one of many.",
+    accessibility: [
+      "Set `label` to name it.",
+      "Arrow keys move through the matches and Enter chooses one.",
+      "Escape closes it and returns to the button.",
+    ],
   },
   command: {
-    description:
-      "A keyboard-friendly command palette with filtering, shortcuts, and selection callbacks.",
-    usage: example(
-      "command",
-      "Command",
-      `<Command
-  items={[
-    { id: "docs", label: "Open docs", shortcut: "⌘D" },
-    { id: "theme", label: "Toggle theme" },
-  ]}
-  onSelect={(item) => console.log(item.id)}
-/>`,
-    ),
+    description: "A list of actions to search and run from the keyboard.",
+    accessibility: [
+      "Focus stays in the search box while arrow keys move through the results.",
+      "Enter runs the highlighted command.",
+      "When nothing matches, that is announced.",
+    ],
   },
   "context-menu": {
-    description: "Presents actions at the pointer when a user opens the context menu on a target.",
-    usage: example(
-      "context-menu",
-      "ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger",
-      `<ContextMenu>
-  <ContextMenuTrigger>Right-click this area</ContextMenuTrigger>
-  <ContextMenuContent>
-    <ContextMenuItem>Copy</ContextMenuItem>
-    <ContextMenuSeparator />
-    <ContextMenuItem>Delete</ContextMenuItem>
-  </ContextMenuContent>
-</ContextMenu>`,
-    ),
+    description: "A menu that opens where people right-click.",
+    accessibility: [
+      "The area can be focused. The Menu key or Shift+F10 opens the menu there.",
+      "Arrow keys move, a letter jumps to an item, and Enter chooses.",
+      "Many people never find a context menu. Offer the same actions somewhere visible too.",
+    ],
     composition: `ContextMenu
 ├── ContextMenuTrigger
 └── ContextMenuContent
@@ -315,50 +226,27 @@ export const COMPONENT_DOCS: Record<string, ComponentDoc> = {
     └── ContextMenuSeparator`,
   },
   "data-table": {
-    description:
-      "Renders typed row data through configurable columns with optional client-side sorting.",
-    usage: example(
-      "data-table",
-      "DataTable",
-      `const columns = [
-  { key: "name", header: "Name", sortable: true },
-  { key: "role", header: "Role" },
-];
-
-<DataTable
-  columns={columns}
-  data={[{ name: "Ada", role: "Owner" }, { name: "Grace", role: "Admin" }]}
-/>`,
-    ),
+    description: "A table from your data, with columns people can sort.",
+    accessibility: [
+      "Sortable headings are buttons, and the current order is announced.",
+      "It is a real table, so screen readers can move through it by row and column.",
+    ],
   },
   "date-picker": {
-    description:
-      "Combines a calendar with a compact trigger for controlled or uncontrolled date selection.",
-    usage: example(
-      "date-picker",
-      "DatePicker",
-      `<DatePicker
-  placeholder="Choose a launch date"
-  onChange={(date) => console.log(date)}
-/>`,
-    ),
+    description: "A field that opens a calendar.",
+    accessibility: [
+      "Opening it moves focus to the chosen day, or to today.",
+      "The arrow keys work as they do in Calendar. Escape closes it.",
+      "Let people type the date as well if it may be far away, such as a birthday.",
+    ],
   },
   dialog: {
-    description: "Opens focused content above the page for forms, details, and short task flows.",
-    usage: example(
-      "dialog",
-      "Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger",
-      `<Dialog>
-  <DialogTrigger>Edit profile</DialogTrigger>
-  <DialogContent>
-    <DialogHeader>
-      <DialogTitle>Edit profile</DialogTitle>
-      <DialogDescription>Update your public details.</DialogDescription>
-    </DialogHeader>
-    <DialogFooter><DialogClose>Done</DialogClose></DialogFooter>
-  </DialogContent>
-</Dialog>`,
-    ),
+    description: "A window over the page for a short task.",
+    accessibility: [
+      "Focus moves in when it opens, stays inside, and returns to the trigger afterwards.",
+      "Escape or pressing outside closes it.",
+      "`DialogTitle` names it. Always include one.",
+    ],
     composition: `Dialog
 ├── DialogTrigger
 └── DialogContent
@@ -369,32 +257,15 @@ export const COMPONENT_DOCS: Record<string, ComponentDoc> = {
         └── DialogClose`,
   },
   direction: {
-    description: "Shares left-to-right or right-to-left direction with components through context.",
-    usage: example(
-      "direction",
-      "DirectionProvider",
-      `<DirectionProvider dir="rtl">
-  <App />
-</DirectionProvider>`,
-    ),
+    description: "Sets left-to-right or right-to-left for everything inside.",
+    accessibility: ["It sets `dir` on the page, which screen readers and the browser both use."],
   },
   drawer: {
-    description:
-      "Slides task-focused content from the viewport edge, with structured header and footer regions.",
-    usage: example(
-      "drawer",
-      "Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle, DrawerTrigger",
-      `<Drawer>
-  <DrawerTrigger>Open drawer</DrawerTrigger>
-  <DrawerContent>
-    <DrawerHeader>
-      <DrawerTitle>Move goal</DrawerTitle>
-      <DrawerDescription>Choose the new target.</DrawerDescription>
-    </DrawerHeader>
-    <DrawerFooter><DrawerClose>Cancel</DrawerClose></DrawerFooter>
-  </DrawerContent>
-</Drawer>`,
-    ),
+    description: "A panel that rises from the bottom of the screen.",
+    accessibility: [
+      "It behaves like a Dialog: focus stays inside, and Escape closes it.",
+      "`DrawerTitle` names it. Always include one.",
+    ],
     composition: `Drawer
 ├── DrawerTrigger
 └── DrawerContent
@@ -405,20 +276,12 @@ export const COMPONENT_DOCS: Record<string, ComponentDoc> = {
         └── DrawerClose`,
   },
   "dropdown-menu": {
-    description: "Places a compact list of actions and supporting labels next to a trigger.",
-    usage: example(
-      "dropdown-menu",
-      "DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger",
-      `<DropdownMenu>
-  <DropdownMenuTrigger>Open menu</DropdownMenuTrigger>
-  <DropdownMenuContent>
-    <DropdownMenuLabel>Account</DropdownMenuLabel>
-    <DropdownMenuItem>Profile</DropdownMenuItem>
-    <DropdownMenuSeparator />
-    <DropdownMenuItem>Log out</DropdownMenuItem>
-  </DropdownMenuContent>
-</DropdownMenu>`,
-    ),
+    description: "A menu of actions that opens from a button.",
+    accessibility: [
+      "Enter, Space or the down arrow opens it and moves to the first item.",
+      "Arrow keys, Home and End move. Typing a letter jumps to an item.",
+      "Escape closes it and returns to the button.",
+    ],
     composition: `DropdownMenu
 ├── DropdownMenuTrigger
 └── DropdownMenuContent
@@ -427,37 +290,21 @@ export const COMPONENT_DOCS: Record<string, ComponentDoc> = {
     └── DropdownMenuSeparator`,
   },
   empty: {
-    description:
-      "A composed empty state for explaining missing content and suggesting the next action.",
-    usage: example(
-      "empty",
-      "Empty, EmptyDescription, EmptyMedia, EmptyTitle",
-      `<Empty>
-  <EmptyMedia>⌕</EmptyMedia>
-  <EmptyTitle>No results</EmptyTitle>
-  <EmptyDescription>Try changing your filters.</EmptyDescription>
-</Empty>`,
-    ),
+    description: "Explains why there is nothing here and what to do next.",
+    accessibility: [
+      "The title is a heading, so people can find it when they skip between headings.",
+    ],
     composition: `Empty
 ├── EmptyMedia
 ├── EmptyTitle
 └── EmptyDescription`,
   },
   field: {
-    description:
-      "Groups a form control with its label, supporting description, and validation message.",
-    usage: example(
-      "field",
-      "Field, FieldDescription, FieldError, FieldLabel",
-      `import { Input } from "@/components/ui/input";
-
-<Field>
-  <FieldLabel htmlFor="email">Email</FieldLabel>
-  <Input id="email" type="email" />
-  <FieldDescription>We will only use this for receipts.</FieldDescription>
-  <FieldError>Please enter a valid email.</FieldError>
-</Field>`,
-    ),
+    description: "Lays out a control with its label, help and error.",
+    accessibility: [
+      "Link the label with `htmlFor`, and the help or error with `aria-describedby`.",
+      "Set `aria-invalid` on the control when there is an error.",
+    ],
     composition: `FieldGroup
 └── Field
     ├── FieldLabel
@@ -466,85 +313,61 @@ export const COMPONENT_DOCS: Record<string, ComponentDoc> = {
     └── FieldError`,
   },
   "file-upload": {
-    description:
-      "A drag-and-drop file picker with selection feedback, progress, validation, and multiple-file support.",
-    usage: example(
-      "file-upload",
-      "FileUpload",
-      `<FileUpload
-  accept="image/*"
-  multiple
-  onFiles={(files) => console.log(files)}
-/>`,
-    ),
+    description: "Lets people drop or choose files, and checks their type and size.",
+    accessibility: [
+      "The drop area is a button, so nobody has to drag.",
+      "Files that aren't allowed are named in a message that is read out.",
+      "Every remove button includes its file name.",
+    ],
+  },
+  form: {
+    description: "A form with fields that connect their own label, help and error.",
+    accessibility: [
+      "`FormField` links the label, help and error to the control for you.",
+      "It needs exactly one control inside to do that.",
+    ],
+    composition: `Form
+└── FormField
+    └── Input`,
   },
   "hover-card": {
-    description: "Shows contextual details when a pointer pauses over a link or other trigger.",
-    usage: example(
-      "hover-card",
-      "HoverCard, HoverCardContent, HoverCardTrigger",
-      `<HoverCard>
-  <HoverCardTrigger>@swift-rust</HoverCardTrigger>
-  <HoverCardContent>Rust-powered React tooling.</HoverCardContent>
-</HoverCard>`,
-    ),
+    description: "A preview that appears when people pause on a link.",
+    accessibility: [
+      "It also opens when the link inside gets keyboard focus, and Escape closes it.",
+      "Touch screens can't hover. Don't put anything here that isn't available elsewhere.",
+    ],
     composition: `HoverCard
 ├── HoverCardTrigger
 └── HoverCardContent`,
   },
   input: {
-    description:
-      "A text field with shared variant, size, and design controls for consistent forms.",
-    usage: example(
-      "input",
-      "Input",
-      `<Input type="email" placeholder="you@example.com" />
-<Input design="soft" variant="destructive" aria-invalid />`,
-    ),
+    description: "A one-line text field.",
+    accessibility: [
+      "Every field needs a label. A placeholder isn't one, because it disappears.",
+      "Set `aria-invalid` when the value is wrong, and `autoComplete` where it fits.",
+    ],
   },
   "input-group": {
-    description:
-      "Wraps an input with leading or trailing icons, text, buttons, and keyboard hints.",
-    usage: example(
-      "input-group",
-      "InputGroup, InputGroupAddon",
-      `<InputGroup>
-  <InputGroupAddon>https://</InputGroupAddon>
-  <input placeholder="example.com" />
-  <InputGroupAddon align="end">⌘K</InputGroupAddon>
-</InputGroup>`,
-    ),
+    description: "A text field with something fixed before or after it.",
+    accessibility: [
+      "Give the field inside an `aria-label` or a `<label>`. The text beside it isn't its name.",
+    ],
     composition: `InputGroup
 ├── InputGroupAddon
 ├── input
 └── InputGroupAddon`,
   },
   "input-otp": {
-    description: "A segmented numeric input for verification codes with automatic focus movement.",
-    usage: example(
-      "input-otp",
-      "InputOTP",
-      `<InputOTP
-  length={6}
-  onChange={(code) => console.log(code)}
-/>`,
-    ),
+    description: "Separate boxes for a one-time code.",
+    accessibility: [
+      "Each box is announced by position, such as “Digit 2 of 6”.",
+      "Pasting a whole code fills every box, and phones can offer the code from a message.",
+      "Backspace and the arrow keys move between boxes.",
+    ],
   },
   item: {
-    description:
-      "A flexible row primitive for pairing media, primary content, metadata, and actions.",
-    usage: example(
-      "item",
-      "Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle",
-      `<Item>
-  <ItemMedia>✓</ItemMedia>
-  <ItemContent>
-    <ItemTitle>Deploy succeeded</ItemTitle>
-    <ItemDescription>main · 12 seconds ago</ItemDescription>
-  </ItemContent>
-  <ItemActions>View</ItemActions>
-</Item>`,
-    ),
+    description: "A row with an icon, two lines of text and actions.",
+    accessibility: ["It adds no role. In a list, wrap each one in an `<li>`."],
     composition: `Item
 ├── ItemMedia
 ├── ItemContent
@@ -553,68 +376,90 @@ export const COMPONENT_DOCS: Record<string, ComponentDoc> = {
 └── ItemActions`,
   },
   kanban: {
-    description: "A planned board for arranging draggable cards across workflow columns.",
+    description: "Planned: a board with cards to drag between columns.",
   },
   kbd: {
-    description: "Displays a keyboard key or shortcut with compact, readable styling.",
-    usage: example("kbd", "Kbd", `Press <Kbd>⌘</Kbd> <Kbd>K</Kbd> to search.`),
+    description: "Shows a key or shortcut.",
+    accessibility: [
+      "It is a `<kbd>` element. Write symbols in words too if they matter, such as “Command”.",
+    ],
   },
   label: {
-    description: "An accessible label for form controls with muted and destructive emphasis.",
-    usage: example(
-      "label",
-      "Label",
-      `<Label htmlFor="email">Email</Label>
-<Input id="email" type="email" />`,
-    ),
+    description: "Names a form field.",
+    accessibility: [
+      "Pass `htmlFor` with the `id` of its field. Pressing the label then focuses the field.",
+    ],
+  },
+  "link-button": {
+    description: "A link that looks like a button, with an arrow that shows where it goes.",
+    accessibility: [
+      "It is a real `<a>`, so it opens in a new tab with a middle click and is announced as a link.",
+      "Links to other sites open a new tab and say so to screen readers.",
+      "Use `Button` for something that happens on the page, such as saving.",
+    ],
+  },
+  marker: {
+    description: "A line between messages for dates, events and work in progress.",
+    accessibility: [
+      'Use `variant="status"` for text that changes. It is read out when it does.',
+      "The moving dots stay still for people who prefer less motion.",
+    ],
   },
   menubar: {
-    description: "A persistent horizontal menu for grouped application commands and shortcuts.",
-    usage: example(
-      "menubar",
-      "Menubar, MenubarItem, MenubarMenu, MenubarSeparator, MenubarShortcut",
-      `<Menubar>
-  <MenubarMenu value="file" label="File">
-    <MenubarItem>New tab <MenubarShortcut>⌘T</MenubarShortcut></MenubarItem>
-    <MenubarSeparator />
-    <MenubarItem>Close</MenubarItem>
-  </MenubarMenu>
-</Menubar>`,
-    ),
+    description: "A row of menus, as in a desktop app.",
+    accessibility: [
+      "Tab reaches it once. Left and right arrows move between menus.",
+      "The down arrow opens a menu, and Escape closes it.",
+    ],
     composition: `Menubar
 └── MenubarMenu
     ├── MenubarItem
     │   └── MenubarShortcut
     └── MenubarSeparator`,
   },
-  "native-select": {
+  message: {
+    description: "A message with its author, time, avatar and extras.",
+    accessibility: [
+      "Each message is announced with its author and time.",
+      "If you hide the author on screen, screen readers still get the name.",
+    ],
+    composition: `MessageList
+└── Message
+    ├── Bubble
+    └── Attachment`,
+  },
+  "message-scroller": {
     description:
-      "A styled native select that keeps platform behavior, performance, and accessibility.",
-    usage: example(
-      "native-select",
-      "NativeSelect",
-      `<NativeSelect defaultValue="swift-rust">
-  <option value="swift-rust">swift-rust</option>
-  <option value="next">Next.js</option>
-</NativeSelect>`,
-    ),
+      "A conversation that follows new messages, and stays put while someone reads older ones.",
+    accessibility: [
+      "It is a log region, so new messages are read out politely.",
+      "The conversation can be focused and scrolled with the keyboard.",
+      "New messages don't move the page while someone is reading further up.",
+    ],
+  },
+  "native-select": {
+    description: "The browser's own select, with a custom arrow.",
+    accessibility: [
+      "It is the browser's own select, with the picker people know from their device.",
+      "Link a label with `id` and `htmlFor`.",
+    ],
+  },
+  navbar: {
+    description:
+      "The bar at the top of a site: name, links, menus and actions, in five layouts. The links fold into a menu button when the bar gets narrow.",
+    accessibility: [
+      "The current page is marked with `aria-current`, on a menu link too.",
+      "Menus open with Enter or Space, and Escape or moving on closes them.",
+      "Links in the small-screen menu are at least 44 pixels tall.",
+    ],
   },
   "navigation-menu": {
-    description: "A responsive collection of top-level links with optional flyout content.",
-    usage: example(
-      "navigation-menu",
-      "NavigationMenu, NavigationMenuContent, NavigationMenuItem, NavigationMenuLink, NavigationMenuList, NavigationMenuTrigger",
-      `<NavigationMenu>
-  <NavigationMenuList>
-    <NavigationMenuItem value="docs">
-      <NavigationMenuTrigger>Docs</NavigationMenuTrigger>
-      <NavigationMenuContent value="docs">
-        <NavigationMenuLink href="/docs">Introduction</NavigationMenuLink>
-      </NavigationMenuContent>
-    </NavigationMenuItem>
-  </NavigationMenuList>
-</NavigationMenu>`,
-    ),
+    description: "Site navigation with links that open under each heading.",
+    accessibility: [
+      "Menus open on hover, on press and with Enter. They never need a mouse.",
+      "Escape closes the open one.",
+      "It is a navigation landmark named “Main”. Pass `aria-label` if you have more than one.",
+    ],
     composition: `NavigationMenu
 └── NavigationMenuList
     └── NavigationMenuItem
@@ -623,63 +468,52 @@ export const COMPONENT_DOCS: Record<string, ComponentDoc> = {
             └── NavigationMenuLink`,
   },
   pagination: {
-    description:
-      "Moves through a known number of pages with compact previous, next, and page controls.",
-    usage: example(
-      "pagination",
-      "Pagination",
-      `<Pagination
-  page={page}
-  total={12}
-  onChange={setPage}
-/>`,
-    ),
+    description: "Moves between numbered pages.",
+    accessibility: [
+      "It is a navigation landmark, and the current page is marked.",
+      "Every button is announced, such as “Page 4” or “Next page”.",
+    ],
   },
   popover: {
-    description:
-      "Displays compact interactive content in a floating surface anchored to a trigger.",
-    usage: example(
-      "popover",
-      "Popover, PopoverContent, PopoverTrigger",
-      `<Popover>
-  <PopoverTrigger>Open settings</PopoverTrigger>
-  <PopoverContent>Choose your preferred dimensions.</PopoverContent>
-</Popover>`,
-    ),
+    description: "A small panel that opens beside a button.",
+    accessibility: [
+      "Focus moves in when it opens. Escape returns to the button.",
+      "Name it with `aria-label` on `PopoverContent`.",
+    ],
     composition: `Popover
 ├── PopoverTrigger
 └── PopoverContent`,
   },
   progress: {
-    description: "Communicates the completion of a task or process along a horizontal track.",
-    usage: example("progress", "Progress", `<Progress value={66} />`),
+    description: "Shows how far along something is.",
+    accessibility: [
+      "Name it with `aria-label`, such as “Storage used”. The value is announced as a percentage.",
+    ],
+  },
+  questionnaire: {
+    description: "Questions shown one at a time, with single, multiple and written answers.",
+    accessibility: [
+      "Moving on puts focus on the next question.",
+      "Options are real radio buttons and checkboxes, so the usual keys work.",
+      "A missing answer is announced and linked to its question.",
+    ],
   },
   "radio-group": {
-    description: "Lets a user choose exactly one value from a clearly labelled group of options.",
-    usage: example(
-      "radio-group",
-      "RadioGroup, RadioGroupItem",
-      `<RadioGroup defaultValue="comfortable">
-  <RadioGroupItem value="compact" label="Compact" />
-  <RadioGroupItem value="comfortable" label="Comfortable" />
-</RadioGroup>`,
-    ),
+    description: "Picks exactly one of a few options.",
+    accessibility: [
+      "Tab reaches the group once. Arrow keys change the choice.",
+      "Name the group with `aria-label`.",
+    ],
     composition: `RadioGroup
 ├── RadioGroupItem
 └── RadioGroupItem`,
   },
   resizable: {
-    description:
-      "Creates adjacent panels whose boundary can be dragged to redistribute available space.",
-    usage: example(
-      "resizable",
-      "ResizableHandle, ResizablePanel, ResizablePanelGroup",
-      `<ResizablePanelGroup defaultSize={40}>
-  <ResizablePanel index={0}>Sidebar</ResizablePanel>
-  <ResizableHandle />
-  <ResizablePanel index={1}>Content</ResizablePanel>
-</ResizablePanelGroup>`,
-    ),
+    description: "Two panels with a handle between them.",
+    accessibility: [
+      "The handle can be focused. Left and right arrows move it, and Home and End go to the limits.",
+      "Its position is announced as a percentage.",
+    ],
     composition: `ResizablePanelGroup
 ├── ResizablePanel
 ├── ResizableHandle
@@ -687,76 +521,53 @@ export const COMPONENT_DOCS: Record<string, ComponentDoc> = {
   },
   "rich-text-editor": {
     description:
-      "A planned rich text editing surface with a formatting toolbar and structured output.",
+      "A text field with headings, lists, links and other formatting. It gives you clean HTML.",
+    accessibility: [
+      "The toolbar is one Tab stop. Left and right arrows move along it.",
+      "Buttons say whether their formatting is on where the cursor is.",
+      "Ctrl or Command with B, I, U and K work, and so does typing `# `, `- `, `1. ` or `> ` to start a line.",
+      "Give it a name with `aria-label`, or with `aria-labelledby` and the id of a visible label.",
+    ],
   },
   "scroll-area": {
-    description: "Provides a bounded, consistently styled region for overflowing content.",
-    usage: example(
-      "scroll-area",
-      "ScrollArea",
-      `<ScrollArea className="h-72 w-56">
-  {items.map((item) => <div key={item.id}>{item.name}</div>)}
-</ScrollArea>`,
-    ),
+    description: "A box that scrolls, with a slim scrollbar.",
+    accessibility: [
+      "Add `tabIndex={0}`, a role and a name when nothing inside can be focused, so the keyboard can scroll it.",
+    ],
   },
   select: {
-    description: "A lightweight styled native select for choosing one value from a short list.",
-    usage: example(
-      "select",
-      "Select",
-      `<Select defaultValue="swift-rust">
-  <option value="swift-rust">swift-rust</option>
-  <option value="next">Next.js</option>
-</Select>`,
-    ),
+    description: "The browser's own select, styled to match.",
+    accessibility: [
+      "It is the browser's own select, with the picker people know from their device.",
+      "Link a label with `id` and `htmlFor`.",
+    ],
   },
   separator: {
-    description:
-      "Visually divides content horizontally or vertically while exposing semantic orientation.",
-    usage: example(
-      "separator",
-      "Separator",
-      `<div>Account</div>
-<Separator className="my-4" />
-<div>Billing</div>`,
-    ),
+    description: "A line between things.",
+    accessibility: [
+      "It is announced as a separator. For a line that is only decoration, add `aria-hidden`.",
+    ],
   },
   sheet: {
-    description:
-      "Slides supplementary content from any viewport edge without leaving the current page.",
-    usage: example(
-      "sheet",
-      "Sheet, SheetClose, SheetContent, SheetTrigger",
-      `<Sheet side="right">
-  <SheetTrigger>Open filters</SheetTrigger>
-  <SheetContent>
-    Filter controls
-    <SheetClose>Done</SheetClose>
-  </SheetContent>
-</Sheet>`,
-    ),
+    description: "A panel that slides in from any side.",
+    accessibility: [
+      "It behaves like a Dialog: focus stays inside, and Escape closes it.",
+      "`SheetTitle` names it. Always include one.",
+    ],
     composition: `Sheet
 ├── SheetTrigger
 └── SheetContent
+    ├── SheetTitle
+    ├── SheetDescription
     └── SheetClose`,
   },
   sidebar: {
-    description:
-      "A collapsible application sidebar with structured header, content, labels, and items.",
-    usage: example(
-      "sidebar",
-      "Sidebar, SidebarContent, SidebarGroupLabel, SidebarHeader, SidebarItem, SidebarProvider, SidebarTrigger",
-      `<SidebarProvider>
-  <Sidebar>
-    <SidebarHeader>Workspace</SidebarHeader>
-    <SidebarContent>
-      <SidebarGroupLabel>Menu</SidebarGroupLabel>
-      <SidebarItem active>Overview</SidebarItem>
-    </SidebarContent>
-  </Sidebar>
-  <SidebarTrigger />
-</SidebarProvider>`,
-    ),
+    description: "App navigation down the side that can be hidden.",
+    accessibility: [
+      "The trigger says whether the sidebar is open.",
+      "A closed sidebar can't be reached with Tab.",
+      "The active item is marked as the current page.",
+    ],
     composition: `SidebarProvider
 ├── Sidebar
 │   ├── SidebarHeader
@@ -766,83 +577,53 @@ export const COMPONENT_DOCS: Record<string, ComponentDoc> = {
 └── SidebarTrigger`,
   },
   skeleton: {
-    description: "A placeholder surface that preserves layout while content is loading.",
-    usage: example(
-      "skeleton",
-      "Skeleton",
-      `<div className="flex items-center gap-3">
-  <Skeleton className="size-10 rounded-full" />
-  <Skeleton className="h-4 w-40" />
-</div>`,
-    ),
+    description: "Holds the place of content while it loads.",
+    accessibility: [
+      "Hide the group with `aria-hidden`, and say that something is loading in text nearby.",
+    ],
   },
   slider: {
-    description: "A native range control for choosing a numeric value along a track.",
-    usage: example(
-      "slider",
-      "Slider",
-      `<Slider min={0} max={100} defaultValue={40} aria-label="Volume" />`,
-    ),
+    description: "Picks a number along a track.",
+    accessibility: [
+      "It is the browser's own range input, so arrow keys, Home and End work.",
+      "Name it with a label or `aria-label`.",
+    ],
   },
   sonner: {
-    description: "Queues lightweight toast notifications with optional detail and semantic tones.",
-    usage: example(
-      "sonner",
-      "Toaster, toast",
-      `import { Button } from "@/components/ui/button";
-
-<Button onClick={() => toast("Saved", { tone: "success" })}>Save</Button>
-<Toaster />`,
-    ),
+    description: "Short messages in the corner, sent from anywhere.",
+    accessibility: [
+      "Messages are read out politely. Errors interrupt.",
+      "They stay while the pointer or focus is on them, and each has a dismiss button.",
+      "Don't put anything here that people must act on.",
+    ],
     composition: `Application
 ├── Trigger calling toast()
 └── Toaster`,
   },
   spinner: {
-    description: "An accessible animated indicator for indeterminate loading states.",
-    usage: example("spinner", "Spinner", `<Spinner size="lg" aria-label="Loading" />`),
+    description: "Shows that something is loading.",
+    accessibility: ["It is announced as “Loading”. Pass `aria-label` to say what is loading."],
   },
   stepper: {
-    description: "Shows progress through a multi-step flow in horizontal or vertical orientation.",
-    usage: example(
-      "stepper",
-      "Stepper",
-      `<Stepper
-  current={1}
-  steps={[
-    { title: "Account", description: "Your details" },
-    { title: "Profile", description: "Set up" },
-    { title: "Done", description: "Review" },
-  ]}
-/>`,
-    ),
+    description: "Shows where people are in a fixed set of steps.",
+    accessibility: [
+      "It is an ordered list. The current step is marked, and finished ones are announced as done.",
+      "Steps aren't links. Offer Back and Next buttons as well.",
+    ],
   },
   switch: {
-    description: "A compact native control for immediately toggling a setting on or off.",
-    usage: example(
-      "switch",
-      "Switch",
-      `<label className="flex items-center gap-2">
-  <Switch defaultChecked />
-  Email notifications
-</label>`,
-    ),
+    description: "Turns a setting on or off at once.",
+    accessibility: [
+      "It is announced as a switch that is on or off, and Space changes it.",
+      "Link a label with `id` and `htmlFor`.",
+      "Use it for settings that apply at once. In a form with a save button, use a Checkbox.",
+    ],
   },
   table: {
-    description:
-      "Semantic table primitives for presenting structured rows and columns with consistent styling.",
-    usage: example(
-      "table",
-      "Table, TableBody, TableCell, TableHead, TableHeader, TableRow",
-      `<Table>
-  <TableHeader>
-    <TableRow><TableHead>Name</TableHead><TableHead>Role</TableHead></TableRow>
-  </TableHeader>
-  <TableBody>
-    <TableRow><TableCell>Ada</TableCell><TableCell>Owner</TableCell></TableRow>
-  </TableBody>
-</Table>`,
-    ),
+    description: "Table parts with matching styles.",
+    accessibility: [
+      "It uses real table elements. Use `TableHead` for headings so each cell is announced with its column.",
+    ],
     composition: `Table
 ├── TableHeader
 │   └── TableRow
@@ -852,19 +633,11 @@ export const COMPONENT_DOCS: Record<string, ComponentDoc> = {
         └── TableCell`,
   },
   tabs: {
-    description: "Organizes related content into panels that share one compact row of triggers.",
-    usage: example(
-      "tabs",
-      "Tabs, TabsContent, TabsList, TabsTrigger",
-      `<Tabs defaultValue="account">
-  <TabsList>
-    <TabsTrigger value="account">Account</TabsTrigger>
-    <TabsTrigger value="security">Security</TabsTrigger>
-  </TabsList>
-  <TabsContent value="account">Account settings</TabsContent>
-  <TabsContent value="security">Security settings</TabsContent>
-</Tabs>`,
-    ),
+    description: "Switches between views in the same place.",
+    accessibility: [
+      "Tab reaches the selected tab. Left and right arrows, Home and End change it.",
+      "Name the row with `aria-label` on `TabsList`.",
+    ],
     composition: `Tabs
 ├── TabsList
 │   ├── TabsTrigger
@@ -873,56 +646,60 @@ export const COMPONENT_DOCS: Record<string, ComponentDoc> = {
 └── TabsContent`,
   },
   textarea: {
-    description: "A multi-line text control with the shared variant and design system.",
-    usage: example(
-      "textarea",
-      "Textarea",
-      `<Textarea placeholder="Tell us about your project" rows={5} />`,
-    ),
+    description: "A text field with several lines.",
+    accessibility: [
+      "Link a label with `id` and `htmlFor`.",
+      "Set `aria-invalid` when the value is wrong.",
+    ],
+  },
+  toast: {
+    description: "Short messages in the corner, sent with a hook.",
+    accessibility: [
+      "Messages are read out politely, stay while the pointer is on them, and can be dismissed.",
+    ],
   },
   toggle: {
-    description:
-      "A two-state button for formatting controls, filters, and other pressable options.",
-    usage: example(
-      "toggle",
-      "Toggle",
-      `<Toggle pressed={bold} onClick={() => setBold((value) => !value)}>
-  Bold
-</Toggle>`,
-    ),
+    description: "A button that stays on or off.",
+    accessibility: [
+      "It is a button that says whether it is pressed. Keep its label the same in both states.",
+    ],
   },
   "toggle-group": {
-    description: "Coordinates a set of toggle items with single or multiple selection behavior.",
-    usage: example(
-      "toggle-group",
-      "ToggleGroup, ToggleGroupItem",
-      `<ToggleGroup type="single" defaultValue="center">
-  <ToggleGroupItem value="left">Left</ToggleGroupItem>
-  <ToggleGroupItem value="center">Center</ToggleGroupItem>
-  <ToggleGroupItem value="right">Right</ToggleGroupItem>
-</ToggleGroup>`,
-    ),
+    description: "A set of toggles where one or several can be on.",
+    accessibility: [
+      "Each item is a button that says whether it is pressed.",
+      "Name the group with `aria-label`.",
+    ],
     composition: `ToggleGroup
 ├── ToggleGroupItem
 ├── ToggleGroupItem
 └── ToggleGroupItem`,
   },
   tooltip: {
-    description:
-      "Provides a short, non-interactive explanation when a user hovers or focuses a control.",
-    usage: example(
-      "tooltip",
-      "Tooltip, TooltipProvider",
-      `import { Button } from "@/components/ui/button";
-
-<TooltipProvider>
-  <Tooltip label="Add to library">
-    <Button variant="outline">Add</Button>
-  </Tooltip>
-</TooltipProvider>`,
-    ),
+    description: "A short explanation on hover or focus.",
+    accessibility: [
+      "It shows on hover and on keyboard focus, and Escape hides it.",
+      "The text is linked to the control as its description. An icon button still needs its own `aria-label`.",
+      "Touch screens don't show it. Don't put anything essential here.",
+    ],
     composition: `TooltipProvider
 └── Tooltip
     └── Trigger element`,
+  },
+  trace: {
+    description: "The steps something took, in order, with details to open.",
+    accessibility: [
+      "It is an ordered list, and every step's status is announced.",
+      "Steps with details open and close with Enter or Space.",
+    ],
+    composition: `Trace
+└── TraceStep`,
+  },
+  typography: {
+    description: "Headings, text, quotes and a wrapper that styles plain HTML.",
+    accessibility: [
+      "`level` sets the place in the page outline, and `size` only changes the look.",
+      "Don't skip levels when you nest headings.",
+    ],
   },
 };

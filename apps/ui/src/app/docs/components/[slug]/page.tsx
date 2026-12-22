@@ -1,10 +1,20 @@
-import { CodeBlock } from "@/components/ui/code-block";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { CommandTabs } from "@/components/site/command-tabs";
-import { ComponentPreview, EXAMPLE_TOC, hasPreview } from "@/components/site/component-preview";
-import { DocPager } from "@/components/site/doc";
+import { DocPager, InlineCode } from "@/components/site/doc";
+import { ExampleCode } from "@/components/site/example-code";
 import { OnThisPage, type TocItem } from "@/components/site/on-this-page";
+import { type ComponentPart, PropsTable } from "@/components/site/props-table";
+import { OnStage, Stage } from "@/components/site/stage";
+import { StyleSwitcher } from "@/components/site/style-switcher";
+import { CodeBlock } from "@/components/ui/code-block";
+import { EXAMPLES } from "@/examples";
+import { MORE_EXAMPLES } from "@/examples/more";
 import { COMPONENT_DOCS } from "@/lib/component-docs";
-import { ALL_COMPONENTS } from "@/lib/components";
+import COMPONENT_PROPS from "@/lib/component-props.json";
+import { COMPONENT_USAGE, usageCode } from "@/lib/component-usage";
+import { ALL_COMPONENTS, CATEGORIES } from "@/lib/components";
+import { splitExamples } from "@/lib/split-examples";
 
 export function generateStaticParams() {
   return ALL_COMPONENTS.map((component) => ({ slug: component.slug }));
@@ -28,10 +38,42 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section id={id} className="scroll-mt-24 pt-8 sm:pt-10">
-      <h2 className="font-display text-xl font-semibold tracking-tight sm:text-2xl">{title}</h2>
+    <section id={id} className="scroll-mt-28 pt-12">
+      <h2 className="text-2xl font-medium tracking-tight">{title}</h2>
       <div className="mt-4">{children}</div>
     </section>
+  );
+}
+
+/** Text where words between backticks are code. */
+function WithCode({ text }: { text: string }) {
+  return text
+    .split("`")
+    .map((part, at) => (at % 2 ? <InlineCode key={part}>{part}</InlineCode> : part));
+}
+
+function Preview({
+  slug,
+  code,
+  children,
+}: {
+  slug: string;
+  code: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
+      <Stage className="flex min-h-64 items-center justify-center rounded-3xl p-4 sm:p-12">
+        <OnStage slug={slug}>{children}</OnStage>
+      </Stage>
+      <ExampleCode code={code} />
+      {code.includes("lucide-react") && (
+        <p className="text-sm text-fg-muted">
+          The icons come from lucide-react. If you don't have it, run{" "}
+          <InlineCode>bun add lucide-react</InlineCode>.
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -55,8 +97,8 @@ export default function ComponentPage({ params }: { params: { slug: string } }) 
   }
 
   const doc = COMPONENT_DOCS[slug];
+  const usage = COMPONENT_USAGE[slug];
   const installable = entry.status === "featured" || entry.status === "available";
-  const showPreview = hasPreview(slug);
   const description =
     doc?.description ??
     (installable
@@ -68,46 +110,68 @@ export default function ComponentPage({ params }: { params: { slug: string } }) 
   const prev = ALL_COMPONENTS[index - 1];
   const next = ALL_COMPONENTS[index + 1];
 
+  const Example = EXAMPLES[slug];
+  const read = (path: string) => readFileSync(join(process.cwd(), "src/examples", path), "utf8");
+  const more = MORE_EXAMPLES[slug] ? splitExamples(read(`more/${slug}.tsx`)) : [];
+  const parts: ComponentPart[] = (COMPONENT_PROPS as Record<string, ComponentPart[]>)[slug] ?? [];
+
   const toc: TocItem[] = [];
+  if (Example) toc.push({ id: "example", label: "Example" });
   if (installable) toc.push({ id: "installation", label: "Installation" });
-  if (doc?.usage) toc.push({ id: "usage", label: "Usage" });
+  if (usage) toc.push({ id: "usage", label: "Usage" });
   if (doc?.composition) toc.push({ id: "composition", label: "Composition" });
-  if (showPreview) {
-    toc.push({ id: "examples", label: "Examples" });
-    for (const ex of EXAMPLE_TOC[slug] ?? []) {
-      toc.push({ id: ex.id, label: ex.label, depth: 1 });
-    }
+  if (more.length > 0) {
+    toc.push({ id: "examples", label: "More examples" });
+    for (const example of more) toc.push({ id: example.id, label: example.title, depth: 1 });
   }
+  if (parts.length > 0) toc.push({ id: "props", label: "Props" });
+  if (doc?.accessibility) toc.push({ id: "accessibility", label: "Accessibility" });
 
   return (
     <div className="grid w-full gap-12 xl:grid-cols-[minmax(0,1fr)_12rem]">
-      <article className="mx-auto w-full min-w-0 max-w-3xl">
+      <article id="playground" className="mx-auto w-full min-w-0 max-w-4xl">
         <div className="mb-6 flex items-center gap-2 text-sm text-fg-subtle">
           <a href="/docs/components" className="hover:text-fg">
             Components
           </a>
           <span aria-hidden>/</span>
-          <span className="text-fg-muted">{entry.name}</span>
+          <a href={`/docs/components#${entry.category}`} className="hover:text-fg">
+            {CATEGORIES.find((category) => category.id === entry.category)?.name}
+          </a>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
-            {entry.name}
-          </h1>
+          <h1 className="text-4xl font-medium tracking-[-0.04em] sm:text-5xl">{entry.name}</h1>
           {entry.original && entry.status !== "soon" && (
-            <span className="rounded-full border border-accent/40 bg-accent/10 px-2.5 py-0.5 text-xs font-medium text-accent">
-              New
-            </span>
+            <span className="rounded-md bg-surface-2 px-2 py-0.5 text-xs text-fg-muted">New</span>
           )}
           {entry.status === "soon" && (
-            <span className="rounded-full border border-border px-2.5 py-0.5 text-xs font-medium uppercase tracking-wide text-fg-subtle">
-              Soon
-            </span>
+            <span className="rounded-md bg-surface-2 px-2 py-0.5 text-xs text-fg-muted">Soon</span>
           )}
         </div>
         <p className="mt-4 max-w-2xl text-base leading-relaxed text-fg-muted sm:text-lg">
           {description}
         </p>
+
+        {Example && (
+          <div className="sticky top-20 z-20 mt-8 before:absolute before:inset-x-0 before:-top-8 before:h-8 before:bg-bg">
+            <StyleSwitcher scope="#playground" />
+          </div>
+        )}
+
+        {Example && (
+          <Section id="example" title="Example">
+            <Preview slug={slug} code={read(`${slug}.tsx`)}>
+              <Example />
+            </Preview>
+            <p className="mt-4 text-sm leading-relaxed text-fg-muted">
+              Pick a style at the top to see every example in it. The code changes too.{" "}
+              <a className="text-fg underline underline-offset-4" href="/docs/theming#styles">
+                How styles work
+              </a>
+            </p>
+          </Section>
+        )}
 
         {installable && (
           <Section id="installation" title="Installation">
@@ -115,26 +179,66 @@ export default function ComponentPage({ params }: { params: { slug: string } }) 
           </Section>
         )}
 
-        {doc?.usage && (
+        {usage && (
           <Section id="usage" title="Usage">
-            <CodeBlock code={doc.usage} language="tsx" />
+            <p className="mb-5 max-w-2xl leading-relaxed text-fg-muted">
+              <WithCode text={usage.when} />
+            </p>
+            <CodeBlock code={usageCode(slug)} language="tsx" />
           </Section>
         )}
 
         {doc?.composition && (
           <Section id="composition" title="Composition">
-            <p className="mb-4 text-fg-muted">{entry.name} is composed of these parts:</p>
-            <CodeBlock code={doc.composition} showLineNumbers={false} />
+            <p className="mb-5 max-w-2xl leading-relaxed text-fg-muted">
+              How the parts fit inside each other. Leave out the ones you don't need.
+            </p>
+            <CodeBlock code={doc.composition} language="text" />
           </Section>
         )}
 
-        {showPreview && (
-          <Section id="examples" title="Examples">
-            <ComponentPreview slug={slug} />
+        {more.length > 0 && (
+          <Section id="examples" title="More examples">
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-12">
+              {more.map((example) => {
+                const Shown = MORE_EXAMPLES[slug]?.[example.name];
+                return (
+                  Shown && (
+                    <section key={example.id} id={example.id} className="scroll-mt-40">
+                      <h3 className="text-lg font-medium tracking-tight">{example.title}</h3>
+                      <p className="mt-2 mb-5 max-w-2xl leading-relaxed text-fg-muted">
+                        <WithCode text={example.description} />
+                      </p>
+                      <Preview slug={slug} code={example.code}>
+                        <Shown />
+                      </Preview>
+                    </section>
+                  )
+                );
+              })}
+            </div>
           </Section>
         )}
 
-        {!installable && !showPreview && (
+        {parts.length > 0 && (
+          <Section id="props" title="Props">
+            <PropsTable parts={parts} />
+          </Section>
+        )}
+
+        {doc?.accessibility && (
+          <Section id="accessibility" title="Accessibility">
+            <ul className="flex list-disc flex-col gap-2 pl-5 leading-relaxed text-fg-muted marker:text-fg-subtle">
+              {doc.accessibility.map((note) => (
+                <li key={note}>
+                  <WithCode text={note} />
+                </li>
+              ))}
+            </ul>
+          </Section>
+        )}
+
+        {!installable && (
           <p className="mt-8 text-fg-muted">
             {entry.original
               ? "This original is in active development — check back soon."

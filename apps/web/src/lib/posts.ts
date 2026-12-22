@@ -75,7 +75,7 @@ In Swift Rust, incoming HTTP requests are terminated by a native Rust Hyper serv
 
 Swift Rust's font system (swift-rust/font/google and swift-rust/font/local) solves this at build time. Every font import generates scoped class names and CSS custom properties with metric-matched fallback descriptors.
 
-Out of the box, we ship typed definitions for all 2,071 Google Fonts—including Geist, Geist Mono, Plus Jakarta Sans, Space Grotesk, Instrument Serif, and JetBrains Mono—plus 8 curated zero-network local font stacks.`,
+Out of the box, we ship typed definitions for all 2,071 Google Fonts—including Geist, Geist Mono, Plus Jakarta Sans, Space Grotesk, Instrument Serif, and JetBrains Mono—plus localFont for font files of your own.`,
   },
   {
     slug: "the-swc-plugin",

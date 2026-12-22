@@ -6,7 +6,7 @@ export type ToggleSize = "sm" | "default" | "lg";
 
 const VARIANTS: Record<ToggleVariant, string> = {
   default: "bg-transparent",
-  outline: "border border-input bg-transparent shadow-xs",
+  outline: "ui-control border border-input bg-transparent shadow-xs",
 };
 
 const SIZES: Record<ToggleSize, string> = {
@@ -33,7 +33,7 @@ export const Toggle = React.forwardRef<HTMLButtonElement, ToggleProps>(
         "hover:bg-muted hover:text-foreground",
         "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/50",
         "disabled:pointer-events-none disabled:opacity-50",
-        "data-[state=on]:bg-secondary data-[state=on]:text-secondary-foreground",
+        "ui-toggle data-[state=on]:bg-secondary data-[state=on]:text-secondary-foreground",
         "[&_svg]:size-4 [&_svg]:shrink-0",
         VARIANTS[variant],
         SIZES[size],
@@ -50,17 +50,28 @@ export function ToggleGroup({
   onValueChange,
   children,
   className,
-}: {
+  ...props
+}: React.HTMLAttributes<HTMLDivElement> & {
   value: string;
   onValueChange: (v: string) => void;
-  children: React.ReactNode;
-  className?: string;
 }) {
   return (
-    <div role="group" className={cn("inline-flex gap-0.5 rounded-md border border-border p-0.5", className)}>
+    // biome-ignore lint/a11y/useSemanticElements: <fieldset> brings form styling a toolbar does not want
+    <div
+      role="group"
+      className={cn(
+        "ui-field inline-flex gap-0.5 rounded-md border border-border p-0.5",
+        className,
+      )}
+      {...props}
+    >
       {React.Children.map(children, (child) => {
         if (!React.isValidElement(child)) return child;
-        const c = child as React.ReactElement<{ value: string; pressed?: boolean; onClick?: () => void }>;
+        const c = child as React.ReactElement<{
+          value: string;
+          pressed?: boolean;
+          onClick?: () => void;
+        }>;
         return React.cloneElement(c, {
           pressed: c.props.value === value,
           onClick: () => onValueChange(c.props.value),

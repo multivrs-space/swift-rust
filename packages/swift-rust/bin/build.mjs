@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import {
   existsSync,
   mkdirSync,
@@ -13,11 +14,19 @@ import {
 } from "node:fs";
 import { delimiter, join, resolve, dirname, sep, relative, extname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { buildClientGraph, CLIENT_URL_PREFIX, islandBoundaryPlugin, publicEnvDefines, scanClientModules } from "./client-graph.mjs";
+import {
+  buildClientGraph,
+  CLIENT_URL_PREFIX,
+  isClientModule,
+  islandBoundaryPlugin,
+  islandId,
+  publicEnvDefines,
+  scanClientModules,
+} from "./client-graph.mjs";
 import { diagnose, noAppDirDiagnostic, renderTerminal } from "./diagnostics.mjs";
 import { normalizeBuildError } from "./error-overlay.mjs";
+import { serverActionClientPlugin, serverActionTagPlugin, useCachePlugin } from "./module-plugins.mjs";
 import {
   MULTIVRS_BINARY,
   MULTIVRS_MANIFEST,
@@ -70,6 +79,10 @@ const STATIC_DIR = join(OUT_DIR, IS_VERCEL ? "static" : MULTIVRS_STATIC_DIR);
 const OUT_LABEL = IS_VERCEL ? ".vercel/output" : "dist";
 const VERCEL_ENDPOINTS_PATH = "/_swift-rust/endpoints";
 const serverRoutes = [];
+// Headers for prerendered pages (config.ts, revalidate.ts), by route.
+const staticHeaders = new Map();
+// Lets a function tell another function of this build that a request was rewritten.
+const REWRITE_SECRET = randomUUID();
 
 const ROUTING_EXTS = [".tsx", ".ts", ".jsx", ".js"];
 
@@ -181,15 +194,13 @@ function scanFileDirectives(file) {
 // Source-level detection of a route's runtime/guard opt-in (page + layouts),
 // so dynamic routes are emitted even when a build-time GET redirects.
 function scanDirectives(pageFile) {
-  const { layouts, templates } = collectChainFiles(pageFile);
-  let runtime = null;
-  let guard = false;
-  for (const f of [pageFile, ...layouts.map((l) => l.file).filter(Boolean), ...(templates || []).filter(Boolean)]) {
-    const d = scanFileDirectives(f);
-    if (d.runtime && !runtime) runtime = d.runtime;
-    if (d.guard) guard = true;
-  }
-  return { runtime, guardEnabled: guard };
+  const { segments } = collectChainFiles(pageFile);
+  const files = [pageFile, ...segments.flatMap((s) => [s.layout, s.template, s.config])].filter(Boolean);
+  const found = files.map(scanFileDirectives);
+  return {
+    runtime: found.find((d) => d.runtime)?.runtime ?? null,
+    guardEnabled: found.some((d) => d.guard) || readProjectConfig().autoApplyGuard === true,
+  };
 }
 
 function findRoutingFile(dir, base) {
@@ -204,12 +215,12 @@ function findRoutingFile(dir, base) {
 // URL pattern segments (with [param] markers preserved). Mirrors the dev
 // server's pipeline so the emitted function has the same behavior.
 function collectChainFiles(pageFile) {
-  const layouts = []; // { file, slots: [{ name, file }] }
-  const templates = []; // (file | null) per segment
+  const segments = []; // the files of each folder that make up the page
   const proxies = [];
   const schemas = [];
   const guards = [];
   const loaders = [];
+  const loaderDirs = [];
   let actionFile = null;
   let queryFile = null;
   let stateFile = null;
@@ -241,7 +252,7 @@ function collectChainFiles(pageFile) {
           if (!file) {
             file = findRoutingFile(sd, "page") || findRoutingFile(sd, "fragment") || findRoutingFile(sd, "default");
           }
-          if (file) out.push({ name: e.name.slice(1), file });
+          if (file) out.push({ name: e.name.slice(1), file, fallback: findRoutingFile(sd, "fallback") });
         }
       }
     } catch {}
@@ -249,10 +260,17 @@ function collectChainFiles(pageFile) {
   };
   let dir = APP_DIR;
   const scan = (d, isLeaf) => {
-    const l = findRoutingFile(d, "layout");
-    const t = findRoutingFile(d, "template");
-    layouts.push({ file: l, slots: slotsFor(d) });
-    templates.push(t);
+    segments.push({
+      dir: toPosix(relative(APP_DIR, d)),
+      layout: findRoutingFile(d, "layout"),
+      template: findRoutingFile(d, "template"),
+      loading: findRoutingFile(d, "loading"),
+      error: findRoutingFile(d, "error"),
+      recovery: findRoutingFile(d, "error-recovery"),
+      notFound: findRoutingFile(d, "not-found"),
+      config: findRoutingFile(d, "config"),
+      slots: slotsFor(d),
+    });
     const p = findRoutingFile(d, "proxy");
     if (p) proxies.push(p);
     const s = findRoutingFile(d, "schema");
@@ -260,7 +278,10 @@ function collectChainFiles(pageFile) {
     const g = findRoutingFile(d, "guard");
     if (g) guards.push(g);
     const ld = findRoutingFile(d, "loader");
-    if (ld) loaders.push(ld);
+    if (ld) {
+      loaders.push(ld);
+      loaderDirs.push(relative(cwd, d));
+    }
     const q = findRoutingFile(d, "query");
     if (q) queryFile = q;
     const st = findRoutingFile(d, "state");
@@ -282,9 +303,7 @@ function collectChainFiles(pageFile) {
     if (!isRouteGroup(segs[i])) pattern.push(segs[i]);
     scan(dir, i === segs.length - 1);
   }
-  // Segment dirs as the dev server keys them (app-relative, posix).
-  const segmentDirs = layouts.map((_, i) => segs.slice(0, i).join("/"));
-  return { layouts, templates, proxies, schemas, guards, loaders, actionFile, queryFile, stateFile, seoFile, i18nFile, revalidateFile, pattern, segmentDirs, pageDir: segs.join("/") };
+  return { segments, proxies, schemas, guards, loaders, loaderDirs, actionFile, queryFile, stateFile, seoFile, i18nFile, revalidateFile, variantFile: findRoutingFile(pageDir, "variant"), pattern, pageDir: segs.join("/") };
 }
 
 function scanFileDirectivesRaw(file) {
@@ -368,7 +387,7 @@ function serializeSitemap(items) {
 const clientModules = new Set();
 
 function noteIslandsInHtml(html) {
-  for (const m of html.matchAll(/<!--sr:i (\{[^>]*?\})-->/g)) {
+  for (const m of html.matchAll(/<!--sr:[ie] (\{[^>]*?\})-->/g)) {
     try {
       const meta = JSON.parse(m[1].replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&"));
       if (meta?.i) clientModules.add(resolve(cwd, meta.i));
@@ -376,34 +395,50 @@ function noteIslandsInHtml(html) {
   }
 }
 
-function routeHandlerOptions({ pageFile, ns, runtime, head, guardEnabled }) {
+// Names the error.tsx the browser wraps a segment in; only a client component can be one.
+function errorIsland(file) {
+  if (!file || !isClientModule(file)) return null;
+  clientModules.add(file);
+  return { i: islandId(file, cwd), x: /\bexport\s+default\b|\bas\s+default\b/.test(readFileSync(file, "utf8")) ? "default" : "ErrorBoundary" };
+}
+
+// The markup and settings the navigator reads: pending.tsx, prefetch.ts, transition.tsx.
+async function navigationExtras(pageFile) {
+  const dir = toPosix(relative(APP_DIR, dirname(pageFile)));
+  const res = await fetch(`http://${HOST}:${PORT}/_swift-rust/navigation-extras?dir=${encodeURIComponent(dir)}`);
+  if (!res.ok) return "";
+  const html = await res.text();
+  noteIslandsInHtml(html);
+  return html;
+}
+
+function routeHandlerOptions({ pageFile, ns, runtime, head, guardEnabled, bodyScripts, onRequestError }) {
   const f = collectChainFiles(pageFile);
-  const shellFile = findRoutingFile(APP_DIR, "shell");
   const arr = (files) => `[${files.map((file) => ns(file)).join(", ")}]`;
   const opt = (file) => (file ? ns(file) : "undefined");
-  const pageNs = ns(pageFile);
-  const layoutsArr = `[${f.layouts.map((l) => (l.file ? ns(l.file) : "null")).join(", ")}]`;
-  const templatesArr = `[${(f.templates || []).map((t) => (t ? ns(t) : "null")).join(", ")}]`;
-  const slotsArr = `[${f.layouts.map((l) => `[${l.slots.map((s) => `{ name: ${JSON.stringify(s.name)}, mod: ${ns(s.file)} }`).join(", ")}]`).join(", ")}]`;
-  const proxiesArr = arr(f.proxies);
-  const schemasArr = arr(f.schemas);
-  const guardsArr = arr(f.guards);
-  const loadersArr = arr(f.loaders);
-  const actionNs = opt(f.actionFile);
-  const queryNs = opt(f.queryFile);
-  const stateNs = opt(f.stateFile);
-  const seoNs = opt(f.seoFile);
-  const i18nNs = opt(f.i18nFile);
-  const revNs = opt(f.revalidateFile);
+  const fields = (entries) => `{ ${entries.filter(([, value]) => value).map(([key, value]) => `${key}: ${value}`).join(", ")} }`;
+  const segment = (s) => {
+    const island = errorIsland(s.error);
+    return fields([
+      ["dir", JSON.stringify(s.dir)],
+      ...["layout", "template", "loading", "error", "recovery", "notFound"].map((key) => [key, s[key] && ns(s[key])]),
+      ["errorIsland", island && JSON.stringify(island)],
+      ["slots", s.slots.length && `[${s.slots.map((slot) => fields([["name", JSON.stringify(slot.name)], ["mod", ns(slot.file)], ["fallback", slot.fallback && ns(slot.fallback)]])).join(", ")}]`],
+    ]);
+  };
   return (
     `{\n` +
-    `  page: ${pageNs}, layouts: ${layoutsArr}, templates: ${templatesArr}, layoutMetas: ${layoutsArr}, slots: ${slotsArr},\n` +
-    `  proxies: ${proxiesArr}, schemas: ${schemasArr}, guards: ${guardsArr}, guardEnabled: ${guardEnabled ? "true" : "false"},\n` +
-    `  action: ${actionNs}, loaders: ${loadersArr}, query: ${queryNs}, state: ${stateNs},\n` +
-    `  seo: ${seoNs}, i18n: ${i18nNs}, revalidate: ${revNs},\n` +
-    `  shell: ${opt(shellFile)}, buildId: ${JSON.stringify(BUILD_ID)},\n` +
-    `  segmentDirs: ${JSON.stringify(f.segmentDirs)}, pageDir: ${JSON.stringify(f.pageDir)},\n` +
+    `  page: ${ns(pageFile)}, variant: ${opt(f.variantFile)},\n` +
+    `  segments: [\n${f.segments.map((s) => `    ${segment(s)},\n`).join("")}  ],\n` +
+    `  configs: ${arr(f.segments.map((s) => s.config).filter(Boolean))}, globalError: ${opt(findRoutingFile(APP_DIR, "global-error"))},\n` +
+    `  proxies: ${arr(f.proxies)}, proxyIds: ${JSON.stringify(f.proxies.map((file) => toPosix(relative(cwd, file))))},\n` +
+    `  schemas: ${arr(f.schemas)}, guards: ${arr(f.guards)}, guardEnabled: ${guardEnabled ? "true" : "false"},\n` +
+    `  action: ${opt(f.actionFile)}, loaders: ${arr(f.loaders)}, loaderDirs: ${JSON.stringify(f.loaderDirs)}, query: ${opt(f.queryFile)}, state: ${opt(f.stateFile)},\n` +
+    `  seo: ${opt(f.seoFile)}, i18n: ${opt(f.i18nFile)}, revalidate: ${opt(f.revalidateFile)},\n` +
+    `  shell: ${opt(findRoutingFile(APP_DIR, "shell"))}, buildId: ${JSON.stringify(BUILD_ID)}, pageDir: ${JSON.stringify(f.pageDir)},\n` +
     `  pattern: ${JSON.stringify(f.pattern)}, runtime: ${JSON.stringify(runtime)}, head: ${JSON.stringify(head)},\n` +
+    `  bodyScripts: ${JSON.stringify(bodyScripts || "")},\n` +
+    `  onRequestError: ${onRequestError || "undefined"},${IS_VERCEL ? ` rewriteSecret: ${JSON.stringify(REWRITE_SECRET)},` : ""}\n` +
     `}`
   );
 }
@@ -540,38 +575,13 @@ function endpointDispatcherSource(ep, ns, onRequestError) {
   return `createEndpointDispatcher({ apiTree: ${apiTree}, leafTree: ${leafTree}, findAction: ${findAction}, onRequestError: ${onRequestError} })`;
 }
 
-// Client code calls server actions through fetch stubs (as in the dev server).
-function makeServerActionClientPlugin() {
-  return {
-    name: "sr-server-action-client",
-    setup(build) {
-      build.onLoad({ filter: /\.(ts|js|mjs|tsx|jsx)$/ }, (args) => {
-        try {
-          if (!isUserActionFile(args.path)) return undefined;
-          const src = readFileSync(args.path, "utf8");
-          if (/<[a-zA-Z_][\w.-]*(\s|>|\/)|React\.createElement\s*\(|_jsx(?:s|DEV)?\s*\(/.test(src)) return undefined;
-          const rel = toPosix(relative(cwd, args.path));
-          const exports = [];
-          for (const m of src.matchAll(/export\s+(?:async\s+)?function\s+([a-zA-Z0-9_$]+)/g)) exports.push(m[1]);
-          for (const m of src.matchAll(/export\s+(?:const|let|var)\s+([a-zA-Z0-9_$]+)/g)) exports.push(m[1]);
-          let code = `import { createServerAction } from "swift-rust/action";\n`;
-          for (const exp of exports) code += `export const ${exp} = createServerAction(${JSON.stringify(`${rel}#${exp}`)});\n`;
-          return { contents: code, loader: "js" };
-        } catch {
-          return undefined;
-        }
-      });
-    },
-  };
-}
-
 // The browser bundle: the client runtime, every client module (project-wide,
 // plus islands found in pages and functions) and their shared chunks, under
 // static/_swift-rust/client/<build id>/. Only public env reaches it.
 async function writeClientGraph() {
   const used = new Set(clientModules);
   const all = new Set([...scanClientModules(cwd), ...used]);
-  const options = { cwd, build: BUILD_ID, dev: false, define: publicEnvDefines(process.env), plugins: [makeServerActionClientPlugin()] };
+  const options = { cwd, build: BUILD_ID, dev: false, define: publicEnvDefines(process.env), plugins: [serverActionClientPlugin({ cwd, isActionFile: isUserActionFile })] };
   let graph;
   try {
     graph = await buildClientGraph({ ...options, modules: all });
@@ -590,34 +600,11 @@ async function writeClientGraph() {
   return { files: graph.files.size, bytes, islands: Object.keys(graph.manifest).length, missing };
 }
 
-// Tags exports of action modules with $$actionId (as the dev server does) so
-// <Form action={fn}> rendered at request time posts to the right action.
-function makeServerActionTagPlugin() {
-  return {
-    name: "sr-server-action-tag",
-    setup(build) {
-      build.onLoad({ filter: /\.(ts|js|mjs|tsx|jsx)$/ }, (args) => {
-        try {
-          if (/\.__sr_(raw|fn)_/.test(args.path) || !isUserActionFile(args.path)) return undefined;
-          const src = readFileSync(args.path, "utf8");
-          if (/<[a-zA-Z_][\w.-]*(\s|>|\/)|React\.createElement\s*\(|_jsx(?:s|DEV)?\s*\(/.test(src)) return undefined;
-          const rel = toPosix(relative(cwd, args.path));
-          const exports = [];
-          for (const m of src.matchAll(/export\s+(?:async\s+)?function\s+([a-zA-Z0-9_$]+)/g)) exports.push(m[1]);
-          for (const m of src.matchAll(/export\s+(?:const|let|var)\s+([a-zA-Z0-9_$]+)/g)) exports.push(m[1]);
-          let code = `${src}\n`;
-          for (const exp of exports) {
-            code += `try { if (typeof ${exp} === "function") { ${exp}.$$actionId = ${JSON.stringify(`${rel}#${exp}`)}; } } catch (e) {}\n`;
-          }
-          const ext = extname(args.path).slice(1);
-          return { contents: code, loader: ext === "ts" || ext === "tsx" ? ext : "js" };
-        } catch {
-          return undefined;
-        }
-      });
-    },
-  };
-}
+// Plugins for code that runs on the server. `temps` collects files to delete.
+const serverPlugins = (temps) => [
+  useCachePlugin({ cwd, temps }),
+  serverActionTagPlugin({ cwd, isActionFile: isUserActionFile }),
+];
 
 function findInstrumentationFile() {
   return [
@@ -639,6 +626,7 @@ function islandPlugin() {
 async function emitFunction({ route, funcRel, segments, pageFile, runtime, head, guardEnabled }) {
   if (typeof Bun === "undefined" || typeof Bun.build !== "function") return false;
   const fnCore = join(RUNTIME_DIR, "fn-core.mjs");
+  const bodyScripts = await navigationExtras(pageFile);
   const imports = [`import { makeRouteHandler } from ${JSON.stringify(fnCore)};`];
   let uid = 0;
   const ns = (file) => {
@@ -649,20 +637,18 @@ async function emitFunction({ route, funcRel, segments, pageFile, runtime, head,
 
   // IMPORTANT: resolve every ns() (which appends to `imports`) BEFORE joining
   // `imports` — otherwise body-only modules go unimported.
+  const instFile = findInstrumentationFile();
+  const instNs = instFile ? ns(instFile) : null;
+  const instBootstrap = instNs ? `if (typeof ${instNs}.register === "function") await ${instNs}.register();\n` : "";
   const handlerOpts = routeHandlerOptions({
     pageFile,
     ns,
     runtime,
     head,
     guardEnabled,
+    bodyScripts,
+    onRequestError: instNs && `${instNs}.onRequestError`,
   });
-
-  const instCandidate = findInstrumentationFile();
-  let instBootstrap = "";
-  if (instCandidate) {
-    const instNs = ns(instCandidate);
-    instBootstrap = `if (typeof ${instNs}.register === "function") await ${instNs}.register();\n`;
-  }
 
   const entry =
     `${imports.join("\n")}\n` +
@@ -691,7 +677,7 @@ async function emitFunction({ route, funcRel, segments, pageFile, runtime, head,
       format: "esm",
       minify: true,
       define: getEnvDefines(),
-      plugins: [makeServerActionTagPlugin(), islandPlugin()],
+      plugins: [...serverPlugins(temps), islandPlugin()],
       external: isEdge ? ["react-dom/server"] : [],
     });
     if (!result.success) {
@@ -702,7 +688,7 @@ async function emitFunction({ route, funcRel, segments, pageFile, runtime, head,
       throw error;
     }
     if (!IS_VERCEL) {
-      serverRoutes.push({ segments, pageFile, runtime: "bun", head, guardEnabled });
+      serverRoutes.push({ segments, pageFile, runtime: "bun", head, guardEnabled, bodyScripts });
       return true;
     }
     mkdirSync(funcDir, { recursive: true });
@@ -749,13 +735,13 @@ async function buildMultivrsServer(notFoundHtml, endpoints) {
     }
     return nsNames.get(file);
   };
-  const routeLines = sortBySegments(serverRoutes).map((r) => {
-    const opts = routeHandlerOptions({ ...r, ns });
-    return `  { src: ${JSON.stringify(routeSrc(r.segments))}, handler: makeRouteHandler(${opts}) },`;
-  });
   const instFile = findInstrumentationFile();
   const register = instFile ? `${ns(instFile)}.register` : "undefined";
   const onRequestError = instFile ? `${ns(instFile)}.onRequestError` : "undefined";
+  const routeLines = sortBySegments(serverRoutes).map((r) => {
+    const opts = routeHandlerOptions({ ...r, ns, onRequestError });
+    return `  { src: ${JSON.stringify(routeSrc(r.segments))}, handler: makeRouteHandler(${opts}) },`;
+  });
   const dispatch = hasEndpoints(endpoints) ? endpointDispatcherSource(endpoints, ns, onRequestError) : "null";
   const entry =
     `${imports.join("\n")}\n` +
@@ -764,6 +750,7 @@ async function buildMultivrsServer(notFoundHtml, endpoints) {
     `  dispatch: ${dispatch},\n` +
     `  notFoundHtml: ${JSON.stringify(notFoundHtml)},\n` +
     `  staticDir: ${JSON.stringify(MULTIVRS_STATIC_DIR)},\n` +
+    `  staticHeaders: ${JSON.stringify([...staticHeaders])},\n` +
     `  register: ${register},\n` +
     `});\n`;
   const envDefaults = getServerEnvDefaults();
@@ -781,10 +768,7 @@ async function buildMultivrsServer(notFoundHtml, endpoints) {
       format: "esm",
       minify: true,
       define: getServerDefines(),
-      plugins: [
-        makeServerActionTagPlugin(),
-        islandPlugin(),
-      ],
+      plugins: [...serverPlugins(temps), islandPlugin()],
     });
     if (!result.success) {
       const wrapped = normalizeBuildError(new Error("Bundle failed"), result.logs, cwd);
@@ -817,10 +801,8 @@ function endpointManifestRoutes(ep) {
 // Vercel: one function serves API routes, server actions and rpc/stream
 // leaves; config.json rewrites send those paths to it with ?__sr_path=.
 async function emitVercelEndpoints(endpoints) {
-  const fnCore = join(RUNTIME_DIR, "fn-core.mjs");
   const imports = [
-    `import { nodeToWebRequest, sendWebResponseToNode } from ${JSON.stringify(fnCore)};`,
-    `import { createActionRegistry, createEndpointDispatcher, restoreRewrittenRequest } from ${JSON.stringify(SERVER_CORE)};`,
+    `import { createActionRegistry, createEndpointDispatcher, nodeToWebRequest, restoreRewrittenRequest, sendWebResponseToNode } from ${JSON.stringify(SERVER_CORE)};`,
   ];
   const nsNames = new Map();
   const ns = (file) => {
@@ -856,6 +838,7 @@ async function emitVercelEndpoints(endpoints) {
     methods.map((m) => `export const ${m} = handler;\n`).join("");
   const entryTmp = join(APP_DIR, `.__sr_fn_${process.pid}_endpoints.js`);
   writeFileSync(entryTmp, entry);
+  const temps = [];
   try {
     const result = await Bun.build({
       entrypoints: [entryTmp],
@@ -863,7 +846,7 @@ async function emitVercelEndpoints(endpoints) {
       format: "esm",
       minify: true,
       define: getEnvDefines(),
-      plugins: [makeServerActionTagPlugin()],
+      plugins: serverPlugins(temps),
     });
     if (!result.success) {
       const wrapped = normalizeBuildError(new Error("Bundle failed"), result.logs, cwd);
@@ -880,9 +863,11 @@ async function emitVercelEndpoints(endpoints) {
     const vcConfig = { runtime: "nodejs22.x", handler: "index.js", launcherType: "Nodejs", supportsResponseStreaming: true };
     writeFileSync(join(funcDir, ".vc-config.json"), `${JSON.stringify(vcConfig, null, 2)}\n`);
   } finally {
-    try {
-      unlinkSync(entryTmp);
-    } catch {}
+    for (const t of [entryTmp, ...temps]) {
+      try {
+        unlinkSync(t);
+      } catch {}
+    }
   }
   const rewrite = (src, path) => ({ src, dest: `${VERCEL_ENDPOINTS_PATH}?__sr_path=${path}` });
   const routes = [];
@@ -926,20 +911,6 @@ function ensureBunVersion() {
   process.stdout.write(`  ${paint("cyan", "•")} set ${paint("bold", 'vercel.json "bunVersion": "1.x"')} for Bun functions\n`);
 }
 
-// Locate the bundled local fonts (installed @swift-rust/font, else monorepo).
-function resolveLocalFontDir() {
-  const candidates = [];
-  try {
-    const req = createRequire(import.meta.url);
-    const pkg = req.resolve("@swift-rust/font/package.json");
-    candidates.push(join(dirname(pkg), "src", "local"), join(dirname(pkg), "dist", "local"));
-  } catch {}
-  candidates.push(
-    resolve(fileURLToPath(import.meta.url), "..", "..", "..", "..", "packages", "font", "src", "local"),
-  );
-  return candidates.find((d) => existsSync(d)) ?? null;
-}
-
 const PORT_START = parseInt(process.env.SWIFT_RUST_BUILD_PORT || "47321", 10);
 const HOST = "127.0.0.1";
 let PORT = PORT_START;
@@ -961,7 +932,7 @@ const NOT_FOUND_FILES = ["not-found.tsx", "not-found.ts", "not-found.jsx", "not-
 
 const c = {
   reset: "\x1b[0m", bold: "\x1b[1m", dim: "\x1b[2m",
-  red: "\x1b[31m", green: "\x1b[32m", yellow: "\x1b[33m",
+  red: "\x1b[31m", blue: "\x1b[34m", green: "\x1b[32m", yellow: "\x1b[33m",
   cyan: "\x1b[36m", gray: "\x1b[90m",
 };
 const useColor = process.stdout.isTTY !== false && !process.env.NO_COLOR;
@@ -970,58 +941,23 @@ const fmtMs = (ms) => (ms < 1000 ? `${Math.round(ms)}ms` : `${(ms / 1000).toFixe
 
 let activeLogFile = null;
 
-function findPageFile(dir) {
-  for (const ext of PAGE_EXTENSIONS) {
-    const p = join(dir, ext);
-    if (existsSync(p)) return p;
-  }
-  return null;
-}
+const isParamSegment = (seg) => OPT_CATCH_PARAM.test(seg) || CATCH_PARAM.test(seg) || NAMED_PARAM.test(seg);
 
-function discoverPages(dir, base = "") {
+// Every page as `{ file, segments }`; `segments` is its URL, [param]s included.
+function discoverPages(dir, segments = []) {
   const pages = [];
   if (!existsSync(dir)) return pages;
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name.startsWith(".") || entry.name === "node_modules") continue;
-    // Private folders (_folder) are excluded from routing
-    if (entry.name.startsWith("_")) continue;
-    // @slot dirs (parallel routes) are not URL segments — composed into layouts.
-    if (entry.name.startsWith("@")) continue;
+    // Private folders (_folder) are excluded from routing, and @slot folders
+    // (parallel routes) are composed into layouts.
+    if (/^[._@]/.test(entry.name) || entry.name === "node_modules") continue;
     // Intercepting route folders (.) are matched at runtime on soft navigations
-    if (entry.name.startsWith("(.)") || entry.name.startsWith("(..)") || entry.name.startsWith("(...)")) continue;
+    if (/^\((?:\.{1,3})\)/.test(entry.name)) continue;
     const full = join(dir, entry.name);
-    let segName = entry.name;
-    if (segName.startsWith("%5F") || segName.startsWith("%5f")) {
-      segName = "_" + segName.slice(3);
-    }
     if (entry.isDirectory()) {
-      const optCatch = entry.name.match(OPT_CATCH_PARAM);
-      if (optCatch) {
-        const pageFile = findPageFile(full);
-        if (pageFile) {
-          pages.push({ type: "opt-catchall", dir: full, file: pageFile, base, paramName: optCatch[1] });
-        }
-        continue;
-      }
-      const catchAll = entry.name.match(CATCH_PARAM);
-      if (catchAll) {
-        const pageFile = findPageFile(full);
-        if (pageFile) {
-          pages.push({ type: "catchall", dir: full, file: pageFile, base, paramName: catchAll[1] });
-        }
-        continue;
-      }
-      const named = entry.name.match(NAMED_PARAM);
-      if (named) {
-        const pageFile = findPageFile(full);
-        if (pageFile) {
-          pages.push({ type: "dynamic", dir: full, file: pageFile, base, paramName: named[1] });
-        }
-        continue;
-      }
-      pages.push(...discoverPages(full, isRouteGroup(entry.name) ? base : base + "/" + segName));
+      pages.push(...discoverPages(full, isRouteGroup(entry.name) ? segments : [...segments, entry.name.replace(/^%5F/i, "_")]));
     } else if (PAGE_EXTENSIONS.includes(entry.name)) {
-      pages.push({ type: "static", file: full, route: base || "/" });
+      pages.push({ file: full, segments, route: `/${segments.join("/")}`, dynamic: segments.some(isParamSegment) });
     }
   }
   return pages;
@@ -1036,29 +972,27 @@ function findNotFoundFile(dir) {
 }
 
 async function enumerateParams(page) {
-  for (const ext of PAGE_EXTENSIONS) {
-    const p = join(page.dir, ext);
-    if (!existsSync(p)) continue;
-    try {
-      const mod = await import(`${p}?t=${Date.now()}`);
-      if (typeof mod.generateStaticParams === "function") {
-        return await mod.generateStaticParams();
-      }
-    } catch {}
-  }
+  try {
+    const mod = await import(`${page.file}?t=${Date.now()}`);
+    if (typeof mod.generateStaticParams === "function") return (await mod.generateStaticParams()) || [];
+  } catch {}
   return [];
 }
 
-function routesFromParams(base, paramName, params, isOptional = false) {
-  return params
-    .map((p) => {
-      const v = p[paramName];
-      if (v == null || (Array.isArray(v) && v.length === 0)) {
-        return isOptional ? (base || "/") : null;
-      }
-      return (base ? base + "/" : "/") + (Array.isArray(v) ? v.join("/") : String(v));
-    })
-    .filter(Boolean);
+// The address for one set of params, or null when one of them is missing.
+function routeForParams(segments, params) {
+  const path = [];
+  for (const seg of segments) {
+    const optional = seg.match(OPT_CATCH_PARAM);
+    const name = (optional || seg.match(CATCH_PARAM) || seg.match(NAMED_PARAM))?.[1];
+    const value = name ? params?.[name] : seg;
+    if (value == null || (Array.isArray(value) && value.length === 0)) {
+      if (optional) continue;
+      return null;
+    }
+    path.push(...[value].flat().map(String));
+  }
+  return `/${path.join("/")}`;
 }
 
 function findBun() {
@@ -1161,10 +1095,27 @@ async function fetchRoute(pathname, timeoutMs = ROUTE_TIMEOUT_MS) {
       runtime: res.headers.get("x-swift-rust-runtime") || "bun",
       dynamic: res.headers.get("x-swift-rust-dynamic") === "1",
       guardEnabled: res.headers.get("x-swift-rust-guard") === "1",
+      pageHeaders: JSON.parse(res.headers.get("x-swift-rust-page-headers") || "null"),
     };
   } finally {
     clearTimeout(timer);
   }
+}
+
+// Google Fonts used by the rendered pages, copied so the site serves them itself.
+async function writeGoogleFonts() {
+  const base = `http://${HOST}:${PORT}/_swift-rust/fonts/google/`;
+  const names = await (await fetch(`${base}manifest.json`)).json();
+  const queue = [...names];
+  const worker = async () => {
+    for (let name = queue.shift(); name; name = queue.shift()) {
+      const res = await fetch(base + name);
+      if (!res.ok) throw new Error(`Could not download the font file ${name}. Check the network connection and build again.`);
+      writeRawFile(join(STATIC_DIR, "_swift-rust", "fonts", "google"), name, new Uint8Array(await res.arrayBuffer()));
+    }
+  };
+  await Promise.all(Array.from({ length: 12 }, worker));
+  return names.length;
 }
 
 function tailDevLog(lines = 40) {
@@ -1223,6 +1174,8 @@ function writeConfigJson(outDir, _hasPublic, fnRoutes = [], endpointRoutes = [])
       // Client bundles are content-hashed and scoped to their build id.
       { src: "/_swift-rust/client/(.*)", headers: { "Cache-Control": "public, max-age=31536000, immutable" } },
       { src: "/fonts/(.*)", headers: { "Cache-Control": "public, max-age=31536000, immutable" } },
+      // config.ts headers and revalidate.ts caching of prerendered pages.
+      ...[...staticHeaders].map(([route, headers]) => ({ src: `^${routeSrc(route.split("/").filter(Boolean))}$`, headers, continue: true })),
       // API routes, server actions, rpc/stream → the endpoints function.
       ...endpointRoutes,
       // [param] / catch-all routes → their request-time function.
@@ -1266,50 +1219,20 @@ async function main() {
   mkdirSync(STATIC_DIR, { recursive: true });
 
   const pages = discoverPages(APP_DIR);
-  const staticRoutes = pages.filter((p) => p.type === "static").map((p) => p.route);
-  const optCatchalls = pages.filter((p) => p.type === "opt-catchall");
-  const catchalls = pages.filter((p) => p.type === "catchall");
-  const dynamics = pages.filter((p) => p.type === "dynamic");
+  const staticRoutes = pages.filter((p) => !p.dynamic).map((p) => p.route);
   process.stdout.write(`  ${paint("dim", "•")} static routes: ${paint("bold", String(staticRoutes.length))}\n`);
 
   const paramFns = []; // dynamic pages with no static params → request-time functions
-  for (const ca of optCatchalls) {
-    const params = await enumerateParams(ca);
-    if (params.length === 0) {
-      paramFns.push(ca);
-      process.stdout.write(`  ${paint("dim", "•")} opt-catch-all ${paint("cyan", ca.base + "/[[..." + ca.paramName + "]]")}: ${paint("cyan", "→ function")}\n`);
-      continue;
-    }
-    const routes = routesFromParams(ca.base, ca.paramName, params, true);
-    for (const r of routes) staticRoutes.push(r);
-    process.stdout.write(`  ${paint("dim", "•")} opt-catch-all ${paint("cyan", ca.base + "/[[...]]")}: ${paint("bold", String(routes.length))}\n`);
-  }
-  for (const ca of catchalls) {
-    const params = await enumerateParams(ca);
-    if (params.length === 0) {
-      paramFns.push(ca);
-      process.stdout.write(`  ${paint("dim", "•")} catch-all ${paint("cyan", ca.base + "/[..." + ca.paramName + "]")}: ${paint("cyan", "→ function")}\n`);
-      continue;
-    }
-    const routes = routesFromParams(ca.base, ca.paramName, params);
-    for (const r of routes) staticRoutes.push(r);
-    process.stdout.write(`  ${paint("dim", "•")} catch-all ${paint("cyan", ca.base + "/[...]")}: ${paint("bold", String(routes.length))}\n`);
-  }
-  for (const dyn of dynamics) {
-    const params = await enumerateParams(dyn);
-    if (params.length === 0) {
-      paramFns.push(dyn);
-      process.stdout.write(`  ${paint("dim", "•")} dynamic ${paint("cyan", dyn.base + "/[" + dyn.paramName + "]")}: ${paint("cyan", "→ function")}\n`);
-      continue;
-    }
-    const routes = routesFromParams(dyn.base, dyn.paramName, params);
-    for (const r of routes) staticRoutes.push(r);
-    process.stdout.write(`  ${paint("dim", "•")} dynamic ${paint("cyan", dyn.base + "/[" + dyn.paramName + "]")}: ${paint("bold", String(routes.length))}\n`);
+  for (const page of pages.filter((p) => p.dynamic)) {
+    const routes = (await enumerateParams(page)).map((params) => routeForParams(page.segments, params)).filter(Boolean);
+    if (routes.length) staticRoutes.push(...routes);
+    else paramFns.push(page);
+    process.stdout.write(`  ${paint("dim", "•")} dynamic ${paint("cyan", page.route)}: ${routes.length ? paint("bold", String(routes.length)) : paint("cyan", "→ function")}\n`);
   }
 
   // route → page file (for static-type routes that may opt into a runtime fn).
   const routeToFile = new Map();
-  for (const p of pages) if (p.type === "static") routeToFile.set(p.route, p.file);
+  for (const p of pages) if (!p.dynamic) routeToFile.set(p.route, p.file);
 
   const allRoutes = [...new Set(staticRoutes)].sort();
   process.stdout.write(`  ${paint("dim", "•")} total: ${paint("bold", String(allRoutes.length))}\n`);
@@ -1350,7 +1273,7 @@ async function main() {
           process.stdout.write(`  ${paint("cyan", "ƒ")} ${route} ${paint("dim", "(rpc.ts)")}\n`);
           continue;
         }
-        const { status, body, runtime, dynamic, guardEnabled } = await fetchRoute(route);
+        const { status, body, runtime, dynamic, guardEnabled, pageHeaders } = await fetchRoute(route);
         const localized = status === 200 ? stripHmrScript(body) : null;
         if (localized) noteIslandsInHtml(localized);
         const cleaned = localized && IS_VERCEL ? rewriteImageUrls(localized) : localized;
@@ -1372,6 +1295,11 @@ async function main() {
           const d = scanDirectives(pageFile);
           if (d.runtime) {
             fnRuntime = d.runtime;
+            fnGuard = d.guardEnabled;
+            fnHead = fallbackHead || "";
+          } else if (status >= 300 && status < 400) {
+            // A file can't send visitors elsewhere, so a redirect needs a function.
+            fnRuntime = "bun";
             fnGuard = d.guardEnabled;
             fnHead = fallbackHead || "";
           }
@@ -1402,6 +1330,7 @@ async function main() {
         if (status === 200) {
           writeStaticFile(STATIC_DIR, route, cleaned);
           staticWritten.push(route);
+          if (pageHeaders) staticHeaders.set(route, pageHeaders);
           okCount++;
           const rt = runtime && runtime !== "bun" ? ` ${paint("yellow", `[${runtime}]`)}` : "";
           process.stdout.write(`  ${paint("green", "✓")} ${route}${rt}\n`);
@@ -1575,6 +1504,14 @@ async function main() {
       }
     }
 
+    const manifestFile = findRoutingFile(APP_DIR, "manifest");
+    if (manifestFile) {
+      const res = await fetch(`http://${HOST}:${PORT}/manifest.webmanifest`);
+      if (!res.ok) throw new Error(`manifest.ts failed: ${await res.text()}`);
+      writeRawFile(STATIC_DIR, "manifest.webmanifest", await res.text());
+      process.stdout.write(`  ${paint("green", "✓")} manifest.webmanifest\n`);
+    }
+
     const sitemapFile = findRoutingFile(APP_DIR, "sitemap") || (existsSync(join(APP_DIR, "sitemap.xml")) ? join(APP_DIR, "sitemap.xml") : null);
     if (sitemapFile) {
       if (sitemapFile.endsWith(".xml")) {
@@ -1602,12 +1539,9 @@ async function main() {
       process.stdout.write(`  ${paint("green", "✓")} _swift-rust/navigator.js\n`);
     }
 
-    // Bundled local fonts — the dev server serves these from
-    // /_swift-rust/fonts/; emit them so deployed @font-face URLs resolve.
-    const fontDir = resolveLocalFontDir();
-    if (fontDir) {
-      cpSync(fontDir, join(STATIC_DIR, "_swift-rust", "fonts"), { recursive: true });
-      process.stdout.write(`  ${paint("green", "✓")} _swift-rust/fonts/\n`);
+    const googleFontCount = await writeGoogleFonts();
+    if (googleFontCount) {
+      process.stdout.write(`  ${paint("green", "✓")} _swift-rust/fonts/google/ ${paint("dim", `(${googleFontCount} files)`)}\n`);
     }
 
     if (IS_VERCEL) {

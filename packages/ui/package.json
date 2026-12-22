@@ -1,9 +1,9 @@
 {
   "name": "@swift-rust/ui",
-  "version": "0.7.2",
+  "version": "0.8.0",
   "description": "swift-rust ui — a shadcn-style component registry with a third style dimension (variant × size × design) built for Tailwind v4.",
   "license": "MIT",
-  "homepage": "https://swift-rust.multivrs.space/",
+  "homepage": "https://ui.multivrs.space",
   "repository": {
     "type": "git",
     "url": "https://github.com/multivrs-space/swift-rust.git",
@@ -29,8 +29,9 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
+    "sync": "bun scripts/sync-site.mjs",
     "dev": "tsc -p tsconfig.json --watch",
-    "lint": "biome check --no-errors-on-unmatched $(pwd)/src",
+    "lint": "biome check .",
     "test": "bun test",
     "typecheck": "tsc --noEmit",
     "clean": "rm -rf dist .turbo"

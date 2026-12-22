@@ -1,58 +1,35 @@
 "use client";
 import * as React from "react";
-import { cn } from "@/lib/utils";
+import { Toaster, toast } from "@/components/ui/sonner";
 
-type ToastTone = "default" | "success" | "error" | "warning";
+export type ToastTone = "default" | "success" | "error";
 
 const ToastContext = React.createContext<{
-  push: (msg: string, tone?: ToastTone) => void;
+  push: (message: string, tone?: ToastTone) => void;
 } | null>(null);
 
-interface Toast {
-  id: number;
-  message: string;
-  tone: ToastTone;
-}
-
-let counter = 0;
-
-export function ToastProvider({ children }: { children: React.ReactNode }) {
-  const [toasts, setToasts] = React.useState<Toast[]>([]);
-  const push = React.useCallback((message: string, tone: ToastTone = "default") => {
-    const id = ++counter;
-    setToasts((t) => [...t, { id, message, tone }]);
-    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 4000);
-  }, []);
-
-  const TONE: Record<ToastTone, string> = {
-    default: "bg-primary text-primary-foreground",
-    success: "bg-[#16a34a] text-white",
-    error: "bg-destructive text-white",
-    warning: "bg-[#f59e0b] text-white",
-  };
-
+/** Hook-based access to the same toasts as `sonner`. Put it once around your app. */
+export function ToastProvider({
+  duration,
+  children,
+}: {
+  duration?: number;
+  children: React.ReactNode;
+}) {
+  const push = React.useCallback(
+    (message: string, tone: ToastTone = "default") => toast(message, { tone }),
+    [],
+  );
   return (
     <ToastContext.Provider value={{ push }}>
       {children}
-      <div className="pointer-events-none fixed bottom-4 right-4 z-50 flex flex-col gap-2">
-        {toasts.map((t) => (
-          <div
-            key={t.id}
-            className={cn(
-              "pointer-events-auto min-w-[200px] max-w-sm rounded-md px-4 py-2.5 text-sm shadow-lg fade-in",
-              TONE[t.tone],
-            )}
-          >
-            {t.message}
-          </div>
-        ))}
-      </div>
+      <Toaster duration={duration} />
     </ToastContext.Provider>
   );
 }
 
 export function useToast() {
-  const ctx = React.useContext(ToastContext);
-  if (!ctx) throw new Error("useToast must be used inside <ToastProvider>");
-  return ctx;
+  const context = React.useContext(ToastContext);
+  if (!context) throw new Error("useToast must be used inside <ToastProvider>");
+  return context;
 }

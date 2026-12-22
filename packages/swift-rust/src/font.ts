@@ -8,23 +8,4 @@ export type {
   LocalFontOptions,
   LocalFontSource,
 } from "@swift-rust/font";
-export {
-  ALL_LOCAL_FONT_PATHS,
-  ALL_LOCAL_FONTS,
-  buildCssVariable,
-  DX_SLIGHT_PATHS,
-  DxSlight,
-  DxSlightExtBdUltraSlant,
-  DxSlightMediumUltra,
-  LAUSANNE_PATHS,
-  Lausanne,
-  localFont,
-  localFontCss,
-  normalizeClassName,
-  VARENT_PATHS,
-  VarentGrotesk,
-  VarentGroteskBold,
-  VarentGroteskExtLtIta,
-  ZIMULA_PATHS,
-  Zimula,
-} from "@swift-rust/font";
+export { buildCssVariable, localFont, normalizeClassName } from "@swift-rust/font";

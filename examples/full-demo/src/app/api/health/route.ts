@@ -1,7 +1,3 @@
-export async function GET() {
-  return Response.json({
-    status: "ok",
-    uptime: process.uptime(),
-    timestamp: new Date().toISOString(),
-  });
-}
+import type { RouteHandler } from "swift-rust/router";
+
+export const GET: RouteHandler = () => Response.json({ ok: true });

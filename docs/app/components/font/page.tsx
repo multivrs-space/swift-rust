@@ -1,30 +1,10 @@
-import { Inter } from "@swift-rust/font/google";
+import { pageAt } from "@/app/navigation";
+import { DocPage } from "../doc-page";
 
-const inter = Inter({ subsets: ["latin"], display: "swap" });
+const page = pageAt("/docs/api-reference/components/font");
 
-export default function FontDocsPage() {
-  void inter;
-  return (
-    <article>
-      <h1>Font</h1>
-      <p>
-        Use Google Fonts or self-hosted fonts. The bundler generates <code>@font-face</code> rules
-        and <code>size-adjust</code> fallbacks to prevent layout shift.
-      </p>
-      <pre>
-        <code>{`import { Inter } from "@swift-rust/font/google";
-const inter = Inter({ subsets: ["latin"], display: "swap" });
+export const metadata = { title: page?.title, description: page?.description };
 
-export default function Layout({ children }: { children: React.ReactNode }) {
-  return <html className={inter.className}><body>{children}</body></html>;
-}`}</code>
-      </pre>
-      <h2>Local fonts</h2>
-      <pre>
-        <code>{`import { localFont } from "@swift-rust/font/local";
-export const myFont = localFont({ src: "./fonts/MyFont.woff2" });
-// then: import { myFont } from "./fonts";`}</code>
-      </pre>
-    </article>
-  );
+export default function FontPage() {
+  return page && <DocPage page={page} />;
 }

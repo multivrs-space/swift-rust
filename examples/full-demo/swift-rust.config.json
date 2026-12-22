@@ -1,8 +1,6 @@
 {
-  "rendering": "ssr",
-  "reactStrictMode": true,
-  "experimental": {
-    "pdf": true,
-    "wasm": true
+  "rendering": "ssr-wasm",
+  "image": {
+    "domains": []
   }
 }

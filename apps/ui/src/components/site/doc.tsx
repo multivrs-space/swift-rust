@@ -1,28 +1,35 @@
 import type { ReactNode } from "react";
+import { CodeBlock } from "@/components/ui/code-block";
 
-export function DocHeader({ eyebrow, title, lead }: { eyebrow: string; title: string; lead: string }) {
+export function DocHeader({ title, lead }: { title: string; lead: string }) {
   return (
     <div className="mb-10">
-      <p className="text-[0.7rem] font-semibold uppercase tracking-widest text-accent">{eyebrow}</p>
-      <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h1>
+      <h1 className="text-5xl font-medium tracking-[-0.045em]">{title}</h1>
       <p className="mt-4 text-base leading-relaxed text-fg-muted sm:text-lg">{lead}</p>
     </div>
   );
 }
 
-export function DocH2({ children }: { children: ReactNode }) {
-  return <h2 className="mt-12 font-display text-2xl font-semibold tracking-tight">{children}</h2>;
+export function DocH2({ children, id }: { children: ReactNode; id?: string }) {
+  return (
+    <h2 id={id} className="mt-14 scroll-mt-28 text-2xl font-medium tracking-tight">
+      {children}
+    </h2>
+  );
 }
 
 export function DocP({ children }: { children: ReactNode }) {
   return <p className="mt-4 leading-relaxed text-fg-muted">{children}</p>;
 }
 
-export function Code({ children }: { children: ReactNode }) {
+export function Code({ children, filename }: { children: string; filename?: string }) {
   return (
-    <pre className="mt-4 overflow-x-auto rounded-xl border border-border bg-surface px-4 py-3 font-mono text-sm leading-relaxed text-fg">
-      <code>{children}</code>
-    </pre>
+    <CodeBlock
+      className="mt-4"
+      code={children}
+      filename={filename}
+      language={/^(bunx?|npx?|#|cd|curl)\b/.test(children) ? "text" : "tsx"}
+    />
   );
 }
 

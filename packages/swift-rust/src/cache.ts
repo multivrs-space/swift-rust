@@ -22,6 +22,8 @@ interface CacheGlobal {
   store: Map<string, CacheEntry>;
   /** Tags purged since boot — lets an on-demand endpoint report/ack them. */
   purged: Set<string>;
+  /** Functions wrapped so far. */
+  wrapped?: number;
 }
 
 const g = globalThis as unknown as { __SR_CACHE__?: CacheGlobal };
@@ -33,7 +35,12 @@ export interface CacheOptions {
   tags?: string[];
   /** Seconds before the entry is considered stale. Omit/0 = cache until invalidated. */
   revalidate?: number;
-  /** Custom key derivation from the call arguments (defaults to fn name + JSON args). */
+  /**
+   * A fixed name for this function's results. Without one, every cache() call
+   * keeps its own, so two functions never share a result by accident.
+   */
+  id?: string;
+  /** Custom key derivation from the call arguments (defaults to the JSON of the arguments). */
   // biome-ignore lint/suspicious/noExplicitAny: key derives from arbitrary call args
   key?: (...args: any[]) => string;
 }
@@ -53,7 +60,8 @@ export function cache<A extends unknown[], R>(
 ): (...args: A) => Promise<R> {
   const tags = options.tags ?? [];
   const ttlMs = options.revalidate ? options.revalidate * 1000 : 0;
-  const name = fn.name || "anon";
+  cacheState.wrapped = (cacheState.wrapped ?? 0) + 1;
+  const name = options.id ?? `${fn.name || "anon"}#${cacheState.wrapped}`;
   return async (...args: A): Promise<R> => {
     const key = options.key ? `${name}:${options.key(...args)}` : `${name}:${safeStringify(args)}`;
     const hit = cacheState.store.get(key) as CacheEntry<R> | undefined;

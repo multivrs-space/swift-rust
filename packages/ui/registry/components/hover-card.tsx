@@ -8,7 +8,13 @@ const HoverCardContext = React.createContext<{
   hide: () => void;
 } | null>(null);
 
-export function HoverCard({ children, openDelay = 200 }: { children: React.ReactNode; openDelay?: number }) {
+export function HoverCard({
+  children,
+  openDelay = 200,
+}: {
+  children: React.ReactNode;
+  openDelay?: number;
+}) {
   const [open, setOpen] = React.useState(false);
   const timer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const show = () => {
@@ -21,14 +27,30 @@ export function HoverCard({ children, openDelay = 200 }: { children: React.React
   };
   return (
     <HoverCardContext.Provider value={{ open, show, hide }}>
-      <span className="relative inline-block" onMouseEnter={show} onMouseLeave={hide}>
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: the interactive element is the trigger inside */}
+      <span
+        className="relative inline-block"
+        onMouseEnter={show}
+        onMouseLeave={hide}
+        onFocus={show}
+        onBlur={hide}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") hide();
+        }}
+      >
         {children}
       </span>
     </HoverCardContext.Provider>
   );
 }
 
-export function HoverCardTrigger({ asChild, children }: { asChild?: boolean; children: React.ReactNode }) {
+export function HoverCardTrigger({
+  asChild,
+  children,
+}: {
+  asChild?: boolean;
+  children: React.ReactNode;
+}) {
   if (asChild) return <>{children}</>;
   return <span className="cursor-default">{children}</span>;
 }
@@ -47,7 +69,7 @@ export function HoverCardContent({
   return (
     <div
       className={cn(
-        "absolute top-full z-50 mt-2 w-64 rounded-lg border border-border bg-popover p-4 text-sm text-popover-foreground shadow-md",
+        "ui-pop absolute top-full z-50 mt-2 w-64 rounded-lg border border-border bg-popover p-4 text-sm text-popover-foreground shadow-md",
         align === "center" && "left-1/2 -translate-x-1/2",
         align === "end" && "right-0",
         className,

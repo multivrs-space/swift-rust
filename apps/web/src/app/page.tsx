@@ -250,7 +250,7 @@ export default function HomePage() {
                   <ArrowRightIcon className="h-4 w-4 shrink-0 text-fg-subtle transition-transform group-hover:translate-x-0.5 group-hover:text-accent" />
                 </div>
                 <p className="mt-2 text-[0.9rem] leading-relaxed text-fg-muted">
-                  Automatic Image, Font (2,071 Google fonts + 8 local stacks), Video, and Script
+                  Automatic Image, Font (2,071 Google fonts + your own files), Video, and Script
                   optimizations for instant Core Web Vitals and zero layout shift.
                 </p>
               </div>
@@ -668,7 +668,7 @@ export default function HomePage() {
                   <div>
                     <span className="badge font-mono">Live Showcase · /fonts</span>
                     <h3 className="mt-3 font-display text-lg font-bold text-fg group-hover:text-accent">
-                      2,071 Google Fonts + 8 Local Stacks
+                      2,071 Google Fonts + Your Own Files
                     </h3>
                     <p className="mt-1 text-[0.85rem] text-fg-muted">
                       Inspect live font specimens rendered with zero FOUT and automatic CSS variable

@@ -3,6 +3,7 @@ import { type ChildProcess, spawn } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ENDPOINT_CASES, expectIsolatedRouteContext, runEndpointCase } from "./endpoint-contract";
+import { PAGE_CHECKS } from "./page-contract";
 
 const ROOT = join(import.meta.dir, "..", "..");
 const FIX = join(import.meta.dir, "..", "fixtures", "app");
@@ -147,16 +148,6 @@ describe("dev server route pipeline", () => {
     const r = await get("/_swift-rust/navigator.js");
     expect(r.status).toBe(200);
     expect(await r.text()).toContain("__SR_NAV__");
-  });
-
-  test("local font assets are served from root and nested directories", async () => {
-    const lausanne = await get("/_swift-rust/fonts/Lausanne.otf");
-    expect(lausanne.status).toBe(200);
-    expect(lausanne.headers.get("content-type")).toBe("font/otf");
-
-    const varent = await get("/_swift-rust/fonts/varent-font-family/VarentGrotesk-Bold.otf");
-    expect(varent.status).toBe(200);
-    expect(varent.headers.get("content-type")).toBe("font/otf");
   });
 
   // Regression guard for the stale-until-restart bug: editing a file under
@@ -688,6 +679,10 @@ describe("dev server route pipeline", () => {
 describe("endpoint contract (dev server)", () => {
   for (const c of ENDPOINT_CASES) {
     test(c.name, () => runEndpointCase(BASE, c));
+  }
+
+  for (const [name, run] of PAGE_CHECKS) {
+    test(`page contract: ${name}`, () => run(BASE, true));
   }
 });
 

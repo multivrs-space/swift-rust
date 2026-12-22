@@ -6,6 +6,7 @@ const MENU_LINKS = [
   { href: "/", label: "Home" },
   { href: "/docs", label: "Docs" },
   { href: "/docs/components", label: "Components" },
+  { href: "/docs/charts", label: "Charts" },
 ];
 
 export function MobileMenu() {
@@ -17,10 +18,13 @@ export function MobileMenu() {
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") setOpen(false);
     };
+    const page = document.querySelector("main");
     document.body.style.overflow = "hidden";
+    page?.setAttribute("inert", "");
     window.addEventListener("keydown", closeOnEscape);
     return () => {
       document.body.style.overflow = previousOverflow;
+      page?.removeAttribute("inert");
       window.removeEventListener("keydown", closeOnEscape);
     };
   }, [open]);
@@ -41,7 +45,7 @@ export function MobileMenu() {
       {open && (
         <div
           id="mobile-site-menu"
-          className="fixed inset-x-0 bottom-0 top-14 z-40 overflow-y-auto border-t border-border bg-bg/98 backdrop-blur-xl xl:hidden"
+          className="fixed inset-x-0 bottom-0 top-14 z-40 overflow-y-auto border-t border-border bg-bg xl:hidden"
         >
           <div className="mx-auto w-full max-w-5xl px-5 py-8 sm:px-8 md:px-10 lg:px-12">
             <div className="max-w-72">

@@ -1,4 +1,4 @@
-import * as React from "react";
+import type * as React from "react";
 import { cn } from "@/lib/utils";
 
 export type BadgeVariant =
@@ -11,12 +11,15 @@ export type BadgeVariant =
 export type BadgeSize = "default" | "sm" | "lg";
 
 const VARIANTS: Record<BadgeVariant, string> = {
-  default: "border-transparent bg-primary text-primary-foreground",
-  secondary: "border-transparent bg-secondary text-secondary-foreground",
-  destructive: "border-transparent bg-destructive text-destructive-foreground",
-  outline: "border-border text-foreground",
-  success: "border-transparent bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",
-  warning: "border-transparent bg-amber-500/15 text-amber-700 dark:text-amber-400",
+  default: "ui-solid ui-shape border-transparent bg-primary text-primary-foreground",
+  secondary: "ui-control ui-shape border-transparent bg-secondary text-secondary-foreground",
+  destructive:
+    "ui-solid ui-shape [--ui-tone:var(--color-destructive)] [--ui-on-tone:var(--color-destructive-foreground)] border-transparent bg-destructive text-destructive-foreground",
+  outline: "ui-control ui-shape border-border text-foreground",
+  success:
+    "ui-tint [--ui-tone:#10b981] border-transparent bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",
+  warning:
+    "ui-tint [--ui-tone:#f59e0b] border-transparent bg-amber-500/15 text-amber-700 dark:text-amber-400",
 };
 
 const SIZES: Record<BadgeSize, string> = {

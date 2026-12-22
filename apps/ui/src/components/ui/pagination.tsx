@@ -1,4 +1,3 @@
-import * as React from "react";
 import { cn } from "@/lib/utils";
 
 export interface PaginationProps {
@@ -16,26 +15,32 @@ export function Pagination({ page, total, onChange, className }: PaginationProps
   }
 
   return (
-    <nav className={cn("flex items-center gap-1", className)}>
+    <nav aria-label="Pagination" className={cn("flex items-center gap-1", className)}>
       <button
         type="button"
+        aria-label="Previous page"
         onClick={() => onChange(Math.max(1, page - 1))}
         disabled={page === 1}
-        className="inline-flex h-8 items-center gap-1 rounded-md px-2 text-sm hover:bg-muted disabled:opacity-50"
+        className="ui-control inline-flex h-8 items-center gap-1 rounded-md px-2 text-sm hover:bg-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-50"
       >
         ←
       </button>
       {pages.map((p, i) =>
         p === "ellipsis" ? (
-          <span key={`e${i}`} className="px-2 text-muted-foreground">…</span>
+          // biome-ignore lint/suspicious/noArrayIndexKey: gaps have no identity of their own
+          <span key={`gap-${i}`} aria-hidden className="px-2 text-muted-foreground">
+            …
+          </span>
         ) : (
           <button
             key={p}
             type="button"
+            aria-label={`Page ${p}`}
+            aria-current={p === page ? "page" : undefined}
             onClick={() => onChange(p)}
             className={cn(
-              "h-8 w-8 rounded-md text-sm transition-colors",
-              p === page ? "bg-primary text-primary-foreground" : "hover:bg-muted",
+              "size-8 rounded-md text-sm transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/50",
+              p === page ? "ui-solid bg-primary text-primary-foreground" : "hover:bg-muted",
             )}
           >
             {p}
@@ -44,9 +49,10 @@ export function Pagination({ page, total, onChange, className }: PaginationProps
       )}
       <button
         type="button"
+        aria-label="Next page"
         onClick={() => onChange(Math.min(total, page + 1))}
         disabled={page === total}
-        className="inline-flex h-8 items-center gap-1 rounded-md px-2 text-sm hover:bg-muted disabled:opacity-50"
+        className="ui-control inline-flex h-8 items-center gap-1 rounded-md px-2 text-sm hover:bg-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-50"
       >
         →
       </button>

@@ -1,0 +1,154 @@
+import type { ComponentType } from "react";
+import AccordionExample from "./accordion";
+import AlertExample from "./alert";
+import AlertDialogExample from "./alert-dialog";
+import AspectRatioExample from "./aspect-ratio";
+import AttachmentExample from "./attachment";
+import AvatarExample from "./avatar";
+import BadgeExample from "./badge";
+import BreadcrumbExample from "./breadcrumb";
+import BubbleExample from "./bubble";
+import ButtonExample from "./button";
+import ButtonGroupExample from "./button-group";
+import CalendarExample from "./calendar";
+import CalloutExample from "./callout";
+import CardExample from "./card";
+import CarouselExample from "./carousel";
+import ChartExample from "./chart";
+import CheckboxExample from "./checkbox";
+import CodeExample from "./code";
+import CodeBlockExample from "./code-block";
+import CollapsibleExample from "./collapsible";
+import ComboboxExample from "./combobox";
+import CommandExample from "./command";
+import ContextMenuExample from "./context-menu";
+import DataTableExample from "./data-table";
+import DatePickerExample from "./date-picker";
+import DialogExample from "./dialog";
+import DirectionExample from "./direction";
+import DrawerExample from "./drawer";
+import DropdownMenuExample from "./dropdown-menu";
+import EmptyExample from "./empty";
+import FieldExample from "./field";
+import FileUploadExample from "./file-upload";
+import FormExample from "./form";
+import HoverCardExample from "./hover-card";
+import InputExample from "./input";
+import InputGroupExample from "./input-group";
+import InputOtpExample from "./input-otp";
+import ItemExample from "./item";
+import KbdExample from "./kbd";
+import LabelExample from "./label";
+import LinkButtonExample from "./link-button";
+import MarkerExample from "./marker";
+import MenubarExample from "./menubar";
+import MessageExample from "./message";
+import MessageScrollerExample from "./message-scroller";
+import NativeSelectExample from "./native-select";
+import NavbarExample from "./navbar";
+import NavigationMenuExample from "./navigation-menu";
+import PaginationExample from "./pagination";
+import PopoverExample from "./popover";
+import ProgressExample from "./progress";
+import QuestionnaireExample from "./questionnaire";
+import RadioGroupExample from "./radio-group";
+import ResizableExample from "./resizable";
+import RichTextEditorExample from "./rich-text-editor";
+import ScrollAreaExample from "./scroll-area";
+import SelectExample from "./select";
+import SeparatorExample from "./separator";
+import SheetExample from "./sheet";
+import SidebarExample from "./sidebar";
+import SkeletonExample from "./skeleton";
+import SliderExample from "./slider";
+import SonnerExample from "./sonner";
+import SpinnerExample from "./spinner";
+import StepperExample from "./stepper";
+import SwitchExample from "./switch";
+import TableExample from "./table";
+import TabsExample from "./tabs";
+import TextareaExample from "./textarea";
+import ToastExample from "./toast";
+import ToggleExample from "./toggle";
+import ToggleGroupExample from "./toggle-group";
+import TooltipExample from "./tooltip";
+import TraceExample from "./trace";
+import TypographyExample from "./typography";
+
+export const EXAMPLES: Record<string, ComponentType> = {
+  accordion: AccordionExample,
+  alert: AlertExample,
+  "alert-dialog": AlertDialogExample,
+  "aspect-ratio": AspectRatioExample,
+  attachment: AttachmentExample,
+  avatar: AvatarExample,
+  badge: BadgeExample,
+  breadcrumb: BreadcrumbExample,
+  bubble: BubbleExample,
+  button: ButtonExample,
+  "button-group": ButtonGroupExample,
+  calendar: CalendarExample,
+  callout: CalloutExample,
+  card: CardExample,
+  carousel: CarouselExample,
+  chart: ChartExample,
+  checkbox: CheckboxExample,
+  code: CodeExample,
+  "code-block": CodeBlockExample,
+  collapsible: CollapsibleExample,
+  combobox: ComboboxExample,
+  command: CommandExample,
+  "context-menu": ContextMenuExample,
+  "data-table": DataTableExample,
+  "date-picker": DatePickerExample,
+  dialog: DialogExample,
+  direction: DirectionExample,
+  drawer: DrawerExample,
+  "dropdown-menu": DropdownMenuExample,
+  empty: EmptyExample,
+  field: FieldExample,
+  "file-upload": FileUploadExample,
+  form: FormExample,
+  "hover-card": HoverCardExample,
+  input: InputExample,
+  "input-group": InputGroupExample,
+  "input-otp": InputOtpExample,
+  item: ItemExample,
+  kbd: KbdExample,
+  label: LabelExample,
+  "link-button": LinkButtonExample,
+  marker: MarkerExample,
+  menubar: MenubarExample,
+  message: MessageExample,
+  "message-scroller": MessageScrollerExample,
+  "native-select": NativeSelectExample,
+  navbar: NavbarExample,
+  "navigation-menu": NavigationMenuExample,
+  pagination: PaginationExample,
+  popover: PopoverExample,
+  progress: ProgressExample,
+  questionnaire: QuestionnaireExample,
+  "radio-group": RadioGroupExample,
+  resizable: ResizableExample,
+  "rich-text-editor": RichTextEditorExample,
+  "scroll-area": ScrollAreaExample,
+  select: SelectExample,
+  separator: SeparatorExample,
+  sheet: SheetExample,
+  sidebar: SidebarExample,
+  skeleton: SkeletonExample,
+  slider: SliderExample,
+  sonner: SonnerExample,
+  spinner: SpinnerExample,
+  stepper: StepperExample,
+  switch: SwitchExample,
+  table: TableExample,
+  tabs: TabsExample,
+  textarea: TextareaExample,
+  toast: ToastExample,
+  toggle: ToggleExample,
+  "toggle-group": ToggleGroupExample,
+  tooltip: TooltipExample,
+  trace: TraceExample,
+  typography: TypographyExample,
+};

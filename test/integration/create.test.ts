@@ -76,16 +76,16 @@ describe("create-swift-rust: UI kit selection", () => {
     for (const name of ["accordion", "alert", "avatar", "button", "card", "input", "label"]) {
       expect(existsSync(join(ui, `${name}.tsx`))).toBe(true);
     }
-    // The button must carry the third (design) dimension.
-    const button = readFileSync(join(ui, "button.tsx"), "utf8");
-    expect(button).toContain("ButtonDesign");
-    expect(button).toContain('"glass"');
-    // cn helper lands at lib/utils.ts; the home page is a professional starter, not a style sampler.
+    // The styles come with the components, and the app loads them.
+    expect(readFileSync(join(ui, "design.ts"), "utf8")).toContain('"glass"');
+    expect(existsSync(join(ui, "designs.css"))).toBe(true);
+    expect(readFileSync(join(a, "src", "app", "globals.css"), "utf8")).toContain(
+      '@import "../components/ui/designs.css";',
+    );
+    // cn helper lands at lib/utils.ts; the home page uses the scaffolded button.
     expect(existsSync(join(a, "src", "lib", "utils.ts"))).toBe(true);
     const page = readFileSync(join(a, "src", "app", "page.tsx"), "utf8");
-    expect(page).toContain("quiet, professional baseline");
-    expect(page).toContain("Project health");
-    expect(page).not.toContain("One button, every style");
+    expect(page).toContain('from "@/components/ui/button"');
     // A UI kit implies Tailwind even though --tailwind wasn't passed.
     expect(existsSync(join(a, "src", "app", "globals.css"))).toBe(true);
     // swift-rust ui doesn't need class-variance-authority.
@@ -127,6 +127,54 @@ describe("create-swift-rust: UI kit selection", () => {
     const a = scaffold(["--minimal", "--no-ui", "--tailwind"]);
     expect(existsSync(join(a, "src", "components", "ui"))).toBe(false);
     expect(existsSync(join(a, "components.json"))).toBe(false);
+  });
+});
+
+describe("create-swift-rust: generated code is clean", () => {
+  const variants = [
+    ["--minimal", "--no-tailwind", "--no-ui"],
+    ["--minimal", "--tailwind", "--no-ui"],
+    ["--minimal", "--swift-rust-ui"],
+    ["--minimal", "--shadcn"],
+    ["--minimal", "--js", "--no-tailwind", "--no-src-dir"],
+    ["--full"],
+  ];
+  const biome = join(ROOT, "node_modules", ".bin", "biome");
+
+  for (const args of variants) {
+    test(`${args.join(" ")} passes its own lint`, () => {
+      const a = scaffold(args);
+      const r = spawnSync(biome, ["check", ".", "--vcs-enabled=false"], {
+        cwd: a,
+        encoding: "utf8",
+      });
+      expect(r.status, `${r.stdout}\n${r.stderr}`).toBe(0);
+    });
+  }
+
+  test("styles use only defined tokens and the fonts the layout loads", () => {
+    for (const args of variants) {
+      const a = scaffold(args);
+      const app = existsSync(join(a, "src")) ? join(a, "src", "app") : join(a, "app");
+      const css = readFileSync(join(app, "globals.css"), "utf8");
+      const defined = new Set([...css.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]));
+      const used = [...css.matchAll(/var\((--[\w-]+)/g)].map((m) => m[1]);
+      const fromLayout = ["--font-geist", "--font-geist-mono"];
+      expect(used.filter((name) => !defined.has(name) && !fromLayout.includes(name ?? ""))).toEqual(
+        [],
+      );
+      expect(css).not.toMatch(/(--[\w-]+):\s*var\(\1[,)]/);
+      expect(
+        readFileSync(join(app, `layout.${args.includes("--js") ? "jsx" : "tsx"}`), "utf8"),
+      ).not.toContain("googleapis");
+    }
+  });
+
+  test("links point at the live documentation", () => {
+    const a = scaffold(["--minimal", "--swift-rust-ui"]);
+    for (const file of ["README.md", "src/app/page.tsx"]) {
+      expect(readFileSync(join(a, file), "utf8")).not.toContain("vercel.app");
+    }
   });
 });
 

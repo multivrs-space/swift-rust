@@ -8,9 +8,8 @@ export const metadata: Metadata = {
 
 export default function CliPage() {
   return (
-    <article className="mx-auto max-w-3xl">
+    <article className="mx-auto max-w-4xl">
       <DocHeader
-        eyebrow="Docs"
         title="CLI"
         lead="The @swift-rust/ui CLI scaffolds the cn() helper and copies component source into your project."
       />
@@ -31,6 +30,10 @@ bunx @swift-rust/ui add dialog --overwrite`}</Code>
         Paths are detected from your project: a <InlineCode>src/</InlineCode> layout writes to{" "}
         <InlineCode>src/components/ui</InlineCode>, otherwise <InlineCode>components/ui</InlineCode>
         .
+      </DocP>
+      <DocP>
+        The first time, it also copies <InlineCode>designs.css</InlineCode>, which holds the styles,
+        and imports it in your <InlineCode>globals.css</InlineCode>.
       </DocP>
 
       <DocH2>list</DocH2>

@@ -1,5 +1,6 @@
 import { existsSync, statSync } from "node:fs";
 import { dirname, extname, resolve, sep } from "node:path";
+import { rewrittenRequest } from "./render-core.mjs";
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -91,7 +92,7 @@ function serveImage(url, staticRoot) {
  * their handlers, falls back to files in the static dir when present, and
  * returns 404 for everything else.
  */
-export async function startServer({ routes, dispatch = null, notFoundHtml, staticDir = "static", register }) {
+export async function startServer({ routes, dispatch = null, notFoundHtml, staticDir = "static", staticHeaders = [], register }) {
   if (typeof Bun === "undefined" || typeof Bun.serve !== "function") {
     throw new Error("server.mjs must be started with Bun: `bun server.mjs`");
   }
@@ -103,7 +104,10 @@ export async function startServer({ routes, dispatch = null, notFoundHtml, stati
   const notFound = () =>
     new Response(notFoundHtml, { status: 404, headers: { "content-type": "text/html; charset=utf-8" } });
 
-  async function handle(request) {
+  // Headers from the config.ts and revalidate.ts of pages made during the build.
+  const pageHeaders = new Map(staticHeaders);
+
+  async function handle(request, state) {
     const url = new URL(request.url);
     const { pathname } = url;
     if (pathname === "/_swift-rust/image") return serveImage(url, staticRoot);
@@ -113,7 +117,14 @@ export async function startServer({ routes, dispatch = null, notFoundHtml, stati
     }
     for (const route of compiled) {
       if (!route.re.test(pathname)) continue;
-      const response = await route.handler(request);
+      const response = await route.handler.handle(request, state);
+      if (response.rewrite) {
+        const { target, state: next } = response.rewrite;
+        const answer = await handle(rewrittenRequest(request, target), next);
+        const out = new Response(answer.body, answer);
+        for (const c of next.setCookies) if (!out.headers.getSetCookie().includes(c)) out.headers.append("set-cookie", c);
+        return out;
+      }
       // A page that called notFound() gets the app's not-found page.
       if (response.status === 404 && response.headers.get("x-swift-rust-not-found")) return notFound();
       return response;
@@ -124,7 +135,9 @@ export async function startServer({ routes, dispatch = null, notFoundHtml, stati
       if (file) {
         return fileResponse(
           file,
-          pathname.startsWith("/_swift-rust/client/") ? { "cache-control": "public, max-age=31536000, immutable" } : {},
+          pathname.startsWith("/_swift-rust/client/")
+            ? { "cache-control": "public, max-age=31536000, immutable" }
+            : pageHeaders.get(pathname.replace(/\/+$/, "") || "/"),
         );
       }
     }
@@ -132,23 +145,32 @@ export async function startServer({ routes, dispatch = null, notFoundHtml, stati
   }
 
   const port = Number.parseInt(process.env.PORT || "", 10) || 8080;
-  const server = Bun.serve({
-    hostname: "0.0.0.0",
-    port,
-    async fetch(request) {
-      const start = performance.now();
-      let response;
-      try {
-        response = await handle(request);
-      } catch (err) {
-        console.error(`[swift-rust] ${request.method} ${request.url} failed:`, err);
-        response = new Response("Internal Server Error", { status: 500 });
-      }
-      const ms = (performance.now() - start).toFixed(1);
-      console.log(`${request.method} ${new URL(request.url).pathname} ${response.status} ${ms}ms`);
-      return response;
-    },
-  });
+  let server;
+  try {
+    server = Bun.serve({
+      hostname: "0.0.0.0",
+      port,
+      // Bun's default of 10 seconds would cut off pages that take longer.
+      idleTimeout: 255,
+      async fetch(request) {
+        const start = performance.now();
+        let response;
+        try {
+          response = await handle(request);
+        } catch (err) {
+          console.error(`[swift-rust] ${request.method} ${request.url} failed:`, err?.stack ?? err);
+          response = new Response("Internal Server Error", { status: 500 });
+        }
+        const ms = (performance.now() - start).toFixed(1);
+        console.log(`${request.method} ${new URL(request.url).pathname} ${response.status} ${ms}ms`);
+        return response;
+      },
+    });
+  } catch (err) {
+    if (err?.code !== "EADDRINUSE") throw err;
+    console.error(`[swift-rust] port ${port} is already in use. Stop the other program, or set PORT to another number.`);
+    process.exit(1);
+  }
 
   const shutdown = () => {
     server.stop();

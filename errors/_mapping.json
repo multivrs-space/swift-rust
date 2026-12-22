@@ -258,6 +258,7 @@
     { "slug": "_swift-rust-pdf-load-failed", "include": true, "code": "SR0152", "category": "pdf", "severity": "error" },
     { "slug": "_swift-rust-pdf-render-failed", "include": true, "code": "SR0153", "category": "pdf", "severity": "error" },
     { "slug": "_swift-rust-video-media-error", "include": true, "code": "SR0154", "category": "video", "severity": "error" },
-    { "slug": "_swift-rust-video-invalid-id", "include": true, "code": "SR0155", "category": "video", "severity": "error" }
+    { "slug": "_swift-rust-video-invalid-id", "include": true, "code": "SR0155", "category": "video", "severity": "error" },
+    { "slug": "_swift-rust-react-component-mistake", "include": true, "code": "SR0156", "category": "runtime", "severity": "error" }
   ]
 }

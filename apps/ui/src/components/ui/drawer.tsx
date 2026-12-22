@@ -1,77 +1,56 @@
 "use client";
-import * as React from "react";
+import type * as React from "react";
+import {
+  type ModalButtonProps,
+  ModalClose,
+  ModalDescription,
+  ModalPanel,
+  type ModalPanelProps,
+  ModalRoot,
+  type ModalRootProps,
+  ModalTitle,
+  ModalTrigger,
+} from "@/components/ui/modal";
 import { cn } from "@/lib/utils";
 
-const DrawerContext = React.createContext<{ open: boolean; setOpen: (v: boolean) => void } | null>(null);
-
-export function Drawer({
-  open: controlled,
-  onOpenChange,
-  children,
-}: {
-  open?: boolean;
-  onOpenChange?: (v: boolean) => void;
-  children: React.ReactNode;
-}) {
-  const [internal, setInternal] = React.useState(false);
-  const open = controlled ?? internal;
-  const setOpen = (v: boolean) => {
-    if (controlled === undefined) setInternal(v);
-    onOpenChange?.(v);
-  };
-  return <DrawerContext.Provider value={{ open, setOpen }}>{children}</DrawerContext.Provider>;
+export function Drawer(props: ModalRootProps) {
+  return <ModalRoot {...props} />;
 }
 
-export function DrawerTrigger({ asChild, children }: { asChild?: boolean; children: React.ReactNode }) {
-  const ctx = React.useContext(DrawerContext);
-  if (asChild && React.isValidElement(children)) {
-    return React.cloneElement(children as React.ReactElement<{ onClick?: () => void }>, {
-      onClick: () => ctx?.setOpen(true),
-    });
-  }
-  return <button type="button" onClick={() => ctx?.setOpen(true)}>{children}</button>;
+export function DrawerTrigger(props: ModalButtonProps) {
+  return <ModalTrigger {...props} />;
 }
 
-export function DrawerContent({ className, children }: { className?: string; children: React.ReactNode }) {
-  const ctx = React.useContext(DrawerContext);
-  if (!ctx?.open) return null;
+export function DrawerContent({ className, children, ...props }: ModalPanelProps) {
   return (
-    <>
-      <div className="fixed inset-0 z-50 bg-black/60" onClick={() => ctx.setOpen(false)} aria-hidden />
-      <div
-        role="dialog"
-        aria-modal
-        className={cn(
-          "fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[85vh] w-full max-w-lg flex-col gap-4 rounded-t-2xl border border-border bg-background p-6 shadow-lg",
-          className,
-        )}
-      >
-        <div className="mx-auto h-1.5 w-12 rounded-full bg-muted" />
-        {children}
-      </div>
-    </>
+    <ModalPanel
+      className={cn(
+        "ui-shape inset-x-0 bottom-0 top-auto mx-auto mb-0 mt-auto max-h-[85dvh] w-full max-w-lg flex-col gap-4 overflow-y-auto rounded-t-2xl border-b-0 p-6 open:flex starting:open:translate-y-12",
+        className,
+      )}
+      {...props}
+    >
+      {children}
+    </ModalPanel>
   );
 }
 
-export function DrawerClose({ asChild, children }: { asChild?: boolean; children: React.ReactNode }) {
-  const ctx = React.useContext(DrawerContext);
-  if (asChild && React.isValidElement(children)) {
-    return React.cloneElement(children as React.ReactElement<{ onClick?: () => void }>, {
-      onClick: () => ctx?.setOpen(false),
-    });
-  }
-  return <button type="button" onClick={() => ctx?.setOpen(false)}>{children}</button>;
+export function DrawerClose(props: ModalButtonProps) {
+  return <ModalClose {...props} />;
 }
 
 export function DrawerHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("flex flex-col gap-1.5 text-center sm:text-left", className)} {...props} />;
+  return <div className={cn("flex flex-col gap-1.5 text-left", className)} {...props} />;
 }
+
 export function DrawerFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return <div className={cn("mt-auto flex flex-col gap-2", className)} {...props} />;
 }
-export function DrawerTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
-  return <h2 className={cn("text-lg font-semibold", className)} {...props} />;
+
+export function DrawerTitle(props: React.HTMLAttributes<HTMLHeadingElement>) {
+  return <ModalTitle {...props} />;
 }
-export function DrawerDescription({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) {
-  return <p className={cn("text-sm text-muted-foreground", className)} {...props} />;
+
+export function DrawerDescription(props: React.HTMLAttributes<HTMLParagraphElement>) {
+  return <ModalDescription {...props} />;
 }

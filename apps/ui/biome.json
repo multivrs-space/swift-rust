@@ -1,12 +1,33 @@
 {
   "root": false,
-  "extends": ["../../biome.json"],
+  "extends": [
+    "../../biome.json"
+  ],
+  "files": {
+    "includes": [
+      "src/**"
+    ]
+  },
   "linter": {
     "rules": {
       "a11y": {
         "noSvgWithoutTitle": "off",
-        "useButtonType": "off"
+        "useButtonType": "off",
+        "noLabelWithoutControl": {
+          "level": "error",
+          "options": {
+            "inputComponents": [
+              "Checkbox",
+              "Switch"
+            ]
+          }
+        }
       }
+    }
+  },
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
     }
   }
 }

@@ -3,7 +3,7 @@
 // every module they import. Used by the dev server (in memory) and by
 // `swift-rust build` (written under static/_swift-rust/client/<build>/).
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { basename, dirname, extname, join, relative, resolve, sep } from "node:path";
+import { basename, dirname, extname, join, posix, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isAbsoluteBuildPath, isLocalBuildSpecifier } from "./runtime/path-specifier.mjs";
 
@@ -223,6 +223,11 @@ export function islandBoundaryPlugin({ cwd, onIsland, skip = new Set(), external
   return {
     name: "sr-client-islands",
     setup(build) {
+      // Stylesheets are processed on their own. Bundling them here as well would only
+      // fail on addresses such as `url("/photo.jpg")`, which point into public/.
+      build.onLoad({ filter: /\.css$/ }, (args) =>
+        args.path.endsWith(".module.css") ? undefined : { contents: "", loader: "js" },
+      );
       build.onResolve({ filter: /.*/ }, (args) => {
         if (!args.importer || args.kind === "entry-point" || args.kind === "entry-point-build") return undefined;
         const p = args.path;
@@ -311,8 +316,27 @@ export class ClientGraphError extends Error {
 }
 
 /**
+ * Bun 1.3 prefixes `publicPath` to chunk paths relative to the importing file
+ * (`<base>../../_chunks/x.js`), which resolves outside `base`. Rewrites those
+ * specifiers to the emitted file; output from newer Bun is left as is.
+ */
+export function repairChunkSpecifiers(files, base) {
+  const escaped = base.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const specifier = new RegExp(`(["'\`])${escaped}([^"'\`\\s]+)\\1`, "g");
+  for (const [rel, file] of files) {
+    if (typeof file.contents !== "string") continue;
+    file.contents = file.contents.replace(specifier, (match, quote, path) => {
+      if (files.has(path)) return match;
+      const resolved = posix.join(posix.dirname(rel), path);
+      return files.has(resolved) ? `${quote}${base}${resolved}${quote}` : match;
+    });
+  }
+}
+
+/**
  * Builds the runtime and every module in `modules` with code splitting.
- * Returns `{ files, manifest, base }`: `files` maps paths under `base` to
+ * Returns `{ files, maps, manifest, base }`: `maps` holds the source maps of a
+ * development build by file; `files` maps paths under `base` to
  * `{ contents, type }` and includes `boot.js`; `manifest` maps island ids to
  * their module URLs.
  */
@@ -341,6 +365,7 @@ export function start(config) { return startRuntime({ React, ReactDOMClient, flu
       format: "esm",
       target: "browser",
       minify,
+      sourcemap: dev ? "external" : "none",
       // Absolute chunk imports, so an entry can be served from any path.
       publicPath: base,
       define: { "process.env.NODE_ENV": JSON.stringify(dev ? "development" : "production"), ...define },
@@ -359,13 +384,19 @@ export function start(config) { return startRuntime({ React, ReactDOMClient, flu
   if (!result.success) throw new ClientGraphError("The client bundle failed to build", result.logs);
 
   const files = new Map();
+  const maps = new Map();
   const entries = [];
   for (const output of result.outputs) {
     const rel = toPosix(output.path).replace(/^\.\//, "");
+    if (output.kind === "sourcemap") {
+      maps.set(rel.replace(/\.map$/, ""), await output.json());
+      continue;
+    }
     const contents = output.kind === "asset" ? new Uint8Array(await output.arrayBuffer()) : await output.text();
     files.set(rel, { contents, type: output.type || "text/javascript" });
     if (output.kind === "entry-point") entries.push(rel);
   }
+  repairChunkSpecifiers(files, base);
   const outputFor = (abs) => {
     const stem = toPosix(relative(root, abs)).replace(/\.[^./]+$/, "");
     const escaped = stem.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -378,6 +409,7 @@ export function start(config) { return startRuntime({ React, ReactDOMClient, flu
   const runtimeRel = scratchRel.slice(scratchRel.lastIndexOf("/") + 1);
   files.set(runtimeRel, files.get(scratchRel));
   files.delete(scratchRel);
+  if (maps.has(scratchRel)) maps.set(runtimeRel, maps.get(scratchRel));
   const manifest = {};
   for (const abs of list) {
     const rel = outputFor(abs);
@@ -385,7 +417,7 @@ export function start(config) { return startRuntime({ React, ReactDOMClient, flu
   }
   const boot = `import { start } from "./${runtimeRel}";\nstart(${JSON.stringify({ manifest, build, dev })});\n`;
   files.set("boot.js", { contents: boot, type: "text/javascript;charset=utf-8" });
-  return { files, manifest, base };
+  return { files, maps, manifest, base };
 }
 
 /** Public env (NEXT_PUBLIC_* / SWIFT_RUST_PUBLIC_*) inlined into client code. */

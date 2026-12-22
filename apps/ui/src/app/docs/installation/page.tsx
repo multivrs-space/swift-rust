@@ -9,9 +9,8 @@ export const metadata: Metadata = {
 
 export default function InstallationPage() {
   return (
-    <article className="mx-auto max-w-3xl">
+    <article className="mx-auto max-w-4xl">
       <DocHeader
-        eyebrow="Docs"
         title="Installation"
         lead="Add swift-rust ui to a new or existing project. Components are copied in via the CLI — no runtime dependency."
       />
@@ -35,6 +34,14 @@ bunx @swift-rust/ui add button card input`}</Code>
         The CLI detects a <InlineCode>src/</InlineCode> layout and writes to{" "}
         <InlineCode>src/components/ui</InlineCode>, adding <InlineCode>clsx</InlineCode> and{" "}
         <InlineCode>tailwind-merge</InlineCode> for you.
+      </DocP>
+      <DocP>
+        Components take their colours from your stylesheet. If your project doesn't have them yet,
+        copy the{" "}
+        <a className="text-fg underline underline-offset-4" href="/docs/theming#stylesheet">
+          whole stylesheet
+        </a>{" "}
+        into your <InlineCode>globals.css</InlineCode>.
       </DocP>
 
       <Alert variant="info" className="mt-8">

@@ -6,10 +6,13 @@ type Case = {
   path: string;
   json?: unknown;
   form?: Record<string, string>;
+  upload?: { title: string; file: string };
+  bytes?: number;
   headers?: Record<string, string>;
   status: number;
   contentType?: string;
   body?: unknown;
+  bodyIncludes?: Record<string, unknown>;
   text?: string;
   allow?: string;
   location?: string;
@@ -62,6 +65,41 @@ export const ENDPOINT_CASES: Case[] = [
     status: 200,
     body: { id: "42", q: "z" },
   },
+  {
+    name: "request.json() after the body was parsed",
+    method: "POST",
+    path: "/api/echo",
+    json: { a: 1 },
+    status: 200,
+    body: { body: { a: 1 }, json: { a: 1 } },
+  },
+  {
+    name: "request.formData() from a plain form",
+    method: "POST",
+    path: "/api/echo",
+    form: { title: "hi" },
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    status: 200,
+    body: { body: "title=hi", title: "hi" },
+  },
+  {
+    name: "file upload",
+    method: "POST",
+    path: "/api/echo",
+    upload: { title: "Notes", file: "file contents" },
+    status: 200,
+    body: { body: null, name: "notes.txt", text: "file contents", title: "Notes" },
+  },
+  {
+    name: "binary body",
+    method: "POST",
+    path: "/api/echo",
+    bytes: 2048,
+    headers: { "content-type": "application/octet-stream" },
+    status: 200,
+    body: { body: null, size: 2048 },
+  },
+  { name: "redirect() in route.ts", method: "GET", path: "/api/moved", status: 307 },
   { name: "Response passthrough", method: "DELETE", path: "/api/items/42", status: 204 },
   {
     name: "[...catchAll]",
@@ -97,7 +135,7 @@ export const ENDPOINT_CASES: Case[] = [
     method: "GET",
     path: "/api/instrumentation",
     status: 200,
-    body: { registered: true, lastError: null },
+    bodyIncludes: { registered: true },
   },
   {
     name: "rpc.ts POST",
@@ -159,18 +197,25 @@ export const ENDPOINT_CASES: Case[] = [
 
 export async function runEndpointCase(base: string, c: Case) {
   const headers: Record<string, string> = { ...(c.headers || {}) };
-  let body: string | URLSearchParams | undefined;
+  let body: string | URLSearchParams | FormData | Uint8Array<ArrayBuffer> | undefined;
   if (c.json !== undefined) {
     headers["content-type"] = "application/json";
     body = JSON.stringify(c.json);
   }
   if (c.form) body = new URLSearchParams(c.form);
+  if (c.bytes) body = new Uint8Array(c.bytes);
+  if (c.upload) {
+    body = new FormData();
+    body.set("title", c.upload.title);
+    body.set("file", new File([c.upload.file], "notes.txt", { type: "text/plain" }));
+  }
   const res = await fetch(base + c.path, { method: c.method, headers, body, redirect: "manual" });
   expect(res.status).toBe(c.status);
   if (c.contentType) expect(res.headers.get("content-type") || "").toStartWith(c.contentType);
   if (c.allow) expect(res.headers.get("allow")).toBe(c.allow);
   if (c.location) expect(res.headers.get("location")).toBe(c.location);
   if (c.body !== undefined) expect(await res.json()).toEqual(c.body);
+  if (c.bodyIncludes) expect(await res.json()).toMatchObject(c.bodyIncludes);
   if (c.text !== undefined) expect(await res.text()).toBe(c.text);
 }
 

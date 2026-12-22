@@ -7,9 +7,9 @@ export const ScrollArea = React.forwardRef<HTMLDivElement, React.HTMLAttributes<
       ref={ref}
       className={cn(
         "relative overflow-auto",
-        "[scrollbar-width:thin] [scrollbar-color:var(--color-border-strong)_transparent]",
+        "[scrollbar-width:thin] [scrollbar-color:var(--color-input)_transparent]",
         "[&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar]:h-2",
-        "[&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-border-strong",
+        "[&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-input",
         "[&::-webkit-scrollbar-track]:bg-transparent",
         className,
       )}

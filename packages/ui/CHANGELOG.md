@@ -1,5 +1,17 @@
 # @swift-rust/ui
 
+## 0.8.0
+
+### Minor Changes
+
+- Add `Chart`: area, line, bar, pie, radar, radial, scatter and heatmap charts in 24 variants, drawn on the server with no library. Drag to compare two points, read it with the arrow keys, or show the numbers as a table. `BarChart` still works, and is now drawn by `Chart`.
+
+- Add `AvatarGroup`, which can count the ones it leaves out, and `AvatarBadge`.
+
+### Patch Changes
+
+- `Avatar` shows the picture over the fallback instead of beside it, and keeps the fallback when the picture can't be loaded. `AvatarImage` moved to `avatar-image.tsx`, which the CLI adds with it.
+
 ## 0.7.2
 
 ### Patch Changes

@@ -1,17 +1,17 @@
 import * as React from "react";
+import { AvatarImage } from "@/components/ui/avatar-image";
+import { type Design, designClass } from "@/components/ui/design";
 import { cn } from "@/lib/utils";
 
 /**
  * swift-rust ui · Avatar
  *
  * size   — xs, sm, default, md, lg
- * design — flat, soft, 3d, glass, neo, brutal, gradient
- *
- * The gradient design renders a gradient ring; brutal squares the corners.
+ * design — a look from designs.css, such as glass or brutal
  */
 
 export type AvatarSize = "default" | "xs" | "sm" | "md" | "lg";
-export type AvatarDesign = "flat" | "soft" | "3d" | "glass" | "neo" | "brutal" | "gradient";
+export type AvatarDesign = Design;
 
 const SIZES: Record<AvatarSize, string> = {
   xs: "size-6 text-[10px]",
@@ -21,35 +21,19 @@ const SIZES: Record<AvatarSize, string> = {
   lg: "size-12 text-base",
 };
 
-const DESIGNS: Record<AvatarDesign, string> = {
-  flat: "",
-  soft: "ring-4 ring-secondary",
-  // Depth via a darker bottom lip + a sheen over the fallback face.
-  "3d": "border-b-[3px] border-b-black/30 bg-linear-to-b from-white/30 to-black/10 dark:border-b-black/50",
-  // Liquid glass ring with vibrancy.
-  glass: "ring-2 ring-white/50 backdrop-blur-xl backdrop-saturate-200 shadow-[0_2px_10px_rgba(31,38,135,0.2)] dark:ring-white/25",
-  neo:
-    "shadow-[4px_4px_8px_rgba(0,0,0,0.15),-4px_-4px_8px_rgba(255,255,255,0.8)] " +
-    "dark:shadow-[4px_4px_8px_rgba(0,0,0,0.6),-4px_-4px_8px_rgba(255,255,255,0.06)]",
-  brutal:
-    "rounded-none border-2 border-foreground shadow-[3px_3px_0_0_var(--color-foreground)] " +
-    "[&_[data-avatar-img]]:rounded-none [&_[data-avatar-fallback]]:rounded-none",
-  gradient: "p-0.5 bg-linear-to-br from-violet-500 via-fuchsia-500 to-orange-400",
-};
-
 export interface AvatarProps extends React.HTMLAttributes<HTMLDivElement> {
   size?: AvatarSize;
   design?: AvatarDesign;
 }
 
 const Avatar = React.forwardRef<HTMLDivElement, AvatarProps>(
-  ({ className, size = "default", design = "flat", ...props }, ref) => (
+  ({ className, size = "default", design, ...props }, ref) => (
     <div
       ref={ref}
       className={cn(
-        "relative flex shrink-0 overflow-hidden rounded-full",
+        "ui-card ui-shape relative isolate flex shrink-0 rounded-full",
         SIZES[size],
-        DESIGNS[design],
+        designClass(design),
         className,
       )}
       {...props}
@@ -58,26 +42,12 @@ const Avatar = React.forwardRef<HTMLDivElement, AvatarProps>(
 );
 Avatar.displayName = "Avatar";
 
-const AvatarImage = React.forwardRef<HTMLImageElement, React.ImgHTMLAttributes<HTMLImageElement>>(
-  ({ className, alt = "", ...props }, ref) => (
-    <img
-      ref={ref}
-      data-avatar-img
-      alt={alt}
-      className={cn("aspect-square size-full rounded-full object-cover", className)}
-      {...props}
-    />
-  ),
-);
-AvatarImage.displayName = "AvatarImage";
-
 const AvatarFallback = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, ref) => (
     <div
       ref={ref}
-      data-avatar-fallback
       className={cn(
-        "flex size-full items-center justify-center rounded-full bg-secondary font-medium text-secondary-foreground",
+        "flex size-full items-center justify-center rounded-[inherit] bg-secondary font-medium text-secondary-foreground",
         className,
       )}
       {...props}
@@ -86,4 +56,53 @@ const AvatarFallback = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTM
 );
 AvatarFallback.displayName = "AvatarFallback";
 
-export { Avatar, AvatarImage, AvatarFallback };
+/** A dot or a small icon on the edge, such as whether someone is online. */
+const AvatarBadge = React.forwardRef<HTMLSpanElement, React.HTMLAttributes<HTMLSpanElement>>(
+  ({ className, ...props }, ref) => (
+    <span
+      ref={ref}
+      className={cn(
+        "absolute right-0 bottom-0 z-2 grid size-[30%] min-h-2 min-w-2 place-items-center rounded-full bg-primary text-primary-foreground ring-2 ring-background [&_svg]:size-3/4",
+        className,
+      )}
+      {...props}
+    />
+  ),
+);
+AvatarBadge.displayName = "AvatarBadge";
+
+export interface AvatarGroupProps extends React.HTMLAttributes<HTMLDivElement> {
+  /** Shows this many, and counts the rest. */
+  max?: number;
+  /** The size of the count. Use the same one as the avatars. */
+  size?: AvatarSize;
+}
+
+/** Overlaps avatars, with a ring that keeps them apart. */
+const AvatarGroup = React.forwardRef<HTMLDivElement, AvatarGroupProps>(
+  ({ className, max, size, children, ...props }, ref) => {
+    const all = React.Children.toArray(children);
+    const shown = max && all.length > max ? all.slice(0, max) : all;
+    const rest = all.length - shown.length;
+    return (
+      <div
+        ref={ref}
+        className={cn("flex -space-x-2 *:ring-2 *:ring-background", className)}
+        {...props}
+      >
+        {shown}
+        {rest > 0 && (
+          <Avatar size={size}>
+            <AvatarFallback>
+              +{rest}
+              <span className="sr-only"> more</span>
+            </AvatarFallback>
+          </Avatar>
+        )}
+      </div>
+    );
+  },
+);
+AvatarGroup.displayName = "AvatarGroup";
+
+export { Avatar, AvatarBadge, AvatarFallback, AvatarGroup, AvatarImage };

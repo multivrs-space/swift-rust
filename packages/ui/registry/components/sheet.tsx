@@ -1,68 +1,70 @@
 "use client";
 import * as React from "react";
+import {
+  type ModalButtonProps,
+  ModalClose,
+  ModalDescription,
+  ModalPanel,
+  type ModalPanelProps,
+  ModalRoot,
+  type ModalRootProps,
+  ModalTitle,
+  ModalTrigger,
+} from "@/components/ui/modal";
 import { cn } from "@/lib/utils";
 
-export const SheetContext = React.createContext<{ open: boolean; setOpen: (v: boolean) => void } | null>(null);
+export type SheetSide = "left" | "right" | "top" | "bottom";
 
-export function Sheet({
-  open: controlled,
-  onOpenChange,
-  side = "right",
-  children,
-}: {
-  open?: boolean;
-  onOpenChange?: (v: boolean) => void;
-  side?: "left" | "right" | "top" | "bottom";
-  children: React.ReactNode;
-}) {
-  const [internal, setInternal] = React.useState(false);
-  const open = controlled ?? internal;
-  const setOpen = (v: boolean) => {
-    if (controlled === undefined) setInternal(v);
-    onOpenChange?.(v);
-  };
-  const sideClass = {
-    right: "right-0 top-0 h-full w-3/4 max-w-sm border-l",
-    left: "left-0 top-0 h-full w-3/4 max-w-sm border-r",
-    top: "top-0 left-0 w-full h-1/3 max-h-sm border-b",
-    bottom: "bottom-0 left-0 w-full h-1/3 max-h-sm border-t",
-  }[side];
+const SheetSideContext = React.createContext<SheetSide>("right");
+
+const SIDES: Record<SheetSide, string> = {
+  right:
+    "inset-y-0 left-auto right-0 h-dvh max-h-none w-3/4 max-w-sm border-y-0 border-r-0 starting:open:translate-x-8",
+  left: "inset-y-0 left-0 right-auto h-dvh max-h-none w-3/4 max-w-sm border-y-0 border-l-0 starting:open:-translate-x-8",
+  top: "inset-x-0 bottom-auto top-0 max-h-[80dvh] w-full max-w-none border-x-0 border-t-0 starting:open:-translate-y-8",
+  bottom:
+    "inset-x-0 bottom-0 top-auto max-h-[80dvh] w-full max-w-none border-x-0 border-b-0 starting:open:translate-y-8",
+};
+
+export interface SheetProps extends ModalRootProps {
+  /** The edge of the screen it slides in from. */
+  side?: SheetSide;
+}
+
+export function Sheet({ side = "right", ...props }: SheetProps) {
   return (
-    <SheetContext.Provider value={{ open, setOpen }}>
-      {children}
-      {open ? (
-        <>
-          <div className="fixed inset-0 z-40 bg-black/60" onClick={() => setOpen(false)} aria-hidden />
-          <div
-            role="dialog"
-            className={cn(
-              "fixed z-50 bg-background p-6 shadow-lg transition-transform",
-              sideClass,
-            )}
-          >
-            {typeof children === "object" && children !== null && "type" in children ? null : children}
-          </div>
-        </>
-      ) : null}
-    </SheetContext.Provider>
+    <SheetSideContext.Provider value={side}>
+      <ModalRoot {...props} />
+    </SheetSideContext.Provider>
   );
 }
 
-export function SheetContent({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={className}>{children}</div>;
+export function SheetTrigger(props: ModalButtonProps) {
+  return <ModalTrigger {...props} />;
 }
 
-export function SheetTrigger({ asChild, children }: { asChild?: boolean; children: React.ReactNode }) {
-  const ctx = React.useContext(SheetContext)!;
-  if (asChild && React.isValidElement(children)) {
-    return React.cloneElement(children as React.ReactElement<{ onClick?: React.MouseEventHandler }>, {
-      onClick: () => ctx.setOpen(true),
-    });
-  }
-  return <button type="button" onClick={() => ctx.setOpen(true)}>{children}</button>;
+export function SheetContent({ className, ...props }: ModalPanelProps) {
+  const side = React.useContext(SheetSideContext);
+  return (
+    <ModalPanel
+      className={cn(
+        "ui-shape m-0 flex-col gap-4 overflow-y-auto p-6 open:flex",
+        SIDES[side],
+        className,
+      )}
+      {...props}
+    />
+  );
 }
 
-export function SheetClose({ children }: { children: React.ReactNode }) {
-  const ctx = React.useContext(SheetContext)!;
-  return <div onClick={() => ctx.setOpen(false)}>{children}</div>;
+export function SheetTitle(props: React.HTMLAttributes<HTMLHeadingElement>) {
+  return <ModalTitle {...props} />;
+}
+
+export function SheetDescription(props: React.HTMLAttributes<HTMLParagraphElement>) {
+  return <ModalDescription {...props} />;
+}
+
+export function SheetClose(props: ModalButtonProps) {
+  return <ModalClose {...props} />;
 }

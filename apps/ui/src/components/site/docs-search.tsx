@@ -47,7 +47,7 @@ export function DocsSearch() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="hidden h-9 items-center gap-2 rounded-md border border-border bg-surface pl-3 pr-2 text-sm text-fg-subtle transition-colors hover:border-border-strong hover:text-fg sm:flex"
+        className="inline-flex size-9 items-center justify-center gap-2 rounded-xl bg-surface text-sm text-fg-muted transition-colors hover:text-fg lg:w-auto lg:pr-2 lg:pl-3 lg:text-fg-subtle"
         aria-label="Search documentation"
       >
         <SearchIcon />
@@ -55,14 +55,6 @@ export function DocsSearch() {
         <kbd className="hidden rounded border border-border bg-bg px-1.5 py-0.5 font-mono text-[0.7rem] text-fg-subtle lg:inline">
           ⌘K
         </kbd>
-      </button>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="inline-flex size-9 items-center justify-center rounded-md border border-border bg-surface text-fg-muted sm:hidden"
-        aria-label="Search documentation"
-      >
-        <SearchIcon />
       </button>
 
       {open && (
@@ -126,6 +118,7 @@ export function DocsSearch() {
                       href={result.href}
                       role="option"
                       aria-selected={index === activeIndex}
+                      onClick={close}
                       onMouseEnter={() => setActiveIndex(index)}
                       className={
                         "flex items-start justify-between gap-4 rounded-md px-3 py-2.5 no-underline transition-colors " +

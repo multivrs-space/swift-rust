@@ -1,6 +1,7 @@
 @import "tailwindcss";
+@import "../components/ui/designs.css";
 
-@variant dark (&:where(.dark, .dark *));
+@custom-variant dark (&:where(.dark, .dark *):not(:where(.dark .light, .dark .light *)));
 
 @theme {
   --font-sans: var(--font-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
@@ -43,65 +44,66 @@
   --color-foreground: var(--ui-foreground);
 }
 
-:root {
-  --sr-bg: #ffffff;
+:root,
+.light {
+  --sr-bg: #f7f7f7;
   --sr-surface: #ffffff;
-  --sr-surface-2: #f4f4f5;
-  --sr-border: #e4e4e7;
-  --sr-border-strong: #d4d4d8;
-  --sr-fg: #09090b;
-  --sr-fg-muted: #52525b;
-  --sr-fg-subtle: #a1a1aa;
-  --sr-accent: #ea580c;
-  --sr-accent-hover: #c2410c;
+  --sr-surface-2: #ececec;
+  --sr-border: #e5e5e5;
+  --sr-border-strong: #d4d4d4;
+  --sr-fg: #0a0a0a;
+  --sr-fg-muted: #525252;
+  --sr-fg-subtle: #6b6b6b;
+  --sr-accent: #c2410c;
+  --sr-accent-hover: #9a3412;
 
-  --ui-primary: #18181b;
+  --ui-primary: #171717;
   --ui-primary-fg: #fafafa;
-  --ui-secondary: #f4f4f5;
-  --ui-secondary-fg: #18181b;
-  --ui-muted: #f4f4f5;
-  --ui-muted-fg: #71717a;
+  --ui-secondary: #f5f5f5;
+  --ui-secondary-fg: #171717;
+  --ui-muted: #ededed;
+  --ui-muted-fg: #6b6b6b;
   --ui-card: #ffffff;
-  --ui-card-fg: #09090b;
+  --ui-card-fg: #0a0a0a;
   --ui-popover: #ffffff;
-  --ui-popover-fg: #09090b;
+  --ui-popover-fg: #0a0a0a;
   --ui-destructive: #ef4444;
   --ui-destructive-fg: #fafafa;
-  --ui-input: #e4e4e7;
+  --ui-input: #e5e5e5;
   --ui-ring: #ea580c;
   --ui-background: #ffffff;
-  --ui-foreground: #09090b;
+  --ui-foreground: #0a0a0a;
 
   color-scheme: light;
 }
 
 .dark {
-  --sr-bg: #080808;
-  --sr-surface: #111111;
-  --sr-surface-2: #18181b;
-  --sr-border: #27272a;
-  --sr-border-strong: #3f3f46;
+  --sr-bg: #0a0a0a;
+  --sr-surface: #161616;
+  --sr-surface-2: #242424;
+  --sr-border: #262626;
+  --sr-border-strong: #404040;
   --sr-fg: #fafafa;
-  --sr-fg-muted: #a1a1aa;
-  --sr-fg-subtle: #71717a;
+  --sr-fg-muted: #a3a3a3;
+  --sr-fg-subtle: #8a8a8a;
   --sr-accent: #f97316;
   --sr-accent-hover: #fb923c;
 
   --ui-primary: #fafafa;
-  --ui-primary-fg: #18181b;
-  --ui-secondary: #27272a;
+  --ui-primary-fg: #171717;
+  --ui-secondary: #262626;
   --ui-secondary-fg: #fafafa;
-  --ui-muted: #1c1c1f;
-  --ui-muted-fg: #a1a1aa;
+  --ui-muted: #1a1a1a;
+  --ui-muted-fg: #a3a3a3;
   --ui-card: #111111;
   --ui-card-fg: #fafafa;
-  --ui-popover: #18181b;
+  --ui-popover: #1c1c1c;
   --ui-popover-fg: #fafafa;
   --ui-destructive: #f87171;
-  --ui-destructive-fg: #18181b;
-  --ui-input: #27272a;
+  --ui-destructive-fg: #171717;
+  --ui-input: #262626;
   --ui-ring: #f97316;
-  --ui-background: #09090b;
+  --ui-background: #0a0a0a;
   --ui-foreground: #fafafa;
 
   color-scheme: dark;
@@ -150,30 +152,94 @@
   padding-inline: clamp(1.5rem, 2vw, 2rem);
 }
 
-@utility force-dark {
-  --sr-bg: #080808;
-  --sr-surface: #111111;
-  --sr-surface-2: #18181b;
-  --sr-border: #27272a;
-  --sr-border-strong: #3f3f46;
-  --sr-fg: #fafafa;
-  --sr-fg-muted: #a1a1aa;
-  --sr-fg-subtle: #71717a;
-  --ui-primary: #fafafa;
-  --ui-primary-fg: #18181b;
-  --ui-secondary: #27272a;
-  --ui-secondary-fg: #fafafa;
-  --ui-muted: #1c1c1f;
-  --ui-muted-fg: #a1a1aa;
-  --ui-card: #111111;
-  --ui-card-fg: #fafafa;
-  --ui-popover: #18181b;
-  --ui-popover-fg: #fafafa;
-  --ui-destructive: #f87171;
-  --ui-destructive-fg: #18181b;
-  --ui-input: #27272a;
-  --ui-ring: #f97316;
-  --ui-background: #09090b;
-  --ui-foreground: #fafafa;
-  color-scheme: dark;
+/* A stage can be light on a dark page, so its colours are read again there. */
+.light,
+.dark {
+  --color-bg: var(--sr-bg);
+  --color-surface: var(--sr-surface);
+  --color-surface-2: var(--sr-surface-2);
+  --color-border: var(--sr-border);
+  --color-border-strong: var(--sr-border-strong);
+  --color-fg: var(--sr-fg);
+  --color-fg-muted: var(--sr-fg-muted);
+  --color-fg-subtle: var(--sr-fg-subtle);
+  --color-accent: var(--sr-accent);
+  --color-accent-hover: var(--sr-accent-hover);
+  --color-primary: var(--ui-primary);
+  --color-primary-foreground: var(--ui-primary-fg);
+  --color-secondary: var(--ui-secondary);
+  --color-secondary-foreground: var(--ui-secondary-fg);
+  --color-muted: var(--ui-muted);
+  --color-muted-foreground: var(--ui-muted-fg);
+  --color-card: var(--ui-card);
+  --color-card-foreground: var(--ui-card-fg);
+  --color-popover: var(--ui-popover);
+  --color-popover-foreground: var(--ui-popover-fg);
+  --color-destructive: var(--ui-destructive);
+  --color-destructive-foreground: var(--ui-destructive-fg);
+  --color-input: var(--ui-input);
+  --color-ring: var(--ui-ring);
+  --color-background: var(--ui-background);
+  --color-foreground: var(--ui-foreground);
+  color: var(--sr-fg);
+}
+
+/* Where a component is shown: each design gets a set made for it. */
+.stage {
+  position: relative;
+  isolation: isolate;
+  background: var(--stage, var(--sr-surface));
+  background-size: cover;
+  background-position: center;
+}
+
+.stage-flat {
+  --stage:
+    radial-gradient(circle, var(--sr-border-strong) 1px, transparent 1px) 0 0 / 20px 20px,
+    var(--sr-bg);
+  background: var(--stage);
+}
+.stage-soft {
+  --stage: linear-gradient(160deg, #fdf6ee, #e9eefb);
+}
+.stage-3d {
+  --stage: radial-gradient(120% 90% at 50% 0%, #f4f4f6, #c9ccd4);
+}
+.stage-glass {
+  --stage: url("/images/collage.jpg");
+}
+.stage-neo {
+  --ui-background: #e6e9ef;
+  --stage: color-mix(in srgb, #e6e9ef, var(--sr-fg) 6%);
+  --d-hi: #fff;
+}
+.stage-brutal {
+  --stage: radial-gradient(circle, #0a0a0a 1.4px, transparent 1.4px) 0 0 / 16px 16px, #ff8fd0;
+  background: var(--stage);
+}
+.stage-gradient {
+  --stage:
+    radial-gradient(70% 90% at 15% 110%, #ff7a1855, transparent),
+    radial-gradient(70% 90% at 90% -10%, #3f5efb66, transparent), #0b0a12;
+}
+.stage-clay {
+  --stage: radial-gradient(80% 100% at 20% 0%, #ffe9d6, transparent), #f6c9d6;
+}
+.stage-glow {
+  --stage: radial-gradient(60% 70% at 50% 110%, #2ff5c833, transparent), #060a0a;
+}
+.stage-retro {
+  --stage: #008080;
+}
+.stage-terminal {
+  --stage: radial-gradient(80% 80% at 50% 50%, #0c2115, #020503);
+}
+.stage-sketch {
+  --stage: linear-gradient(#9db7d655 1px, transparent 1px) 0 0 / 100% 22px, #fbf8ef;
+  background: var(--stage);
+}
+
+/* Shrinks an example to fit a card without squeezing it. */
+.stage-small {
+  zoom: 0.82;
 }

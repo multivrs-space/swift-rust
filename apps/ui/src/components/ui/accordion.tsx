@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import { type Design, designClass } from "@/components/ui/design";
 import { cn } from "@/lib/utils";
 
 /**
@@ -7,21 +8,21 @@ import { cn } from "@/lib/utils";
  *
  * variant — default (divided), outline (separated items), secondary, ghost
  * size    — sm, default, lg
- * design  — flat, soft, 3d, glass, neo, brutal, gradient
+ * design  — a look from designs.css, such as glass or brutal
  *
  * variant/size/design are set once on <Accordion> and flow to items via context.
  */
 
 export type AccordionVariant = "default" | "outline" | "secondary" | "ghost";
 export type AccordionSize = "default" | "sm" | "lg";
-export type AccordionDesign = "flat" | "soft" | "3d" | "glass" | "neo" | "brutal" | "gradient";
+export type AccordionDesign = Design;
 
 // Item chrome. The default variant is a classic divided list; the others render
 // separated, surfaced items so designs (glass, brutal, …) have a card to paint.
 const ITEM_VARIANTS: Record<AccordionVariant, string> = {
   default: "border-b border-border last:border-b-0",
-  outline: "mb-2 rounded-lg border border-border px-4 last:mb-0",
-  secondary: "mb-2 rounded-lg bg-secondary px-4 text-secondary-foreground last:mb-0",
+  outline: "ui-card mb-2 rounded-lg border border-border px-4 last:mb-0",
+  secondary: "ui-card mb-2 rounded-lg bg-secondary px-4 text-secondary-foreground last:mb-0",
   ghost: "rounded-lg px-2 hover:bg-secondary/50",
 };
 
@@ -37,37 +38,13 @@ const CONTENT_SIZES: Record<AccordionSize, string> = {
   lg: "pb-5 text-base",
 };
 
-// Designs only decorate non-default variants' item surfaces (the divided list
-// has no surface to paint).
-const ITEM_DESIGNS: Record<AccordionDesign, string> = {
-  flat: "",
-  soft: "rounded-xl border-transparent bg-muted",
-  // Depth via a darker bottom lip + a top sheen — no drop shadow.
-  "3d": "border-transparent border-b-4 border-b-black/15 bg-linear-to-b from-white/20 to-transparent dark:border-b-black/40",
-  // Liquid glass panels.
-  glass:
-    "border-white/40 bg-white/15 backdrop-blur-xl backdrop-saturate-200 " +
-    "bg-linear-to-br from-white/30 via-white/10 to-white/5 " +
-    "dark:border-white/20 dark:bg-white/10 dark:from-white/15 dark:via-white/5 dark:to-transparent",
-  neo:
-    "border-transparent bg-background " +
-    "shadow-[5px_5px_10px_rgba(0,0,0,0.12),-5px_-5px_10px_rgba(255,255,255,0.8)] " +
-    "dark:shadow-[5px_5px_10px_rgba(0,0,0,0.6),-5px_-5px_10px_rgba(255,255,255,0.05)]",
-  brutal:
-    "rounded-none border-2 border-foreground shadow-[4px_4px_0_0_var(--color-foreground)]",
-  gradient:
-    "border-2 border-transparent " +
-    "[background:linear-gradient(var(--color-background),var(--color-background))_padding-box," +
-    "linear-gradient(135deg,#8b5cf6,#d946ef,#fb923c)_border-box]",
-};
-
 interface AccordionContextValue {
   openItems: Set<string>;
   toggle: (value: string) => void;
   type: "single" | "multiple";
   variant: AccordionVariant;
   size: AccordionSize;
-  design: AccordionDesign;
+  design?: AccordionDesign;
 }
 
 export const AccordionContext = React.createContext<AccordionContextValue | null>(null);
@@ -93,7 +70,7 @@ export function Accordion({
   defaultValue,
   variant = "default",
   size = "default",
-  design = "flat",
+  design,
   className,
   children,
 }: AccordionProps) {
@@ -118,6 +95,8 @@ export function Accordion({
   );
 }
 
+const AccordionItemContext = React.createContext<{ value: string; id: string } | null>(null);
+
 export function AccordionItem({
   value,
   disabled,
@@ -130,41 +109,49 @@ export function AccordionItem({
   children: React.ReactNode;
 }) {
   const { openItems, variant, design } = useAccordion();
+  const id = React.useId();
   return (
-    <div
-      data-value={value}
-      data-disabled={disabled ? "" : undefined}
-      data-state={openItems.has(value) ? "open" : "closed"}
-      className={cn(
-        ITEM_VARIANTS[variant],
-        variant !== "default" && ITEM_DESIGNS[design],
-        variant !== "default" && design !== "flat" && "mb-3 last:mb-0",
-        className,
-      )}
-    >
-      {children}
-    </div>
+    <AccordionItemContext.Provider value={{ value, id }}>
+      <div
+        data-value={value}
+        data-disabled={disabled ? "" : undefined}
+        data-state={openItems.has(value) ? "open" : "closed"}
+        className={cn(
+          ITEM_VARIANTS[variant],
+          variant !== "default" && designClass(design),
+          variant !== "default" && design !== "flat" && "mb-3 last:mb-0",
+          className,
+        )}
+      >
+        {children}
+      </div>
+    </AccordionItemContext.Provider>
   );
 }
 
 export function AccordionTrigger({
-  value,
+  value: ownValue,
   disabled,
   className,
   children,
 }: {
-  value: string;
+  /** Defaults to the value of the item it sits in. */
+  value?: string;
   disabled?: boolean;
   className?: string;
   children: React.ReactNode;
 }) {
   const ctx = useAccordion();
+  const item = React.useContext(AccordionItemContext);
+  const value = ownValue ?? item?.value ?? "";
   const open = ctx.openItems.has(value);
   return (
     <button
       type="button"
       disabled={disabled}
+      id={item ? `${item.id}trigger` : undefined}
       aria-expanded={open}
+      aria-controls={item && open ? `${item.id}content` : undefined}
       data-state={open ? "open" : "closed"}
       onClick={() => ctx.toggle(value)}
       className={cn(
@@ -194,18 +181,21 @@ export function AccordionTrigger({
 }
 
 export function AccordionContent({
-  value,
+  value: ownValue,
   className,
   children,
 }: {
-  value: string;
+  /** Defaults to the value of the item it sits in. */
+  value?: string;
   className?: string;
   children: React.ReactNode;
 }) {
   const ctx = useAccordion();
-  if (!ctx.openItems.has(value)) return null;
+  const item = React.useContext(AccordionItemContext);
+  if (!ctx.openItems.has(ownValue ?? item?.value ?? "")) return null;
   return (
     <div
+      id={item ? `${item.id}content` : undefined}
       data-state="open"
       className={cn("text-muted-foreground", CONTENT_SIZES[ctx.size], className)}
     >

@@ -1,5 +1,33 @@
 # swift-rust
 
+## 1.14.0
+
+### Minor Changes
+
+- `error.tsx`, `error-recovery.tsx` and `global-error.tsx` are shown when a page fails on the server, with status 500. In production the message is replaced by a general one and `error.digest`, so its text no longer reaches the browser.
+- `loading.tsx` and `Suspense` placeholders are sent before the page is ready, on the first load and on client navigation.
+- `swift-rust start` runs the finished build in `dist`.
+- Server actions work in forms on server pages, `.bind()` included, without JavaScript.
+- `"use cache"`, `variant.tsx`, `headers` in `config.ts`, nested `not-found.tsx`, `manifest.ts`, and the `dynamic` and `revalidate` exports now work in finished builds.
+- `Script` follows its `strategy`.
+- The `localFont`-based DX Slight, Zimula, Varent Grotesk and Lausanne exports are gone from `swift-rust/font/local`. Use `localFont` with your own files.
+
+- Errors in the browser lead to your own file and line, in the terminal and in the Issues panel, with what to change. This covers pages that differ between the server and the browser, missing keys, wrong nesting, errors in event handlers and rejected promises.
+
+### Patch Changes
+
+- Content passed into a client component keeps `tabindex`, `colspan`, `stroke-width` and similar attributes without a warning from React.
+- Ids from `useId()` are the same in the server's HTML and in the browser, in development and in finished builds.
+- The dev tools follow the page between light and dark, at once. Choose Dark or Light under Preferences to keep one.
+- The Issues panel keeps its place while you scroll, and can copy every error at once.
+- `request.json()`, `request.formData()` and file uploads work in `route.ts`.
+- `ctx.cookies.set()` and a returned `Response` work in `action.ts`.
+- `rewrite()` runs each proxy at most once per request, so it can't loop.
+- `ctx.parent()` in a loader resolves to the parent loader's data.
+- Pages below a `[param]` folder are built. A page that redirects during the build becomes a function.
+- Google fonts whose thin weights start at 100 and end at 300 or 400 download correctly.
+- `cache()` keeps the answers of two functions with the same name apart.
+
 ## 1.13.0
 
 ### Minor Changes

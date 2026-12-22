@@ -1,99 +1,81 @@
 "use client";
-import * as React from "react";
+import type * as React from "react";
+import {
+  type ModalButtonProps,
+  ModalClose,
+  ModalDescription,
+  ModalPanel,
+  type ModalPanelProps,
+  ModalRoot,
+  type ModalRootProps,
+  ModalTitle,
+  ModalTrigger,
+} from "@/components/ui/modal";
 import { cn } from "@/lib/utils";
 
-const AlertDialogContext = React.createContext<{ open: boolean; setOpen: (v: boolean) => void } | null>(null);
-
-export function AlertDialog({
-  open: controlled,
-  onOpenChange,
-  children,
-}: {
-  open?: boolean;
-  onOpenChange?: (v: boolean) => void;
-  children: React.ReactNode;
-}) {
-  const [internal, setInternal] = React.useState(false);
-  const open = controlled ?? internal;
-  const setOpen = (v: boolean) => {
-    if (controlled === undefined) setInternal(v);
-    onOpenChange?.(v);
-  };
-  return (
-    <AlertDialogContext.Provider value={{ open, setOpen }}>
-      {children}
-      {open ? <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm" aria-hidden /> : null}
-    </AlertDialogContext.Provider>
-  );
+export function AlertDialog(props: ModalRootProps) {
+  return <ModalRoot {...props} />;
 }
 
-export function AlertDialogTrigger({ asChild, children }: { asChild?: boolean; children: React.ReactNode }) {
-  const ctx = React.useContext(AlertDialogContext);
-  if (asChild && React.isValidElement(children)) {
-    return React.cloneElement(children as React.ReactElement<{ onClick?: () => void }>, {
-      onClick: () => ctx?.setOpen(true),
-    });
-  }
-  return <button type="button" onClick={() => ctx?.setOpen(true)}>{children}</button>;
+export function AlertDialogTrigger(props: ModalButtonProps) {
+  return <ModalTrigger {...props} />;
 }
 
-export function AlertDialogContent({ className, children }: { className?: string; children: React.ReactNode }) {
-  const ctx = React.useContext(AlertDialogContext);
-  if (!ctx?.open) return null;
+export function AlertDialogContent({
+  className,
+  ...props
+}: Omit<ModalPanelProps, "closeOnOutsidePress">) {
   return (
-    <div
+    <ModalPanel
       role="alertdialog"
-      aria-modal
+      closeOnOutsidePress={false}
       className={cn(
-        "fixed left-1/2 top-1/2 z-50 grid w-full max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl border border-border bg-background p-6 shadow-lg",
-        className,
-      )}
-    >
-      {children}
-    </div>
-  );
-}
-
-export function AlertDialogHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("flex flex-col gap-2 text-left", className)} {...props} />;
-}
-export function AlertDialogFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("flex justify-end gap-2 pt-2", className)} {...props} />;
-}
-export function AlertDialogTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
-  return <h2 className={cn("text-lg font-semibold", className)} {...props} />;
-}
-export function AlertDialogDescription({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) {
-  return <p className={cn("text-sm text-muted-foreground", className)} {...props} />;
-}
-export function AlertDialogAction({ className, onClick, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
-  const ctx = React.useContext(AlertDialogContext);
-  return (
-    <button
-      type="button"
-      onClick={(e) => {
-        onClick?.(e);
-        ctx?.setOpen(false);
-      }}
-      className={cn(
-        "inline-flex h-9 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90",
+        "m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-md gap-4 overflow-y-auto rounded-xl p-6 open:grid starting:open:scale-[0.98]",
         className,
       )}
       {...props}
     />
   );
 }
-export function AlertDialogCancel({ className, onClick, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
-  const ctx = React.useContext(AlertDialogContext);
+
+export function AlertDialogHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+  return <div className={cn("flex flex-col gap-2 text-left", className)} {...props} />;
+}
+
+export function AlertDialogFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+  return <div className={cn("flex flex-wrap justify-end gap-2 pt-2", className)} {...props} />;
+}
+
+export function AlertDialogTitle(props: React.HTMLAttributes<HTMLHeadingElement>) {
+  return <ModalTitle {...props} />;
+}
+
+export function AlertDialogDescription(props: React.HTMLAttributes<HTMLParagraphElement>) {
+  return <ModalDescription {...props} />;
+}
+
+const BUTTON =
+  "inline-flex h-9 items-center justify-center rounded-lg px-4 text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50";
+
+export function AlertDialogAction({ className, ...props }: ModalButtonProps) {
   return (
-    <button
-      type="button"
-      onClick={(e) => {
-        onClick?.(e);
-        ctx?.setOpen(false);
-      }}
+    <ModalClose
       className={cn(
-        "inline-flex h-9 items-center justify-center rounded-lg border border-input bg-background px-4 text-sm font-medium hover:bg-secondary",
+        BUTTON,
+        "ui-solid bg-primary text-primary-foreground hover:bg-primary/90",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+export function AlertDialogCancel({ className, ...props }: ModalButtonProps) {
+  return (
+    <ModalClose
+      className={cn(
+        BUTTON,
+        "ui-control border border-input bg-background hover:bg-secondary",
         className,
       )}
       {...props}

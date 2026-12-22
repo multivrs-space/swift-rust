@@ -1,4 +1,5 @@
 import * as React from "react";
+import { type Design, designClass } from "@/components/ui/design";
 import { cn } from "@/lib/utils";
 
 /**
@@ -25,14 +26,15 @@ export type ButtonSize =
   | "icon-sm"
   | "icon-md"
   | "icon-lg";
-export type ButtonDesign = "flat" | "soft" | "3d" | "glass" | "neo" | "brutal" | "gradient";
+export type ButtonDesign = Design;
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  default: "bg-primary text-primary-foreground hover:bg-primary/90",
-  destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90",
-  outline: "border border-input bg-background text-foreground hover:bg-secondary",
-  secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
-  ghost: "text-foreground hover:bg-secondary",
+  default: "ui-solid bg-primary text-primary-foreground hover:bg-primary/90",
+  destructive:
+    "ui-solid [--ui-tone:var(--color-destructive)] [--ui-on-tone:var(--color-destructive-foreground)] bg-destructive text-destructive-foreground hover:bg-destructive/90",
+  outline: "ui-control border border-input bg-background text-foreground hover:bg-secondary",
+  secondary: "ui-control bg-secondary text-secondary-foreground hover:bg-secondary/80",
+  ghost: "ui-row rounded-(--d-radius,var(--radius-lg)) text-foreground hover:bg-secondary",
   link: "text-primary underline-offset-4 hover:underline",
 };
 
@@ -49,45 +51,6 @@ const SIZES: Record<ButtonSize, string> = {
   "icon-lg": "size-10",
 };
 
-const DESIGNS: Record<ButtonDesign, string> = {
-  flat: "",
-  soft: "rounded-xl border-transparent shadow-none",
-  // Real depth, not a drop shadow: a glossy top→bottom sheen layered over the
-  // variant color gives the face a curve, and a darker bottom "lip" (a thick
-  // bottom border, not a shadow) makes it sit proud of the page. Pressing
-  // sinks it — the lip shrinks and the whole face shifts down.
-  "3d":
-    "border-b-4 border-b-black/30 bg-linear-to-b from-white/25 to-black/10 " +
-    "hover:brightness-110 active:translate-y-[3px] active:border-b-[1px] active:brightness-100 " +
-    "dark:border-b-black/50",
-  // Liquid glass: heavy blur + saturation for vibrancy, a translucent refractive
-  // sheen (the diagonal white gradient), a bright rim, and a specular top
-  // highlight with a soft ambient lift.
-  glass:
-    "border border-white/40 bg-white/15 text-foreground backdrop-blur-xl backdrop-saturate-200 " +
-    "bg-linear-to-br from-white/35 via-white/10 to-white/5 hover:bg-white/25 " +
-    "shadow-[inset_0_1px_1px_rgba(255,255,255,0.6),0_4px_16px_rgba(31,38,135,0.18)] " +
-    "dark:border-white/20 dark:bg-white/10 dark:from-white/20 dark:via-white/5 dark:to-transparent " +
-    "dark:shadow-[inset_0_1px_1px_rgba(255,255,255,0.25),0_4px_16px_rgba(0,0,0,0.4)]",
-  neo:
-    "border-transparent bg-background text-foreground " +
-    "shadow-[5px_5px_10px_rgba(0,0,0,0.15),-5px_-5px_10px_rgba(255,255,255,0.8)] " +
-    "hover:shadow-[3px_3px_6px_rgba(0,0,0,0.15),-3px_-3px_6px_rgba(255,255,255,0.8)] " +
-    "active:shadow-[inset_3px_3px_6px_rgba(0,0,0,0.15),inset_-3px_-3px_6px_rgba(255,255,255,0.7)] " +
-    "dark:shadow-[5px_5px_10px_rgba(0,0,0,0.6),-5px_-5px_10px_rgba(255,255,255,0.06)] " +
-    "dark:hover:shadow-[3px_3px_6px_rgba(0,0,0,0.6),-3px_-3px_6px_rgba(255,255,255,0.06)] " +
-    "dark:active:shadow-[inset_3px_3px_6px_rgba(0,0,0,0.6),inset_-3px_-3px_6px_rgba(255,255,255,0.05)]",
-  brutal:
-    "rounded-none border-2 border-foreground font-semibold " +
-    "shadow-[4px_4px_0_0_var(--color-foreground)] " +
-    "active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0_0_var(--color-foreground)]",
-  gradient:
-    "border-transparent bg-linear-to-br from-violet-500 via-fuchsia-500 to-orange-400 " +
-    "text-white shadow-md hover:brightness-110 active:brightness-95",
-};
-
-// Designs that paint their own surface keep the variant's text/intent where
-// possible; link buttons have no surface, so designs are skipped for them.
 export interface ButtonStyleProps {
   variant?: ButtonVariant;
   size?: ButtonSize;
@@ -97,7 +60,7 @@ export interface ButtonStyleProps {
 export function buttonVariants({
   variant = "default",
   size = "default",
-  design = "flat",
+  design,
   className,
 }: ButtonStyleProps & { className?: string } = {}): string {
   return cn(
@@ -107,7 +70,7 @@ export function buttonVariants({
     "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
     VARIANTS[variant],
     SIZES[size],
-    variant === "link" ? "" : DESIGNS[design],
+    designClass(design),
     className,
   );
 }
@@ -119,7 +82,7 @@ export interface ButtonProps
 }
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant = "default", size = "default", design = "flat", asChild, ...props }, ref) => {
+  ({ className, variant = "default", size = "default", design, asChild, ...props }, ref) => {
     const classes = buttonVariants({ variant, size, design, className });
     if (asChild && React.isValidElement(props.children)) {
       const child = props.children as React.ReactElement<{ className?: string }>;

@@ -1,7 +1,7 @@
 /**
  * Single source of truth for external URLs and the framework version.
  *
- * Override URLs at build time with environment variables (e.g. in the Vercel
+ * Override URLs at build time with environment variables (in your host's
  * dashboard or a local .env). The version is read from the installed
  * `swift-rust` package, so it updates automatically on every release — no
  * hand-editing "v0.1.0" across the site.
@@ -27,9 +27,9 @@ const GITHUB = process.env.SWIFT_RUST_GITHUB_URL ?? "https://github.com/multivrs
 
 export const siteConfig = {
   /** Marketing / main site. */
-  url: process.env.SWIFT_RUST_SITE_URL ?? "https://swift-rust-self.vercel.app",
+  url: process.env.SWIFT_RUST_SITE_URL ?? "https://swift-rust.multivrs.space",
   /** Documentation site. */
-  docsUrl: process.env.SWIFT_RUST_DOCS_URL ?? "https://docs-swift-rust.vercel.app",
+  docsUrl: process.env.SWIFT_RUST_DOCS_URL ?? "https://docs.multivrs.space",
   /** Source repository. */
   githubUrl: GITHUB,
   /** GitHub issues. Derived from githubUrl unless explicitly overridden. */
