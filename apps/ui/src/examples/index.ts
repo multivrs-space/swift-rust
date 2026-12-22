@@ -79,6 +79,7 @@ import TooltipExample from "./tooltip";
 import TraceExample from "./trace";
 import TypographyExample from "./typography";
 import WorkflowExample from "./workflow";
+import WorldMapExample from "./world-map";
 
 export const EXAMPLES: Record<string, ComponentType> = {
   accordion: AccordionExample,
@@ -161,4 +162,5 @@ export const EXAMPLES: Record<string, ComponentType> = {
   trace: TraceExample,
   typography: TypographyExample,
   workflow: WorkflowExample,
+  "world-map": WorldMapExample,
 };

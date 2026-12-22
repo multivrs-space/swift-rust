@@ -229,6 +229,13 @@ export const COMPONENTS: ComponentEntry[] = [
     status: "available",
     original: true,
   },
+  {
+    name: "World Map",
+    slug: "world-map",
+    category: "content",
+    status: "available",
+    original: true,
+  },
 ];
 
 export const ALL_COMPONENTS = COMPONENTS;

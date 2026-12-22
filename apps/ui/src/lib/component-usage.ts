@@ -602,6 +602,17 @@ export const COMPONENT_USAGE: Record<string, ComponentUsage> = {
   ]}
 />`,
   },
+  "world-map": {
+    when: "Use it to show where things are or how they are connected: offices, shops, servers, deliveries. Up to about ten places stay readable. It isn't a street map, so don't use it for directions.",
+    code: `<WorldMap
+  label="Our offices"
+  places={[
+    { name: "Lagos", at: [6.52, 3.38] },
+    { name: "London", at: [51.51, -0.13] },
+  ]}
+  links={[["Lagos", "London"]]}
+/>`,
+  },
 };
 
 const OWNERS: Record<string, string> = { toast: "sonner", Toaster: "sonner", useToast: "toast" };
