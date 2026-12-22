@@ -3697,6 +3697,8 @@ const MIME = {
   ".json": "application/json", ".txt": "text/plain", ".woff": "font/woff",
   ".woff2": "font/woff2", ".ttf": "font/ttf", ".otf": "font/otf",
   ".mp4": "video/mp4", ".webm": "video/webm", ".mp3": "audio/mpeg",
+  ".m4a": "audio/mp4", ".aac": "audio/aac", ".wav": "audio/wav", ".flac": "audio/flac",
+  ".ogg": "audio/ogg", ".oga": "audio/ogg", ".opus": "audio/ogg", ".weba": "audio/webm",
 };
 
 await checkAppDir();
