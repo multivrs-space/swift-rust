@@ -1,5 +1,11 @@
 # @swift-rust/ui
 
+## 0.14.0
+
+### Minor Changes
+
+- Add `WorldMap`: a world of dots with places, lines between them, and day and night. The whole map is 5 KB, and it needs no JavaScript.
+
 ## 0.13.0
 
 ### Minor Changes

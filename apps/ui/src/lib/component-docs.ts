@@ -744,4 +744,12 @@ export const COMPONENT_DOCS: Record<string, ComponentDoc> = {
       "People who prefer less motion see the lines without movement.",
     ],
   },
+  "world-map": {
+    description: "A world of dots, with places, lines between them, and day and night.",
+    accessibility: [
+      "`label` says what the map shows. The places are a list, and the lines are read out as pairs.",
+      "On a narrow page the names move to a list under the map, so they stay readable.",
+      "People who prefer less motion see the lines without the moving dots.",
+    ],
+  },
 };

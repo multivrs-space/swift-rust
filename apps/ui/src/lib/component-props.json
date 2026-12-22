@@ -3116,5 +3116,37 @@
         }
       ]
     }
+  ],
+  "world-map": [
+    {
+      "name": "WorldMap",
+      "attributes": true,
+      "props": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "What the map shows, for screen readers."
+        },
+        {
+          "name": "places",
+          "type": "MapPlace[]",
+          "required": true,
+          "description": "The places to mark."
+        },
+        {
+          "name": "links",
+          "type": "[from: string, to: string][]",
+          "required": false,
+          "description": "Pairs of place names to join with a line."
+        },
+        {
+          "name": "daylightAt",
+          "type": "Date | number | string",
+          "required": false,
+          "description": "Shows where it is day and night at this moment."
+        }
+      ]
+    }
   ]
 }
