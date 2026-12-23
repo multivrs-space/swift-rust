@@ -1,10 +1,21 @@
 #!/usr/bin/env node
+import { realpathSync } from "node:fs";
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as p from "@clack/prompts";
 import pc from "picocolors";
 import { COMPONENTS } from "./components.js";
+import {
+  type FileChange,
+  installedCli,
+  installedVersion,
+  listsPackage,
+  PACKAGE_NAME,
+  packageManager,
+  planUpdate,
+  run,
+} from "./update.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -18,11 +29,13 @@ ${pc.bold("swift-rust-ui")} ${pc.dim("— add UI components to your project")}
 
 ${pc.bold("Usage")}
   ${pc.cyan("swift-rust-ui add [components...] [options]")}
+  ${pc.cyan("swift-rust-ui update [components...] [options]")}
   ${pc.cyan("swift-rust-ui init [options]")}
   ${pc.cyan("swift-rust-ui list")}
 
 ${pc.bold("Commands")}
   ${pc.yellow("add")}       Add one or more components to your project
+  ${pc.yellow("update")}    Update the package and the components you added
   ${pc.yellow("init")}      Initialize the UI registry in your project
   ${pc.yellow("list")}      List all available components
   ${pc.yellow("help")}      Show this help
@@ -33,6 +46,12 @@ ${pc.bold("Options for add")}
   ${pc.yellow("--yes, -y")}               Skip confirmation prompts
   ${pc.yellow("--overwrite")}             Overwrite existing files
 
+${pc.bold("Options for update")}
+  ${pc.yellow("--dir <path>")}            Where your components are (default: "components/ui")
+  ${pc.yellow("--yes, -y")}               Skip confirmation prompts
+  ${pc.yellow("--overwrite")}             Also replace the files you changed
+  ${pc.yellow("--skip-install")}          Leave the package as it is, update only the components
+
 ${pc.bold("Options for init")}
   ${pc.yellow("--dir <path>")}            Target directory (default: "lib")
   ${pc.yellow("--yes, -y")}               Skip confirmation prompts
@@ -42,6 +61,8 @@ ${pc.bold("Examples")}
   ${pc.cyan("swift-rust-ui add button card input")}
   ${pc.cyan("swift-rust-ui add --all")}
   ${pc.cyan("swift-rust-ui add dialog --dir src/components/ui")}
+  ${pc.cyan("swift-rust-ui update")}
+  ${pc.cyan("swift-rust-ui update button dialog")}
 `;
 
 async function pathExists(path: string): Promise<boolean> {
@@ -293,6 +314,24 @@ export async function add(options: {
   });
 }
 
+export async function update(
+  options: {
+    cwd?: string;
+    names?: string[];
+    targetDir?: string;
+    yes?: boolean;
+    overwrite?: boolean;
+    skipInstall?: boolean;
+  } = {},
+): Promise<void> {
+  return runUpdate(options.cwd ?? process.cwd(), options.names ?? [], {
+    dir: options.targetDir,
+    yes: options.yes,
+    overwrite: options.overwrite,
+    skipInstall: options.skipInstall,
+  });
+}
+
 export async function list(): Promise<void> {
   return runList();
 }
@@ -427,6 +466,123 @@ async function runAddInternal(
   p.outro(`${pc.green("Done!")} Components are ready in ${pc.cyan(targetDir)}.`);
 }
 
+interface UpdateOptions {
+  dir?: string;
+  yes?: boolean;
+  overwrite?: boolean;
+  skipInstall?: boolean;
+}
+
+/** Installs the newest package and lets it update the components, as this copy only has its own. */
+async function updatePackage(
+  projectRoot: string,
+  names: string[],
+  options: UpdateOptions,
+): Promise<boolean> {
+  if (!(await listsPackage(projectRoot))) return false;
+  const manager = packageManager(projectRoot);
+  const before = await installedVersion(projectRoot);
+  p.log.step(`Updating ${pc.cyan(PACKAGE_NAME)} with ${manager}`);
+  const code = await run(
+    manager,
+    [manager === "npm" ? "install" : "add", `${PACKAGE_NAME}@latest`],
+    projectRoot,
+  );
+  if (code !== 0) throw new Error(`${manager} could not update ${PACKAGE_NAME}.`);
+  const after = await installedVersion(projectRoot);
+  p.log.success(
+    before && before !== after
+      ? `${PACKAGE_NAME} ${before} → ${after}`
+      : `${PACKAGE_NAME} is on ${after}`,
+  );
+  const cli = installedCli(projectRoot);
+  if (!cli) return false;
+  const args = [cli, "update", ...names, "--skip-install"];
+  if (options.dir) args.push("--dir", options.dir);
+  if (options.yes) args.push("--yes");
+  if (options.overwrite) args.push("--overwrite");
+  const result = await run(process.execPath, args, projectRoot);
+  if (result !== 0) process.exit(result);
+  return true;
+}
+
+async function runUpdate(cwd: string, names: string[], options: UpdateOptions): Promise<void> {
+  const projectRoot = await findProjectRoot(cwd);
+  const srcDir = await detectSrcDir(projectRoot);
+  const targetDir = options.dir ?? defaultUiDir(srcDir);
+  const uiDir = resolve(projectRoot, targetDir);
+
+  const unknown = names.filter((name) => !COMPONENTS[name]);
+  if (unknown.length > 0 && options.skipInstall) {
+    throw new Error(`Unknown component${unknown.length > 1 ? "s" : ""}: ${unknown.join(", ")}`);
+  }
+
+  if (!options.skipInstall && (await updatePackage(projectRoot, names, options))) return;
+  if (unknown.length > 0) {
+    throw new Error(`Unknown component${unknown.length > 1 ? "s" : ""}: ${unknown.join(", ")}`);
+  }
+
+  const plan = await planUpdate({
+    registryDir: REGISTRY_DIR,
+    uiDir,
+    libDir: join(projectRoot, defaultLibDir(srcDir)),
+    names,
+  });
+  const absent = names.filter((name) => !plan.components.includes(name));
+  if (absent.length > 0) {
+    p.log.warn(
+      `Not in ${targetDir}: ${absent.join(", ")}. Add with ${pc.cyan("swift-rust-ui add")}.`,
+    );
+  }
+  if (plan.components.length === 0) {
+    const button = join(uiDir, "button.jsx");
+    p.outro(
+      (await pathExists(button))
+        ? "JavaScript copies of the components can't be updated. Add them again to replace them."
+        : `No components to update in ${pc.cyan(targetDir)}.`,
+    );
+    return;
+  }
+
+  const show = (change: FileChange) => relative(projectRoot, change.dest).split(sep).join("/");
+  const lines = (mark: string, changes: FileChange[]) =>
+    changes.map((change) => `${mark} ${show(change)}`);
+  const replaced = options.overwrite ? [...plan.outdated, ...plan.edited] : plan.outdated;
+  const writes = [...replaced, ...plan.missing];
+
+  if (plan.edited.length > 0 && !options.overwrite) {
+    p.log.warn(
+      `You changed these, so they stay as they are:\n${lines(pc.yellow("~"), plan.edited).join("\n")}\n${pc.dim("--overwrite replaces them with the newest version.")}`,
+    );
+  }
+  if (writes.length === 0) {
+    p.outro(plan.edited.length > 0 ? "Nothing else to update." : "Everything is up to date.");
+    return;
+  }
+
+  p.log.message(
+    [...lines(pc.cyan("↑"), replaced), ...lines(pc.green("+"), plan.missing)].join("\n"),
+  );
+  const count = `${writes.length} file${writes.length > 1 ? "s" : ""}`;
+  if (!options.yes) {
+    if (!process.stdin.isTTY) {
+      p.outro(`${count} can be updated. Run again with ${pc.cyan("--yes")} to write them.`);
+      return;
+    }
+    const proceed = await p.confirm({ message: `Update ${count}?`, initialValue: true });
+    if (p.isCancel(proceed) || !proceed) {
+      p.cancel("No component files were changed.");
+      return;
+    }
+  }
+
+  for (const change of writes) await copyFile(change.source, change.dest, true);
+  if (writes.some((change) => change.file === DESIGNS_FILE)) {
+    await installDesigns(projectRoot, targetDir, false);
+  }
+  p.outro(`${pc.green("Done!")} Updated ${count}.`);
+}
+
 async function runList(): Promise<void> {
   const names = Object.keys(COMPONENTS).sort();
   p.log.message(`${pc.bold(pc.cyan(`${names.length} components available:`))}\n`);
@@ -441,6 +597,7 @@ function parseArgs(args: string[]): Record<string, string | boolean | string[]> 
     if (a === "--all") flags.all = true;
     else if (a === "--yes" || a === "-y") flags.yes = true;
     else if (a === "--overwrite") flags.overwrite = true;
+    else if (a === "--skip-install") flags.skipInstall = true;
     else if (a === "--dir") {
       const next = args[++i];
       if (next !== undefined) flags.dir = next;
@@ -475,6 +632,13 @@ async function main(): Promise<void> {
         yes: flags.yes === true,
         overwrite: flags.overwrite === true,
       });
+    } else if (command === "update" || command === "upgrade") {
+      await runUpdate(process.cwd(), (flags._ as string[]) ?? [], {
+        dir: typeof flags.dir === "string" ? flags.dir : undefined,
+        yes: flags.yes === true,
+        overwrite: flags.overwrite === true,
+        skipInstall: flags.skipInstall === true,
+      });
     } else if (command === "init") {
       await runInit(process.cwd(), {
         dir: typeof flags.dir === "string" ? flags.dir : undefined,
@@ -496,7 +660,13 @@ async function main(): Promise<void> {
   }
 }
 
-if (import.meta.main) {
+/** `import.meta.main` is missing before Node 24.2. */
+function isEntryPoint(): boolean {
+  if (import.meta.main !== undefined) return import.meta.main;
+  return process.argv[1] !== undefined && realpathSync(process.argv[1]) === __filename;
+}
+
+if (isEntryPoint()) {
   main().catch((err: unknown) => {
     console.error(err);
     process.exit(1);

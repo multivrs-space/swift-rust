@@ -1,5 +1,15 @@
 # @swift-rust/ui
 
+## 0.33.0
+
+### Minor Changes
+
+- Add `swift-rust-ui update`: updates the package, then the components in your project. A file you changed is listed and left alone, unless you pass `--overwrite`.
+
+### Patch Changes
+
+- The CLI runs on Node versions before 24.2. It ended without doing anything there.
+
 ## 0.32.0
 
 ### Minor Changes

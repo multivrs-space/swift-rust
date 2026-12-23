@@ -1,6 +1,7 @@
 import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import ts from "typescript";
+import { fingerprint, HISTORY_FILE } from "../src/history.ts";
 
 const ROOT = join(import.meta.dirname, "..", "..", "..");
 const REGISTRY = join(ROOT, "packages/ui/registry/components");
@@ -162,10 +163,31 @@ function propsOf(slug, program) {
   return parts.sort((a, b) => source.text.indexOf(`${a.name}`) - source.text.indexOf(`${b.name}`));
 }
 
+/** Lets `swift-rust-ui update` tell a shipped file from one the project changed. */
+function recordHistory(entries) {
+  const path = join(REGISTRY, "..", HISTORY_FILE);
+  const manifest = readFileSync(join(ROOT, "packages/ui/package.json"), "utf8");
+  const { version } = JSON.parse(manifest);
+  const history = JSON.parse(readFileSync(path, "utf8"));
+  for (const [file, source] of entries) {
+    const shipped = Object.entries(history[file] ?? {}).filter(([, since]) => since !== version);
+    history[file] = Object.fromEntries(shipped);
+    history[file][fingerprint(readFileSync(source, "utf8"))] ??= version;
+  }
+  const sorted = Object.fromEntries(
+    Object.keys(history)
+      .sort()
+      .map((key) => [key, history[key]]),
+  );
+  writeFileSync(path, `${JSON.stringify(sorted, null, 2)}\n`);
+}
+
 mkdirSync(TARGET, { recursive: true });
 const files = readdirSync(REGISTRY);
 for (const file of files) copyFileSync(join(REGISTRY, file), join(TARGET, file));
-copyFileSync(join(ROOT, "packages/ui/registry/lib/utils.ts"), join(SITE, "src/lib/utils.ts"));
+const UTILS = join(ROOT, "packages/ui/registry/lib/utils.ts");
+copyFileSync(UTILS, join(SITE, "src/lib/utils.ts"));
+recordHistory([...files.map((file) => [file, join(REGISTRY, file)]), ["utils.ts", UTILS]]);
 
 const config = ts.parseJsonConfigFileContent(
   ts.readConfigFile(join(SITE, "tsconfig.json"), ts.sys.readFile).config,

@@ -1,0 +1,429 @@
+{
+  "accordion.tsx": {
+    "810c0128767830a4": "0.2.0",
+    "98ecee9ae9ceac75": "0.6.0",
+    "acffb2f98aacb72d": "0.8.0"
+  },
+  "alert-dialog.tsx": {
+    "dbd837350c537aa1": "0.6.0",
+    "79a2a00cc055f17d": "0.8.0"
+  },
+  "alert.tsx": {
+    "70d3c5221346c178": "0.2.0",
+    "84ad4ef24e2bb28f": "0.6.0",
+    "774b03ab7448e075": "0.8.0"
+  },
+  "aspect-ratio.tsx": {
+    "9b170473b31e63ce": "0.6.0"
+  },
+  "attachment.tsx": {
+    "3eaeb711fd8fa887": "0.8.0"
+  },
+  "avatar-image.tsx": {
+    "68d9ede1ebbfe769": "0.8.0"
+  },
+  "avatar.tsx": {
+    "0375cf0f63570b27": "0.2.0",
+    "da1c1adc9a7db214": "0.6.0",
+    "d6118b5fc5f5dfde": "0.8.0"
+  },
+  "bad-signal.tsx": {
+    "9d92866eb51da15d": "0.22.0",
+    "8b686a1071918856": "0.23.0"
+  },
+  "badge.tsx": {
+    "59a3b520161a0ec0": "0.2.0",
+    "e50b4afaa0b47bef": "0.6.0",
+    "9334b79e5d16f86f": "0.8.0"
+  },
+  "bank-card.tsx": {
+    "93b9cfb1583d4016": "0.16.0"
+  },
+  "billboard.tsx": {
+    "47dd6395c7784a36": "0.24.0"
+  },
+  "breadcrumb.tsx": {
+    "f4015145ccd9bf40": "0.2.0",
+    "c9670d13735f132e": "0.6.0",
+    "3974112f85777a53": "0.8.0"
+  },
+  "browser-frame.tsx": {
+    "b6c439cf27ce0e62": "0.12.0"
+  },
+  "bubble.tsx": {
+    "31506b9c4b5685fa": "0.8.0"
+  },
+  "button-group.tsx": {
+    "973f71cae142cc4f": "0.6.0",
+    "619dfd1b60b5f9af": "0.8.0"
+  },
+  "button.tsx": {
+    "108d0576ca831d68": "0.2.0",
+    "7559243d35dafe38": "0.6.0",
+    "9f75c5e46f8a0912": "0.8.0"
+  },
+  "calendar.tsx": {
+    "e88ae1deb80835a9": "0.6.0",
+    "7d9f9b6242f967cb": "0.8.0"
+  },
+  "callout.tsx": {
+    "4cff49e5193c7a5a": "0.2.0",
+    "e53e99edfed1c2d9": "0.6.0",
+    "bbde0cf754cc334e": "0.8.0"
+  },
+  "card-fan.tsx": {
+    "144d167fdb867c62": "0.19.0"
+  },
+  "card.tsx": {
+    "968d529a4291801f": "0.2.0",
+    "4a0fe4e79e80b4e9": "0.6.0",
+    "ba578681738b1cf7": "0.8.0"
+  },
+  "carousel.tsx": {
+    "77a4f238af150c4f": "0.6.0",
+    "ce514194b93084be": "0.8.0"
+  },
+  "chart.tsx": {
+    "507bcc1370ad346d": "0.6.0",
+    "e7631845bfa2748c": "0.8.0"
+  },
+  "checkbox.tsx": {
+    "6ca41c467179f680": "0.2.0",
+    "6e3735e848c675fb": "0.6.0",
+    "eb0123afc40b584f": "0.8.0"
+  },
+  "code-block.tsx": {
+    "329531a1346d7739": "0.6.0",
+    "aed2756f789c379a": "0.8.0",
+    "f350bc0e8b9e6e53": "0.11.0"
+  },
+  "code-steps.tsx": {
+    "b69f0dc60d7f2d1e": "0.11.0"
+  },
+  "code-tokens.ts": {
+    "88106d5e1183938f": "0.11.0"
+  },
+  "code.tsx": {
+    "9282856d285d7b7e": "0.2.0",
+    "ad509c987b837d4f": "0.6.0",
+    "7ff95d4267138890": "0.8.0"
+  },
+  "collapsible.tsx": {
+    "6ca03ee7b5f600e3": "0.6.0",
+    "ac51a1290bbbff9d": "0.8.0"
+  },
+  "combobox.tsx": {
+    "9fcda8e834485371": "0.6.0",
+    "e3c8bbc6fab23fb5": "0.8.0"
+  },
+  "command.tsx": {
+    "eca0ab491a85e3ab": "0.2.0",
+    "2f74d743f1a5c83c": "0.6.0",
+    "4a1bfa304e793358": "0.8.0"
+  },
+  "context-menu.tsx": {
+    "e11c84c3770cba8a": "0.6.0",
+    "8797ff721bd862bf": "0.8.0"
+  },
+  "data-table.tsx": {
+    "02d7d6a9305d75f4": "0.6.0",
+    "af09ab3ec32618ba": "0.8.0"
+  },
+  "date-picker.tsx": {
+    "51a3019ff7c10e49": "0.6.0",
+    "8e7dcbbd6e779986": "0.8.0"
+  },
+  "design.ts": {
+    "b2b0a177215c9552": "0.8.0"
+  },
+  "designs.css": {
+    "3d3e9d952e34de18": "0.8.0"
+  },
+  "dialog.tsx": {
+    "08103789427a76e2": "0.2.0",
+    "62b4aed76aa40fa9": "0.6.0",
+    "b5f75be6830b5782": "0.8.0"
+  },
+  "direction.tsx": {
+    "0c9b5c4f433b4a8d": "0.6.0",
+    "439fc252377f22f9": "0.8.0"
+  },
+  "dock.tsx": {
+    "a3bf06b32bbe10c7": "0.20.0"
+  },
+  "dot-field.tsx": {
+    "0d84e5f9ec3a0734": "0.9.0"
+  },
+  "draw-words.ts": {
+    "3cfd95c4501db7f0": "0.23.0"
+  },
+  "drawer.tsx": {
+    "b17b4b26da2f02df": "0.6.0",
+    "cd1e55219304d989": "0.8.0"
+  },
+  "dropdown-menu.tsx": {
+    "fa51a941db27cff7": "0.2.0",
+    "b752481a37caf5e9": "0.6.0",
+    "3af0a1fef8abf8f5": "0.8.0"
+  },
+  "empty.tsx": {
+    "2aa5dae8b448e703": "0.6.0",
+    "1dae54d00a9c31e2": "0.8.0"
+  },
+  "field.tsx": {
+    "55ff66bb23cd024f": "0.6.0",
+    "22f93e18301e66d9": "0.8.0"
+  },
+  "file-upload.tsx": {
+    "417c1474cb0ee416": "0.6.0",
+    "4ae94b22b64b1d89": "0.8.0"
+  },
+  "foggy-window.tsx": {
+    "93aa54287af579f7": "0.25.0"
+  },
+  "form.tsx": {
+    "7b466bc7d6c25059": "0.2.0",
+    "efe12b2a9e4f1414": "0.6.0",
+    "55c7bc678477e5b4": "0.8.0"
+  },
+  "golden-seams.tsx": {
+    "03e09b7ab6d2e5a7": "0.27.0"
+  },
+  "hover-card.tsx": {
+    "a53fc87be11bded3": "0.6.0",
+    "7c480d19f5df3597": "0.8.0"
+  },
+  "input-group.tsx": {
+    "3c561163e3b42966": "0.6.0",
+    "896c2217fc84cba9": "0.8.0"
+  },
+  "input-otp.tsx": {
+    "bcb4ce8c2221d38d": "0.6.0",
+    "6007d09042e277ed": "0.8.0"
+  },
+  "input.tsx": {
+    "b2d32f2d0e221951": "0.2.0",
+    "f09fd59460013fc1": "0.6.0",
+    "e651a3bdcd5aa4f4": "0.8.0"
+  },
+  "item.tsx": {
+    "cb2170a699c0b3d7": "0.6.0",
+    "de52513184eac9a5": "0.8.0"
+  },
+  "jelly-letters.tsx": {
+    "bb62bdbd4a5ec7ed": "0.26.0"
+  },
+  "kbd.tsx": {
+    "d727f3e1848bc681": "0.2.0",
+    "d7b8660fa7bfb600": "0.6.0",
+    "0f571b1424b82bb3": "0.8.0"
+  },
+  "label.tsx": {
+    "b049f0d979bcce94": "0.2.0",
+    "ca3073636e8d9c8a": "0.6.0",
+    "6658e284efcce0f6": "0.8.0"
+  },
+  "link-button.tsx": {
+    "dcb154d19b2874a6": "0.8.0"
+  },
+  "marker.tsx": {
+    "c817082dc69d77d5": "0.8.0"
+  },
+  "menu.tsx": {
+    "b5bc13f290a622ab": "0.8.0"
+  },
+  "menubar.tsx": {
+    "fa0764c6342f0b6a": "0.6.0",
+    "263e28644ab87d4e": "0.8.0"
+  },
+  "message-scroller.tsx": {
+    "6816e1ee99fa1f1e": "0.8.0"
+  },
+  "message.tsx": {
+    "d0330dc9525f529a": "0.8.0"
+  },
+  "modal.tsx": {
+    "e0d2122edf6704c1": "0.8.0"
+  },
+  "native-select.tsx": {
+    "b2453cbc23064107": "0.6.0",
+    "3e64c4e97ff4a80a": "0.8.0"
+  },
+  "navbar.tsx": {
+    "6ac2a453b8add975": "0.8.0"
+  },
+  "navigation-menu.tsx": {
+    "43cb3fc95a41e548": "0.2.0",
+    "a459e6c983298990": "0.6.0",
+    "9a68e58a7efb39fc": "0.8.0"
+  },
+  "pagination.tsx": {
+    "3015d9f6a8fe9e78": "0.2.0",
+    "3cad8849d7a6c211": "0.6.0",
+    "d242f730f1a52c26": "0.8.0"
+  },
+  "photo-line.tsx": {
+    "67e387672ef88fb9": "0.30.0"
+  },
+  "photo-tunnel.tsx": {
+    "d3551fabd801be7b": "0.31.0"
+  },
+  "popover.tsx": {
+    "4d58c36666ba6cad": "0.2.0",
+    "e4c919795fee6fa5": "0.6.0",
+    "8b13a1e7274bd6e9": "0.8.0"
+  },
+  "progress.tsx": {
+    "257c9dfcf5ba067c": "0.2.0",
+    "ef88f621bd7439cc": "0.6.0",
+    "183fe15c339c6af1": "0.8.0"
+  },
+  "questionnaire.tsx": {
+    "b4190d2faa7c0d03": "0.8.0"
+  },
+  "radio-group.tsx": {
+    "7cab2e8582f44272": "0.2.0",
+    "6bade127ab181db9": "0.6.0",
+    "c9e0d7e1f1850176": "0.8.0"
+  },
+  "resizable.tsx": {
+    "b2ada3e12531b794": "0.6.0",
+    "21e9b844be7ae77f": "0.8.0"
+  },
+  "rich-text-editor.tsx": {
+    "f9c09d8e28c81491": "0.8.0"
+  },
+  "scratch-off.tsx": {
+    "d2d238eb54f9ea1e": "0.15.0"
+  },
+  "scroll-area.tsx": {
+    "3a111fd27d5c8017": "0.6.0",
+    "032f16e8e5bfbb73": "0.8.0"
+  },
+  "select.tsx": {
+    "06797da4ae3fc798": "0.2.0",
+    "20a00d30a6c73636": "0.6.0",
+    "041f866f465e60e2": "0.8.0"
+  },
+  "separator.tsx": {
+    "5dd8ab3b5e190c8d": "0.2.0",
+    "311e4fdb51585e2c": "0.6.0",
+    "9787ea2fee1a6053": "0.8.0"
+  },
+  "sheet.tsx": {
+    "e0ced76a4926a223": "0.2.0",
+    "27016e6feda0d16c": "0.6.0",
+    "fffbe88b67ae05f3": "0.8.0"
+  },
+  "shell-session.tsx": {
+    "e769274758cf4a88": "0.10.0"
+  },
+  "sidebar.tsx": {
+    "b7905a1e6242182a": "0.6.0",
+    "a1eda673a18227d5": "0.8.0"
+  },
+  "skeleton.tsx": {
+    "4a8513df8ccc1a32": "0.2.0",
+    "5bd8b0fff2c85ece": "0.6.0",
+    "7a8b359e9c59aad9": "0.8.0"
+  },
+  "slide-wheel.tsx": {
+    "561e1c2ca321eb80": "0.28.0"
+  },
+  "slider.tsx": {
+    "eddc0daf6259503c": "0.2.0",
+    "c4d4ed9c074b7ed3": "0.6.0",
+    "0f54d82f9e33ec71": "0.8.0"
+  },
+  "sonner.tsx": {
+    "5b5e1b7c9614f0fa": "0.6.0",
+    "dab399e58f7edf53": "0.8.0"
+  },
+  "spinner.tsx": {
+    "616b916b8bfa9930": "0.2.0",
+    "3bfe6a184847ae78": "0.6.0"
+  },
+  "stepper.tsx": {
+    "5e2c979f423ff263": "0.6.0",
+    "5229075b2847c331": "0.8.0"
+  },
+  "story-reel.tsx": {
+    "802a91f2f6a4f29f": "0.18.0"
+  },
+  "switch.tsx": {
+    "1761638bf2b845c8": "0.2.0",
+    "70a79d29b3c97d08": "0.6.0",
+    "af4e0c3ffaf423a2": "0.8.0"
+  },
+  "table.tsx": {
+    "efcbd20bf5883e24": "0.2.0",
+    "910fea2e08866136": "0.6.0",
+    "527ce2aea613faa5": "0.8.0"
+  },
+  "tabs.tsx": {
+    "b1830a5de08da033": "0.2.0",
+    "b121450e6dab9e14": "0.6.0",
+    "ec386f9d5002784d": "0.8.0"
+  },
+  "tape-shelf.tsx": {
+    "494f3c4f6aea7ff6": "0.29.0"
+  },
+  "text-wake.tsx": {
+    "4da261b959667987": "0.21.0"
+  },
+  "textarea.tsx": {
+    "689ea6bb3d490f7f": "0.2.0",
+    "ae57233fecdba781": "0.6.0",
+    "d855b4adf4514790": "0.8.0"
+  },
+  "title-arc.tsx": {
+    "85bf427173c42690": "0.32.0"
+  },
+  "toast.tsx": {
+    "dfd5ae792b7e0049": "0.2.0",
+    "ab1377643d31f759": "0.6.0",
+    "f0553a9ad36fa888": "0.8.0"
+  },
+  "toggle-group.tsx": {
+    "9696945ac0c61fcf": "0.6.0",
+    "7458aee2a061e55e": "0.8.0"
+  },
+  "toggle.tsx": {
+    "6a990a7c36fb6daf": "0.2.0",
+    "a276dfc31debda63": "0.6.0",
+    "410bb71e77b4e42c": "0.8.0"
+  },
+  "tooltip.tsx": {
+    "200fe562d0a4018d": "0.2.0",
+    "10c5fb9502c98257": "0.6.0",
+    "082e424314e6d80f": "0.8.0"
+  },
+  "trace.tsx": {
+    "3ac7cca51f36100a": "0.8.0"
+  },
+  "typography.tsx": {
+    "ee66571127365f94": "0.8.0"
+  },
+  "use-dismiss.ts": {
+    "288207c01bdbe63a": "0.8.0"
+  },
+  "utils.ts": {
+    "53f3d3d070f0a908": "0.2.0",
+    "02a523d3492e9744": "0.8.0"
+  },
+  "wave-player.tsx": {
+    "213bc132f4262f36": "0.17.0"
+  },
+  "word-flock.tsx": {
+    "4a7094b40196b038": "0.23.0"
+  },
+  "workflow.tsx": {
+    "15232d51a469199e": "0.13.0"
+  },
+  "world-map-dots.ts": {
+    "f4e8a2fc0865992d": "0.14.0"
+  },
+  "world-map.tsx": {
+    "13a234b3322b04b9": "0.14.0"
+  }
+}
