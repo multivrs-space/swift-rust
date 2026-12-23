@@ -1,5 +1,12 @@
 # swift-rust
 
+## 1.15.1
+
+### Patch Changes
+
+- A client component that a package re-exports from a file without `"use client"` hydrates when a server file imports it. A provider imported that way into a layout was missing in the browser, so client components inside it couldn't read its context.
+- In finished builds, a client component that another client component imports through a re-export is part of that component, as in dev. It was rendered as an island of its own.
+
 ## 1.15.0
 
 ### Minor Changes

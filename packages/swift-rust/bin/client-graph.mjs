@@ -147,17 +147,15 @@ function regexExports(src) {
   return { names, hasDefault };
 }
 
-/** Export names of a module, following `export * from` re-exports. */
-export function moduleExports(file, seen = new Set()) {
+/** The names a module exports itself, without those of `export * from`. */
+function ownExports(file) {
   const names = new Set();
   let hasDefault = false;
-  if (seen.has(file)) return { names, hasDefault };
-  seen.add(file);
   let src = "";
   try {
     src = readFileSync(file, "utf8");
   } catch {
-    return { names, hasDefault };
+    return { names, hasDefault, src };
   }
   try {
     const scanned = new Bun.Transpiler({ loader: loaderFor(file) }).scan(src);
@@ -170,6 +168,14 @@ export function moduleExports(file, seen = new Set()) {
     hasDefault = fallback.hasDefault;
     for (const name of fallback.names) names.add(name);
   }
+  return { names, hasDefault, src };
+}
+
+/** Export names of a module, following `export * from` re-exports. */
+export function moduleExports(file, seen = new Set()) {
+  if (seen.has(file)) return { names: new Set(), hasDefault: false };
+  seen.add(file);
+  const { names, hasDefault, src } = ownExports(file);
   for (const m of src.matchAll(/\bexport\s*\*\s*from\s*["']([^"']+)["']/g)) {
     let target = null;
     if (m[1].startsWith(".")) target = resolveLocalSpecifier(m[1], file, dirname(file));
@@ -177,6 +183,180 @@ export function moduleExports(file, seen = new Set()) {
     if (target) for (const name of moduleExports(target, seen).names) names.add(name);
   }
   return { names, hasDefault };
+}
+
+const NAME = "[A-Za-z_$][\\w$]*";
+const IMPORT_FROM = new RegExp(
+  `^import (?:(${NAME})(?:, )?)?(?:\\* as (${NAME})|\\{([^}]*)\\})? ?from "([^"\\n]+)"`,
+  "gm",
+);
+const EXPORT_FROM = new RegExp(`^export (?:\\*(?: as (${NAME}))?|\\{([^}]*)\\}) from "([^"\\n]+)"`, "gm");
+const EXPORT_LIST = /^export \{([^}]*)\};?$/gm;
+const EXPORT_DEFAULT = new RegExp(`^export default (${NAME});$`, "m");
+
+/** A module's source as Bun prints it: a statement per line, without comments or type-only imports. */
+function printedSource(file) {
+  return new Bun.Transpiler({ loader: loaderFor(file) }).transformSync(readFileSync(file, "utf8"));
+}
+
+/** `A, B as C` as `[["A", "A"], ["B", "C"]]`. */
+function namePairs(list) {
+  return list
+    .split(",")
+    .map((part) => part.trim().split(/\s+as\s+/))
+    .filter(([name]) => name)
+    .map(([name, as]) => [name, as ?? name]);
+}
+
+const reexportCache = new Map();
+
+/** What a module passes on from others: `named` by export name, and the sources of `export *`. */
+function readReexports(file) {
+  let mtime = 0;
+  try {
+    mtime = statSync(file).mtimeMs;
+  } catch {
+    return null;
+  }
+  const cached = reexportCache.get(file);
+  if (cached?.mtime === mtime) return cached.value;
+  let value = null;
+  try {
+    const src = readFileSync(file, "utf8");
+    const passesOn = /\bexport\s*(?:[*{]|default\b)/.test(src) && /\bfrom\s*["']/.test(src);
+    if (passesOn) value = parseReexports(printedSource(file), file);
+  } catch {}
+  reexportCache.set(file, { mtime, value });
+  return value;
+}
+
+function parseReexports(code, file) {
+  const named = new Map();
+  const stars = [];
+  for (const [, namespace, list, source] of code.matchAll(EXPORT_FROM)) {
+    if (namespace) named.set(namespace, { source, name: "*" });
+    else if (list === undefined) stars.push(source);
+    else for (const [name, as] of namePairs(list)) named.set(as, { source, name });
+  }
+  const imported = new Map();
+  for (const [, main, namespace, list, source] of code.matchAll(IMPORT_FROM)) {
+    if (main) imported.set(main, { source, name: "default" });
+    if (namespace) imported.set(namespace, { source, name: "*" });
+    for (const [name, as] of namePairs(list ?? "")) imported.set(as, { source, name });
+  }
+  for (const [, list] of code.matchAll(EXPORT_LIST)) {
+    for (const [local, as] of namePairs(list)) if (imported.has(local)) named.set(as, imported.get(local));
+  }
+  const main = EXPORT_DEFAULT.exec(code)?.[1];
+  if (main && imported.has(main)) named.set("default", imported.get(main));
+  if (!named.size && !stars.length) return null;
+  return { named, stars, own: stars.length ? ownExports(file).names : new Set() };
+}
+
+const installedOrigins = new Map();
+
+/**
+ * The exports of a module that come from a "use client" module, through any
+ * number of re-exports: export name → `{ abs, name }`, where `name` is what
+ * that client module calls it, or `*` for all of it. Empty for a module that
+ * passes on none. Installed packages are looked at once.
+ */
+export function clientReexports(file, cwd) {
+  const found = new Map();
+  const visiting = new Set();
+  const trace = (module) => {
+    const known = installedOrigins.get(module) ?? found.get(module);
+    if (known) return known;
+    const origins = new Map();
+    if (visiting.has(module) || isClientModule(module)) return origins;
+    const reexports = readReexports(module);
+    if (reexports) {
+      visiting.add(module);
+      const targets = new Map();
+      const locate = (source) => {
+        if (!targets.has(source)) {
+          targets.set(
+            source,
+            isLocalBuildSpecifier(source)
+              ? resolveLocalSpecifier(source, module, cwd)
+              : resolveBareSpecifier(source, module),
+          );
+        }
+        return targets.get(source);
+      };
+      for (const source of reexports.stars) {
+        const target = locate(source);
+        if (!target) continue;
+        const passed = isClientModule(target)
+          ? [...moduleExports(target).names].map((name) => [name, { abs: target, name }])
+          : trace(target);
+        for (const [name, origin] of passed) {
+          if (name !== "default" && !reexports.own.has(name) && !origins.has(name)) origins.set(name, origin);
+        }
+      }
+      for (const [as, { source, name }] of reexports.named) {
+        const target = locate(source);
+        if (!target) continue;
+        const origin = isClientModule(target) ? { abs: target, name } : trace(target).get(name);
+        if (origin) origins.set(as, origin);
+      }
+      visiting.delete(module);
+    }
+    found.set(module, origins);
+    return origins;
+  };
+  const origins = trace(file);
+  if (file.includes(`${sep}node_modules${sep}`)) installedOrigins.set(file, origins);
+  return origins;
+}
+
+/** The names a module takes from `source`; `all` when it can take any of them. */
+function namesTakenFrom(file, source) {
+  const names = new Set();
+  let code;
+  try {
+    code = printedSource(file);
+  } catch {
+    return { names, all: true };
+  }
+  let all = false;
+  for (const [, main, namespace, list, from] of code.matchAll(IMPORT_FROM)) {
+    if (from !== source) continue;
+    if (namespace) all = true;
+    if (main) names.add("default");
+    for (const [name] of namePairs(list ?? "")) names.add(name);
+  }
+  for (const [, namespace, list, from] of code.matchAll(EXPORT_FROM)) {
+    if (from !== source) continue;
+    if (namespace || list === undefined) all = true;
+    for (const [name] of namePairs(list ?? "")) names.add(name);
+  }
+  return { names, all: all || names.size === 0 };
+}
+
+/**
+ * Stands in for a module that re-exports client modules: those names come
+ * straight from their own module, the rest from the module itself. A name that
+ * can't be read from its source (a type, or a CommonJS export) is looked up
+ * when the code runs, so it can't stop the module from loading.
+ */
+function reexportSource({ abs, origins, names, all, realSpec }) {
+  const real = JSON.stringify(realSpec);
+  const own = moduleExports(abs);
+  if (own.hasDefault) own.names.add("default");
+  let out = "";
+  let looked = false;
+  for (const name of all ? new Set([...names, ...own.names, ...origins.keys()]) : names) {
+    const origin = origins.get(name);
+    if (origin?.name === "*") out += `export * as ${name} from ${JSON.stringify(origin.abs)};\n`;
+    else if (origin) out += `export { ${origin.name} as ${name} } from ${JSON.stringify(origin.abs)};\n`;
+    else if (own.names.has(name)) out += `export { ${name} } from ${real};\n`;
+    else {
+      out += name === "default" ? "export default __real.default;\n" : `export const ${name} = __real[${JSON.stringify(name)}];\n`;
+      looked = true;
+    }
+  }
+  return looked ? `import * as __real from ${real};\n${out}` : out;
 }
 
 /** The server-side module that stands in for a client module. */
@@ -207,6 +387,7 @@ function __wrap(Comp, name) {
 // Wrappers live at a virtual path so the real module keeps its own path, and
 // every importer in the bundle (wrapper or client module) shares one instance.
 const ISLAND_SUFFIX = "?sr-island";
+const REEXPORT_SUFFIX = "?sr-reexport";
 
 /**
  * Bun plugin for server bundles: a client module imported by a server module
@@ -216,10 +397,26 @@ const ISLAND_SUFFIX = "?sr-island";
  * local client module; it's imported externally (by wrappers and by other
  * client modules) so separately built bundles share one instance of it, and
  * with it React contexts and module state.
+ *
+ * A module that isn't a client module can re-export one. A server module that
+ * imports such a name gets the island boundary, a client module gets the real
+ * component, and every other name still comes from the module that was named.
  */
 export function islandBoundaryPlugin({ cwd, onIsland, skip = new Set(), externalizeBare = false, sharedModule = null }) {
   const bareSpecs = new Map();
   const sharedPaths = new Set();
+  const reexports = new Map();
+  const throughReexport = (abs, { path: spec, importer, kind }, fromClient) => {
+    const origins = clientReexports(abs, cwd);
+    if (!origins.size) return undefined;
+    const taken = namesTakenFrom(importer, spec);
+    const names = [...taken.names].sort();
+    const all = taken.all || kind !== "import-statement";
+    if (!all && !names.some((name) => origins.has(name))) return undefined;
+    const path = `${abs}${REEXPORT_SUFFIX}=${fromClient ? "client" : "server"}:${all ? "*" : ""}${names.join()}`;
+    reexports.set(path, { abs, origins, names, all, fromClient, realSpec: fromClient ? abs : spec });
+    return { path, namespace: "sr-reexport" };
+  };
   return {
     name: "sr-client-islands",
     setup(build) {
@@ -241,14 +438,29 @@ export function islandBoundaryPlugin({ cwd, onIsland, skip = new Set(), external
             return { path: p, external: true };
           }
         }
+        if (args.importer.includes(REEXPORT_SUFFIX)) {
+          const { fromClient, realSpec } = reexports.get(args.importer.replace(/^sr-reexport:/, ""));
+          if (fromClient) return { path: p, namespace: "file" };
+          if (p === realSpec) return { path: p, external: true };
+          if (!bareSpecs.has(p)) sharedPaths.add(p);
+          onIsland?.(p);
+          return { path: p + ISLAND_SUFFIX, namespace: "sr-island" };
+        }
         if (/\.__sr_fn_/.test(p)) return isAbsoluteBuildPath(p) ? { path: p, namespace: "file" } : undefined;
         const local = isLocalBuildSpecifier(p);
         const fromClient = isClientModule(args.importer);
-        if (fromClient && !(local && sharedModule)) return undefined;
+        if (fromClient && externalizeBare && !(local && sharedModule)) return undefined;
         const abs = local ? resolveLocalSpecifier(p, args.importer, cwd) : resolveBareSpecifier(p, args.importer);
-        if (!abs || !isClientModule(abs)) return undefined;
+        if (!abs) return undefined;
+        if (!isClientModule(abs)) {
+          // Code bundled for a server file is looked at import by import, so only
+          // a package kept outside the bundle hides what it re-exports.
+          return fromClient !== externalizeBare && !(externalizeBare && local)
+            ? throughReexport(abs, args, fromClient)
+            : undefined;
+        }
         if (fromClient) {
-          const shared = sharedModule(abs);
+          const shared = sharedModule?.(abs);
           return shared ? { path: shared, external: true } : undefined;
         }
         if (skip.has(abs)) return undefined;
@@ -256,12 +468,16 @@ export function islandBoundaryPlugin({ cwd, onIsland, skip = new Set(), external
         onIsland?.(abs);
         return { path: abs + ISLAND_SUFFIX, namespace: "sr-island" };
       });
+      build.onLoad({ filter: /.*/, namespace: "sr-reexport" }, (args) => {
+        const reexport = reexports.get(args.path);
+        return { contents: reexportSource(reexport), loader: "js", resolveDir: dirname(reexport.abs) };
+      });
       build.onLoad({ filter: /.*/, namespace: "sr-island" }, (args) => {
         const abs = args.path.slice(0, -ISLAND_SUFFIX.length);
-        const bare = bareSpecs.get(abs);
+        const bare = externalizeBare && bareSpecs.get(abs);
         const shared = !bare && sharedModule ? sharedModule(abs) : null;
         if (shared) sharedPaths.add(shared);
-        const realSpec = bare || shared || abs;
+        const realSpec = bare || (sharedPaths.has(abs) ? abs : shared) || abs;
         return { contents: islandWrapperSource({ abs, cwd, realSpec }), loader: "js", resolveDir: dirname(abs) };
       });
     },
