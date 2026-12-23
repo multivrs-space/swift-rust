@@ -125,6 +125,25 @@ iframe {
   font-weight: 500;
 }
 
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.version {
+  color: var(--fg-muted);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.version:hover {
+  color: var(--fg);
+  text-decoration: underline;
+}
+
 .chapters {
   display: flex;
   gap: 1.75rem;
