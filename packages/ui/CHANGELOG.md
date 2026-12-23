@@ -1,5 +1,11 @@
 # @swift-rust/ui
 
+## 0.34.0
+
+### Minor Changes
+
+- Add `RecordFan`: a fan of album covers. The record in the middle one slides out and spins, and the button takes its color from the cover.
+
 ## 0.33.0
 
 ### Minor Changes

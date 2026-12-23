@@ -84,6 +84,7 @@ export const COMPONENTS: Record<string, ComponentInfo> = {
   progress: { name: "progress", files: ["progress.tsx"] },
   questionnaire: { name: "questionnaire", files: ["questionnaire.tsx"] },
   "radio-group": { name: "radio-group", files: ["radio-group.tsx"] },
+  "record-fan": { name: "record-fan", files: ["record-fan.tsx"] },
   resizable: { name: "resizable", files: ["resizable.tsx"] },
   "rich-text-editor": { name: "rich-text-editor", files: ["rich-text-editor.tsx", "design.ts"] },
   "scratch-off": { name: "scratch-off", files: ["scratch-off.tsx"] },

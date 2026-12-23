@@ -640,6 +640,18 @@ export const COMPONENT_DOCS: Record<string, ComponentDoc> = {
 ├── RadioGroupItem
 └── RadioGroupItem`,
   },
+  "record-fan": {
+    description:
+      "A fan of album covers with a record in each. Press the middle one and the record slides out and spins.",
+    accessibility: [
+      "There is a pause button. The covers also wait while the pointer rests on them, while someone uses them with the keyboard, while a record spins, and while they are out of view.",
+      "Tab goes to the cover in the middle. The arrow keys, Home and End choose another one, and Enter plays its record.",
+      "While it is paused, screen readers hear each new title.",
+      "For people who prefer less motion, it doesn't move on by itself, the covers change at once and the record lies still.",
+      "The mouse wheel moves the covers instead of the page. Set `wheel={false}` on a long page, so people don't get stuck.",
+      "It shows a record but plays no sound. If you start music in `onPlay`, stop it there too.",
+    ],
+  },
   resizable: {
     description: "Two panels with a handle between them.",
     accessibility: [
