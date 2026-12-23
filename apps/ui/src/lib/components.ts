@@ -304,6 +304,13 @@ export const COMPONENTS: ComponentEntry[] = [
   },
   { name: "Text Wake", slug: "text-wake", category: "text", status: "available", original: true },
   { name: "Textarea", slug: "textarea", category: "forms", status: "available" },
+  {
+    name: "Title Arc",
+    slug: "title-arc",
+    category: "content",
+    status: "available",
+    original: true,
+  },
   { name: "Toast", slug: "toast", category: "feedback", status: "available" },
   { name: "Toggle", slug: "toggle", category: "actions", status: "available" },
   { name: "Toggle Group", slug: "toggle-group", category: "actions", status: "available" },

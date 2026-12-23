@@ -1,5 +1,11 @@
 # @swift-rust/ui
 
+## 0.32.0
+
+### Minor Changes
+
+- Add `TitleArc`: a list of titles that turns along an arc beside a picture. The chosen title fills with color, and the pictures blur into each other as the list turns.
+
 ## 0.31.0
 
 ### Minor Changes

@@ -672,6 +672,16 @@ export const COMPONENT_USAGE: Record<string, ComponentUsage> = {
     when: "Use it for more than one line of plain text. Set `rows` to about the length you expect. For headings and lists, use a Rich Text Editor.",
     code: `<Textarea name="note" rows={4} aria-label="Note" />`,
   },
+  "title-arc": {
+    when: "Use it for a handful of things that each have a short name and a strong picture, such as projects, places or people. Tall pictures work best. For pictures without names, use a Carousel.",
+    code: `<TitleArc
+  label="Photo projects"
+  items={[
+    { title: "Round Towers", note: "Copenhagen", src: "/towers.jpg", alt: "Two round towers" },
+    { title: "Deep Breath", note: "The studio", src: "/portrait.jpg", alt: "A person smiling" },
+  ]}
+/>`,
+  },
   toast: {
     when: "Use it when messages belong to one part of the app, inside its `ToastProvider`. To call one function from anywhere, use Sonner.",
     code: `function Save() {
