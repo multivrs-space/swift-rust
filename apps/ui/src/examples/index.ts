@@ -65,6 +65,7 @@ import PopoverExample from "./popover";
 import ProgressExample from "./progress";
 import QuestionnaireExample from "./questionnaire";
 import RadioGroupExample from "./radio-group";
+import RecordFanExample from "./record-fan";
 import ResizableExample from "./resizable";
 import RichTextEditorExample from "./rich-text-editor";
 import ScratchOffExample from "./scratch-off";
@@ -166,6 +167,7 @@ export const EXAMPLES: Record<string, ComponentType> = {
   progress: ProgressExample,
   questionnaire: QuestionnaireExample,
   "radio-group": RadioGroupExample,
+  "record-fan": RecordFanExample,
   resizable: ResizableExample,
   "rich-text-editor": RichTextEditorExample,
   "scratch-off": ScratchOffExample,

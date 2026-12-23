@@ -509,6 +509,17 @@ export const COMPONENT_USAGE: Record<string, ComponentUsage> = {
   <RadioGroupItem value="team" label="Team" />
 </RadioGroup>`,
   },
+  "record-fan": {
+    when: "Use it for a small collection people like to browse, such as albums, podcasts or books. Square covers work best, eight or more of them. To play sound with a waveform, use a Wave Player.",
+    code: `<RecordFan
+  label="Albums"
+  items={[
+    { title: "Slow Tide", artist: "Roof Garden", src: "/slow-tide.jpg" },
+    { title: "Night Bus", artist: "Corner Shop", src: "/night-bus.jpg" },
+  ]}
+  onPlay={(index, playing) => (playing ? start(index) : stop())}
+/>`,
+  },
   resizable: {
     when: "Use it when people decide how much room each side gets, such as files beside an editor. It holds two panels.",
     code: `<ResizablePanelGroup className="h-60">

@@ -2902,6 +2902,135 @@
       ]
     }
   ],
+  "record-fan": [
+    {
+      "name": "RecordFan",
+      "attributes": true,
+      "props": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "What the covers are, for screen readers."
+        },
+        {
+          "name": "items",
+          "type": "RecordFanItem[]",
+          "required": true,
+          "description": "The covers, in order."
+        },
+        {
+          "name": "size",
+          "type": "number",
+          "required": false,
+          "default": "290",
+          "description": "The width of the middle cover in pixels. In a narrow space it gets smaller."
+        },
+        {
+          "name": "spread",
+          "type": "number",
+          "required": false,
+          "default": "0.52",
+          "description": "From the middle to the cover beside it, as a part of the cover's width."
+        },
+        {
+          "name": "stack",
+          "type": "number",
+          "required": false,
+          "default": "0.5",
+          "description": "How closely the covers further out sit together, from 0 to 0.8."
+        },
+        {
+          "name": "tilt",
+          "type": "number",
+          "required": false,
+          "default": "5",
+          "description": "Degrees each cover leans, like cards in a hand."
+        },
+        {
+          "name": "turn",
+          "type": "number",
+          "required": false,
+          "default": "22",
+          "description": "Degrees the covers at the sides turn away."
+        },
+        {
+          "name": "visible",
+          "type": "number",
+          "required": false,
+          "default": "3",
+          "description": "How many covers to show on each side of the middle one."
+        },
+        {
+          "name": "dim",
+          "type": "number",
+          "required": false,
+          "default": "0.45",
+          "description": "How much the covers at the sides fade, from 0 to 1. Pointing at one brings it back."
+        },
+        {
+          "name": "record",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "Puts a record in every cover. Pressing the middle one takes it out and spins it."
+        },
+        {
+          "name": "vinyl",
+          "type": "string",
+          "required": false,
+          "default": "\"#141217\"",
+          "description": "The color of the records. Any CSS color."
+        },
+        {
+          "name": "rpm",
+          "type": "number",
+          "required": false,
+          "default": "33",
+          "description": "Turns a record makes in a minute."
+        },
+        {
+          "name": "accent",
+          "type": "string",
+          "required": false,
+          "description": "The color of the button. Left out, it follows the cover in the middle."
+        },
+        {
+          "name": "every",
+          "type": "number",
+          "required": false,
+          "default": "4",
+          "description": "Seconds before the next cover. With 0 it never moves on by itself."
+        },
+        {
+          "name": "loop",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "Goes from the last cover on to the first."
+        },
+        {
+          "name": "wheel",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "Lets the mouse wheel move the covers."
+        },
+        {
+          "name": "onItem",
+          "type": "(index: number) => void",
+          "required": false,
+          "description": "Runs when another cover comes to the middle."
+        },
+        {
+          "name": "onPlay",
+          "type": "(index: number, playing: boolean) => void",
+          "required": false,
+          "description": "Runs when a record starts or stops."
+        }
+      ]
+    }
+  ],
   "resizable": [
     {
       "name": "ResizablePanelGroup",

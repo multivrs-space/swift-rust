@@ -246,6 +246,13 @@ export const COMPONENTS: ComponentEntry[] = [
   { name: "Progress", slug: "progress", category: "feedback", status: "available" },
   { name: "Questionnaire", slug: "questionnaire", category: "forms", status: "available" },
   { name: "Radio Group", slug: "radio-group", category: "forms", status: "available" },
+  {
+    name: "Record Fan",
+    slug: "record-fan",
+    category: "content",
+    status: "available",
+    original: true,
+  },
   { name: "Resizable", slug: "resizable", category: "layout", status: "available" },
   {
     name: "Rich Text Editor",
