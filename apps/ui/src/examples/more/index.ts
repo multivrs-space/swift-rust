@@ -59,6 +59,7 @@ import * as nativeSelect from "./native-select";
 import * as navbar from "./navbar";
 import * as navigationMenu from "./navigation-menu";
 import * as pagination from "./pagination";
+import * as photoLine from "./photo-line";
 import * as popover from "./popover";
 import * as progress from "./progress";
 import * as questionnaire from "./questionnaire";
@@ -158,6 +159,7 @@ export const MORE_EXAMPLES: Record<string, Record<string, ComponentType>> = {
   navbar: navbar,
   "navigation-menu": navigationMenu,
   pagination: pagination,
+  "photo-line": photoLine,
   popover: popover,
   progress: progress,
   questionnaire: questionnaire,

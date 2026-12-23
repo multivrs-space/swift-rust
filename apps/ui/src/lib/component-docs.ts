@@ -584,6 +584,17 @@ export const COMPONENT_DOCS: Record<string, ComponentDoc> = {
       "Every button is announced, such as “Page 4” or “Next page”.",
     ],
   },
+  "photo-line": {
+    description:
+      "Photos pegged to washing lines. They sway in the wind, and a pressed photo comes off its peg.",
+    accessibility: [
+      "Every photo is a button or a link. When someone reaches one with the keyboard, its line brings it to the middle.",
+      "The lines stop while the pointer or the keyboard is on a photo, and a button stops the wind for good.",
+      "An open photo is a real dialog. Escape, the close button or a press outside puts it back.",
+      "For people who prefer less motion, the photos hang still.",
+      "Every photo needs an `alt`. If the photo is a link, say where it goes.",
+    ],
+  },
   popover: {
     description: "A small panel that opens beside a button.",
     accessibility: [
