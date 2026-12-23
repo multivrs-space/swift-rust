@@ -453,6 +453,16 @@ export const COMPONENT_USAGE: Record<string, ComponentUsage> = {
     when: "Use it for long lists that people come back to, so that each page has a number to remember. Pages count from 1.",
     code: `<Pagination page={page} total={8} onChange={setPage} />`,
   },
+  "photo-line": {
+    when: "Use it for a set of casual photos: a trip, a team, a wedding. The photos are cut to squares, and six or more look best. For work that needs a name and a careful look, use a Slide Wheel.",
+    code: `<PhotoLine
+  label="Photos from the trip"
+  photos={[
+    { title: "The curve", src: "/towers.jpg", alt: "Round towers, seen from below" },
+    { title: "Deep breath", src: "/portrait.jpg", alt: "A person smiling" },
+  ]}
+/>`,
+  },
   popover: {
     when: "Use it for a few controls beside the button that opens them, such as filters. For a list of actions, use a Dropdown Menu. For a few words of help, use a Tooltip.",
     code: `<Popover>

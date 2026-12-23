@@ -1,5 +1,11 @@
 # @swift-rust/ui
 
+## 0.30.0
+
+### Minor Changes
+
+- Add `PhotoLine`: photos pegged to washing lines. They sway in the wind and swing when the pointer passes, the lines can be pulled along, and a pressed photo comes off its peg and opens.
+
 ## 0.29.0
 
 ### Minor Changes

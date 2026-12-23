@@ -228,6 +228,13 @@ export const COMPONENTS: ComponentEntry[] = [
   { name: "Navbar", slug: "navbar", category: "navigation", status: "available", original: true },
   { name: "Navigation Menu", slug: "navigation-menu", category: "navigation", status: "available" },
   { name: "Pagination", slug: "pagination", category: "navigation", status: "available" },
+  {
+    name: "Photo Line",
+    slug: "photo-line",
+    category: "content",
+    status: "available",
+    original: true,
+  },
   { name: "Popover", slug: "popover", category: "overlays", status: "available" },
   { name: "Progress", slug: "progress", category: "feedback", status: "available" },
   { name: "Questionnaire", slug: "questionnaire", category: "forms", status: "available" },

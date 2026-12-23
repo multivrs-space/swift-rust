@@ -2556,6 +2556,47 @@
       ]
     }
   ],
+  "photo-line": [
+    {
+      "name": "PhotoLine",
+      "attributes": true,
+      "props": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "What the photos are, for screen readers."
+        },
+        {
+          "name": "photos",
+          "type": "LinePhoto[]",
+          "required": true,
+          "description": "The photos, in order. A short list goes along the line more than once."
+        },
+        {
+          "name": "rows",
+          "type": "number",
+          "required": false,
+          "default": "2",
+          "description": "How many lines the photos hang on."
+        },
+        {
+          "name": "speed",
+          "type": "number",
+          "required": false,
+          "default": "16",
+          "description": "How fast the lines move, in pixels per second."
+        },
+        {
+          "name": "wind",
+          "type": "number",
+          "required": false,
+          "default": "1",
+          "description": "How strong the wind is, from 0 to 2."
+        }
+      ]
+    }
+  ],
   "popover": [
     {
       "name": "Popover",
