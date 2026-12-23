@@ -79,6 +79,7 @@ export const COMPONENTS: Record<string, ComponentInfo> = {
   "navigation-menu": { name: "navigation-menu", files: ["navigation-menu.tsx", "use-dismiss.ts"] },
   pagination: { name: "pagination", files: ["pagination.tsx"] },
   "photo-line": { name: "photo-line", files: ["photo-line.tsx"] },
+  "photo-tunnel": { name: "photo-tunnel", files: ["photo-tunnel.tsx"] },
   popover: { name: "popover", files: ["popover.tsx", "use-dismiss.ts"] },
   progress: { name: "progress", files: ["progress.tsx"] },
   questionnaire: { name: "questionnaire", files: ["questionnaire.tsx"] },

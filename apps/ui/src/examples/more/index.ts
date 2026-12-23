@@ -60,6 +60,7 @@ import * as navbar from "./navbar";
 import * as navigationMenu from "./navigation-menu";
 import * as pagination from "./pagination";
 import * as photoLine from "./photo-line";
+import * as photoTunnel from "./photo-tunnel";
 import * as popover from "./popover";
 import * as progress from "./progress";
 import * as questionnaire from "./questionnaire";
@@ -160,6 +161,7 @@ export const MORE_EXAMPLES: Record<string, Record<string, ComponentType>> = {
   "navigation-menu": navigationMenu,
   pagination: pagination,
   "photo-line": photoLine,
+  "photo-tunnel": photoTunnel,
   popover: popover,
   progress: progress,
   questionnaire: questionnaire,

@@ -2597,6 +2597,150 @@
       ]
     }
   ],
+  "photo-tunnel": [
+    {
+      "name": "PhotoTunnel",
+      "attributes": true,
+      "props": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "What the photos are, for screen readers."
+        },
+        {
+          "name": "photos",
+          "type": "TunnelPhoto[]",
+          "required": true,
+          "description": "The photos on the walls. They come back again and again along the tunnel."
+        },
+        {
+          "name": "accents",
+          "type": "[string, string]",
+          "required": false,
+          "description": "The two ends of the gradient on the plain color tiles."
+        },
+        {
+          "name": "background",
+          "type": "string",
+          "required": false,
+          "default": "\"#0a0a0a\"",
+          "description": "The color of the walls, and of the dark at the end. Use `transparent` to show the page behind."
+        },
+        {
+          "name": "lanes",
+          "type": "number",
+          "required": false,
+          "default": "5",
+          "description": "Tiles across the longer side of the view. The shorter side gets as many as fit."
+        },
+        {
+          "name": "gap",
+          "type": "number",
+          "required": false,
+          "default": "0.1",
+          "description": "Space between the tiles, as a part of one tile."
+        },
+        {
+          "name": "radius",
+          "type": "number",
+          "required": false,
+          "default": "0.06",
+          "description": "How round the corners of the tiles are, from 0 to 1."
+        },
+        {
+          "name": "fill",
+          "type": "number",
+          "required": false,
+          "default": "0.32",
+          "description": "How much of the walls has photos, from 0 to 1."
+        },
+        {
+          "name": "accentFill",
+          "type": "number",
+          "required": false,
+          "default": "0.06",
+          "description": "How much of the walls has plain color tiles, from 0 to 1."
+        },
+        {
+          "name": "lines",
+          "type": "number",
+          "required": false,
+          "default": "0.13",
+          "description": "How strong the thin lines of the grid are, from 0 to 1."
+        },
+        {
+          "name": "fog",
+          "type": "number",
+          "required": false,
+          "default": "1",
+          "description": "How soon the tunnel fades into the distance."
+        },
+        {
+          "name": "speed",
+          "type": "number",
+          "required": false,
+          "default": "0.6",
+          "description": "Tiles per second. A negative number goes backwards, and 0 stands still."
+        },
+        {
+          "name": "boost",
+          "type": "number",
+          "required": false,
+          "default": "10",
+          "description": "How many times faster it goes while someone holds the pointer down."
+        },
+        {
+          "name": "blur",
+          "type": "number",
+          "required": false,
+          "default": "1",
+          "description": "How much the photos blur at high speed."
+        },
+        {
+          "name": "look",
+          "type": "number",
+          "required": false,
+          "default": "1",
+          "description": "How far the view turns toward the pointer."
+        },
+        {
+          "name": "fov",
+          "type": "number",
+          "required": false,
+          "default": "72",
+          "description": "How wide the view is, in degrees."
+        },
+        {
+          "name": "wheel",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "Lets the mouse wheel move through the tunnel. The page doesn't scroll while the pointer is on it."
+        },
+        {
+          "name": "openable",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "Lets people open a photo."
+        },
+        {
+          "name": "seed",
+          "type": "number",
+          "required": false,
+          "default": "0",
+          "description": "Another number gives another arrangement of tiles."
+        },
+        {
+          "name": "onOpen",
+          "type": "(photo: TunnelPhoto | null, index: number) => void",
+          "required": false,
+          "description": "Runs when a photo opens, and with `null` when it goes back."
+        }
+      ]
+    }
+  ],
   "popover": [
     {
       "name": "Popover",
