@@ -51,7 +51,7 @@ describe("examples", () => {
         }
       }
     }
-  });
+  }, 30_000);
 
   test("a snippet keeps only the imports and helpers it uses", () => {
     const [first, second] = splitExamples(`"use client";

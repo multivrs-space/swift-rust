@@ -1,5 +1,11 @@
 # swift-rust
 
+## 1.15.0
+
+### Minor Changes
+
+- `swift-rust update` also updates `@swift-rust/ui` when the project lists it, then the components you added. Files you changed are left alone. Updating to a chosen tag or version still changes only `swift-rust`.
+
 ## 1.14.1
 
 ### Patch Changes

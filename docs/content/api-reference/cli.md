@@ -47,6 +47,22 @@ On a server that only has the `dist` folder, run the file in it instead:
 PORT=8080 bun server.mjs
 ```
 
+## swift-rust update
+
+Installs the newest version with the package manager your project uses.
+
+```bash
+bunx swift-rust update
+bunx swift-rust update 1.15.0
+```
+
+| Option | What it does |
+|---|---|
+| A version or tag | Installs that one instead of the newest. |
+| `--yes` | Updates component files without asking. |
+
+If your project lists `@swift-rust/ui`, that is updated too, and then the components you added. Files you changed are left alone. When you name a version or tag, only `swift-rust` changes.
+
 ## create-swift-rust
 
 Makes a new project. Without options, it asks you.
@@ -76,6 +92,9 @@ bunx @swift-rust/ui init
 bunx @swift-rust/ui list
 bunx @swift-rust/ui add button card
 bunx @swift-rust/ui add --all
+bunx @swift-rust/ui@latest update
 ```
+
+`update` brings the components in your project to the newest version, and leaves the files you changed as they are.
 
 The [swift-rust ui docs](https://ui.multivrs.space/docs/cli) list its options.

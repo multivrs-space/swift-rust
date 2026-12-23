@@ -1,8 +1,19 @@
 import { afterAll, expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { add } from "./cli";
+import { add, update } from "./cli";
+import { fingerprint, HISTORY_FILE, type History } from "./history";
+import { listsPackage, packageManager, planUpdate } from "./update";
 
 const tmps: string[] = [];
 afterAll(() => {
@@ -63,4 +74,86 @@ test("an app on swift-rust 1.13 gets an import it can read", async () => {
   writeFileSync(join(dir, "node_modules/swift-rust/package.json"), '{"version":"1.13.0"}');
   await add({ cwd: dir, names: ["badge"], yes: true });
   expect(readFileSync(css, "utf8")).toContain('@import "./src/components/ui/designs.css";');
+});
+
+const REGISTRY = join(import.meta.dir, "..", "registry");
+const shipped = (file: string) => readFileSync(join(REGISTRY, "components", file), "utf8");
+
+/** A registry whose history says `text` was once shipped as `file`. */
+function registryWith(file: string, text: string): string {
+  const dir = mkdtempSync(join(tmpdir(), "srui-registry-"));
+  tmps.push(dir);
+  cpSync(REGISTRY, dir, { recursive: true });
+  const path = join(dir, HISTORY_FILE);
+  const history = JSON.parse(readFileSync(path, "utf8")) as History;
+  history[file] = { ...history[file], [fingerprint(text)]: "0.0.1" };
+  writeFileSync(path, JSON.stringify(history));
+  return dir;
+}
+
+test("the history holds every file as it ships now", () => {
+  const history = JSON.parse(readFileSync(join(REGISTRY, HISTORY_FILE), "utf8")) as History;
+  const files = readdirSync(join(REGISTRY, "components")).map((file) => [
+    file,
+    join(REGISTRY, "components", file),
+  ]);
+  files.push(["utils.ts", join(REGISTRY, "lib", "utils.ts")]);
+  const unknown = files.filter(
+    ([file = "", path = ""]) => !history[file]?.[fingerprint(readFileSync(path, "utf8"))],
+  );
+  expect(unknown.map(([file]) => file)).toEqual([]);
+});
+
+test("an update tells old files, changed files and new ones apart", async () => {
+  const dir = project(true);
+  const uiDir = join(dir, "src", "components", "ui");
+  const old = "export const Dialog = 1;\n";
+  await add({ cwd: dir, names: ["dialog", "badge", "card"], yes: true });
+  writeFileSync(join(uiDir, "dialog.tsx"), old.replace("\n", "\r\n"));
+  writeFileSync(join(uiDir, "badge.tsx"), "export const mine = 1;\n");
+  rmSync(join(uiDir, "modal.tsx"));
+  const plan = await planUpdate({
+    registryDir: registryWith("dialog.tsx", old),
+    uiDir,
+    libDir: join(dir, "src", "lib"),
+  });
+  const names = (changes: { file: string }[]) => changes.map((change) => change.file);
+  expect(plan.components).toEqual(["badge", "card", "dialog"]);
+  expect(names(plan.outdated)).toEqual(["dialog.tsx"]);
+  expect(names(plan.edited)).toEqual(["badge.tsx"]);
+  expect(names(plan.missing)).toEqual(["modal.tsx"]);
+});
+
+test("a component from somewhere else is left alone and brings nothing", async () => {
+  const dir = project(true);
+  const uiDir = join(dir, "src", "components", "ui");
+  mkdirSync(uiDir, { recursive: true });
+  writeFileSync(join(uiDir, "button.tsx"), "export const theirs = 1;\n");
+  await update({ cwd: dir, yes: true, skipInstall: true });
+  expect(readdirSync(uiDir)).toEqual(["button.tsx"]);
+  expect(readFileSync(join(uiDir, "button.tsx"), "utf8")).toBe("export const theirs = 1;\n");
+});
+
+test("update keeps a changed file unless told to overwrite it", async () => {
+  const dir = project(true);
+  const file = join(dir, "src", "components", "ui", "card.tsx");
+  await add({ cwd: dir, names: ["card"], yes: true });
+  writeFileSync(file, "export const mine = 1;\n");
+  await update({ cwd: dir, yes: true, skipInstall: true });
+  expect(readFileSync(file, "utf8")).toBe("export const mine = 1;\n");
+  await update({ cwd: dir, yes: true, overwrite: true, skipInstall: true });
+  expect(readFileSync(file, "utf8")).toBe(shipped("card.tsx"));
+});
+
+test("only a version from npm is updated, with the project's package manager", async () => {
+  const dir = project(false);
+  expect(await listsPackage(dir)).toBe(true);
+  writeFileSync(join(dir, "pnpm-lock.yaml"), "");
+  mkdirSync(join(dir, "apps", "web"), { recursive: true });
+  expect(packageManager(join(dir, "apps", "web"))).toBe("pnpm");
+  writeFileSync(
+    join(dir, "package.json"),
+    JSON.stringify({ devDependencies: { "@swift-rust/ui": "workspace:*" } }),
+  );
+  expect(await listsPackage(dir)).toBe(false);
 });

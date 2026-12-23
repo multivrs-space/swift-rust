@@ -54,12 +54,18 @@ bunx @swift-rust/ui init
 # add components
 bunx @swift-rust/ui add button card input
 
+# update the package and the components you added
+bunx @swift-rust/ui@latest update
+
 # list everything
 bunx @swift-rust/ui list
 
 # add all 75
 bunx @swift-rust/ui add --all
 ```
+
+`update` replaces the files that are still as they were shipped. The ones you changed are
+listed and left alone; `--overwrite` replaces those too.
 
 Components land in `components/ui/` and import `cn` from `@/lib/utils`. Some share a
 helper file, such as `modal.tsx` or `menu.tsx`, and the CLI adds it for you. Every

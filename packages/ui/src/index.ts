@@ -19,6 +19,15 @@ export interface AddOptions {
   overwrite?: boolean;
 }
 
+export interface UpdateOptions {
+  cwd?: string;
+  names?: string[];
+  targetDir?: string;
+  yes?: boolean;
+  overwrite?: boolean;
+  skipInstall?: boolean;
+}
+
 export interface AddResult {
   added: string[];
   skipped: string[];
@@ -33,6 +42,11 @@ export async function init(options: InitOptions = {}): Promise<void> {
 export async function add(options: AddOptions = {}): Promise<void> {
   const { add } = await import("./cli.js");
   return add(options);
+}
+
+export async function update(options: UpdateOptions = {}): Promise<void> {
+  const { update } = await import("./cli.js");
+  return update(options);
 }
 
 export async function list(): Promise<void> {

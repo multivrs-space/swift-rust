@@ -2,6 +2,7 @@ import { DocsSearch } from "./docs-search";
 import { Logo } from "./logo";
 import { MobileMenu } from "./mobile-menu";
 import { NavLinks } from "./nav-links";
+import { PackageVersion } from "./package-version";
 import { ThemeToggle } from "./theme-toggle";
 
 const GITHUB_URL = "https://github.com/multivrs-space/swift-rust";
@@ -19,6 +20,7 @@ export function SiteHeader() {
         >
           <Logo />
         </a>
+        <PackageVersion />
 
         <NavLinks />
 

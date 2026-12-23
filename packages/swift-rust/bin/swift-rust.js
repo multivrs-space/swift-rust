@@ -182,9 +182,13 @@ if (cmd === "upgrade" || cmd === "update") {
         `Usage:\n` +
         `  swift-rust upgrade            update to the latest stable\n` +
         `  swift-rust upgrade <tag>      update to a dist-tag (e.g. canary) or version (e.g. 1.6.0)\n` +
-        `  swift-rust upgrade --tag <t>  same, explicit flag\n\n` +
+        `  swift-rust upgrade --tag <t>  same, explicit flag\n` +
+        `  swift-rust upgrade --yes      don't ask before updating component files\n\n` +
         `Detects your package manager from the lockfile (bun/pnpm/npm/yarn).\n` +
-        `The @swift-rust/* packages (font, image, pdf, video, env) update transitively.\n`,
+        `The @swift-rust/* packages (font, image, pdf, video, env) update transitively.\n\n` +
+        `If the project lists @swift-rust/ui, updating to the latest stable also updates it,\n` +
+        `and the components you added. Files you changed are left alone. To update only those,\n` +
+        `run \`bunx @swift-rust/ui@latest update\`.\n`,
     );
     process.exit(0);
   }
@@ -210,14 +214,19 @@ if (cmd === "upgrade" || cmd === "update") {
             ? "npm"
             : "bun";
 
-  const readInstalledVersion = () => {
+  const installedPath = (name) => {
+    for (let dir = projectDir; ; dir = dirname(dir)) {
+      const path = join(dir, "node_modules", name);
+      if (existsSync(join(path, "package.json"))) return path;
+      if (dirname(dir) === dir) return null;
+    }
+  };
+  const readInstalledVersion = (name) => {
     try {
-      const pkgPath = join(projectDir, "node_modules", "swift-rust", "package.json");
-      if (existsSync(pkgPath)) {
-        return JSON.parse(readFileSync(pkgPath, "utf8")).version;
-      }
-    } catch {}
-    return null;
+      return JSON.parse(readFileSync(join(installedPath(name), "package.json"), "utf8")).version;
+    } catch {
+      return null;
+    }
   };
 
   if (!existsSync(join(projectDir, "package.json"))) {
@@ -225,24 +234,49 @@ if (cmd === "upgrade" || cmd === "update") {
     process.exit(1);
   }
 
-  const before = readInstalledVersion();
-  const spec = `swift-rust@${target}`;
-  const addArgs = pm === "npm" ? ["install", spec] : ["add", spec];
-  process.stdout.write(`↻ Upgrading ${spec} with ${pm}${before ? ` (current: ${before})` : ""}…\n`);
+  let manifest;
+  try {
+    manifest = JSON.parse(readFileSync(join(projectDir, "package.json"), "utf8"));
+  } catch (error) {
+    cliError("SR0001", "package.json could not be read", error.message);
+    process.exit(1);
+  }
+  const uiPackage = "@swift-rust/ui";
+  const uiSpec = manifest.dependencies?.[uiPackage] ?? manifest.devDependencies?.[uiPackage];
+  const withUi = target === "latest" && uiSpec && !/^(workspace|link|file|portal):/.test(uiSpec);
 
-  const child = spawn(pm, addArgs, { stdio: "inherit", cwd: projectDir, env: process.env });
-  const code = await new Promise((r) => {
-    child.on("exit", (c) => r(c ?? 1));
-    child.on("error", (e) => {
-      cliError("SR0005", `failed to run ${pm}`, e.message);
-      r(1);
+  const names = withUi ? ["swift-rust", uiPackage] : ["swift-rust"];
+  const before = new Map(names.map((name) => [name, readInstalledVersion(name)]));
+  const specs = names.map((name) => `${name}@${target}`);
+  const current = before.get("swift-rust");
+  process.stdout.write(
+    `↻ Upgrading ${specs.join(" and ")} with ${pm}${current ? ` (current: ${current})` : ""}…\n`,
+  );
+
+  const runIn = (command, commandArgs) =>
+    new Promise((r) => {
+      const child = spawn(command, commandArgs, { stdio: "inherit", cwd: projectDir, env: process.env });
+      child.on("exit", (c) => r(c ?? 1));
+      child.on("error", (e) => {
+        cliError("SR0005", `failed to run ${command}`, e.message);
+        r(1);
+      });
     });
-  });
+
+  let code = await runIn(pm, [pm === "npm" ? "install" : "add", ...specs]);
   if (code === 0) {
-    const after = readInstalledVersion();
-    if (after && before && after !== before) process.stdout.write(`✓ swift-rust ${before} → ${after}\n`);
-    else if (after) process.stdout.write(`✓ swift-rust on ${after}\n`);
-    else process.stdout.write(`✓ done — restart your dev server to pick up the new runtime.\n`);
+    for (const name of names) {
+      const was = before.get(name);
+      const now = readInstalledVersion(name);
+      if (now && was && now !== was) process.stdout.write(`✓ ${name} ${was} → ${now}\n`);
+      else if (now) process.stdout.write(`✓ ${name} on ${now}\n`);
+      else process.stdout.write(`✓ ${name} updated — restart your dev server to use it.\n`);
+    }
+    const uiPath = withUi && installedPath(uiPackage);
+    if (uiPath) {
+      const yes = args.includes("--yes") || args.includes("-y") ? ["--yes"] : [];
+      code = await runIn(process.execPath, [join(uiPath, "dist", "cli.js"), "update", "--skip-install", ...yes]);
+    }
   }
   process.exit(code);
 }

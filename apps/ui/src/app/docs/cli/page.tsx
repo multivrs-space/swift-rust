@@ -3,7 +3,7 @@ import { Code, DocH2, DocHeader, DocP, DocPager, InlineCode } from "@/components
 
 export const metadata: Metadata = {
   title: "CLI",
-  description: "Use the @swift-rust/ui CLI to init, add, and list components.",
+  description: "Use the @swift-rust/ui CLI to init, add, update, and list components.",
 };
 
 export default function CliPage() {
@@ -34,6 +34,28 @@ bunx @swift-rust/ui add dialog --overwrite`}</Code>
       <DocP>
         The first time, it also copies <InlineCode>designs.css</InlineCode>, which holds the styles,
         and imports it in your <InlineCode>globals.css</InlineCode>.
+      </DocP>
+
+      <DocH2>update</DocH2>
+      <DocP>
+        Updates <InlineCode>@swift-rust/ui</InlineCode>, then the components already in your
+        project. It lists the files first and asks before it writes them.
+      </DocP>
+      <Code>{`bunx @swift-rust/ui@latest update                # everything you added
+bunx @swift-rust/ui@latest update button dialog  # only these
+bunx @swift-rust/ui@latest update --yes          # without asking`}</Code>
+      <DocP>
+        A file you changed is listed and left as it is. Add <InlineCode>--overwrite</InlineCode> to
+        replace those too, which removes your changes. A formatter that rewrites the files counts as
+        a change.
+      </DocP>
+      <DocP>
+        <InlineCode>--skip-install</InlineCode> leaves the package alone and updates the components
+        to the version you have. Projects in JavaScript can’t be updated this way: add the component
+        again instead.
+      </DocP>
+      <DocP>
+        <InlineCode>swift-rust update</InlineCode> does this too, after it updates the framework.
       </DocP>
 
       <DocH2>list</DocH2>
