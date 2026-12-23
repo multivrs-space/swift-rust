@@ -554,7 +554,9 @@ export function RecordFan({
       <div
         data-fan
         className="flex h-full min-h-[26rem] select-none flex-col items-center justify-center gap-6 py-10"
-        style={{ "--cover": `min(${size}px, max(min(14.5rem, 72cqw), 30cqw))` } as React.CSSProperties}
+        style={
+          { "--cover": `min(${size}px, max(min(14.5rem, 72cqw), 30cqw))` } as React.CSSProperties
+        }
         onKeyDown={steer}
       >
         <ul
