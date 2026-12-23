@@ -1,5 +1,11 @@
 # @swift-rust/ui
 
+## 0.31.0
+
+### Minor Changes
+
+- Add `PhotoTunnel`: a tunnel of photos to glide through. The view turns toward the pointer, holding speeds it up, and a pressed photo flies out of the wall.
+
 ## 0.30.0
 
 ### Minor Changes

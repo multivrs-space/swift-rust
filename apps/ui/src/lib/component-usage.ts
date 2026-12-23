@@ -463,6 +463,16 @@ export const COMPONENT_USAGE: Record<string, ComponentUsage> = {
   ]}
 />`,
   },
+  "photo-tunnel": {
+    when: "Use it as the opening of a page, or for a set of photos where the mood matters more than the order. The photos on the walls are cut to squares, and an open one shows in full. Six or more look best.",
+    code: `<PhotoTunnel
+  label="City photos"
+  photos={[
+    { title: "The curve", src: "/towers.jpg", alt: "Round towers, seen from below" },
+    { title: "Deep breath", src: "/portrait.jpg", alt: "A person smiling" },
+  ]}
+/>`,
+  },
   popover: {
     when: "Use it for a few controls beside the button that opens them, such as filters. For a list of actions, use a Dropdown Menu. For a few words of help, use a Tooltip.",
     code: `<Popover>

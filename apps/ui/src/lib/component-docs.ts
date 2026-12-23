@@ -595,6 +595,17 @@ export const COMPONENT_DOCS: Record<string, ComponentDoc> = {
       "Every photo needs an `alt`. If the photo is a link, say where it goes.",
     ],
   },
+  "photo-tunnel": {
+    description:
+      "A tunnel of photos to glide through. The view turns toward the pointer, holding speeds it up, and a pressed photo flies out of the wall.",
+    accessibility: [
+      "Each photo has a button for the keyboard. It appears when someone reaches it, and it opens and closes that photo.",
+      "Escape or another press puts an open photo back, and screen readers hear its title.",
+      "There is a pause button, and the tunnel stops by itself while a photo is open or it is out of view.",
+      "For people who prefer less motion, the tunnel stands still, the view doesn't turn, and photos open without the flight.",
+      "The wheel moves through the tunnel instead of the page. On a long page, use `wheel={false}`.",
+    ],
+  },
   popover: {
     description: "A small panel that opens beside a button.",
     accessibility: [

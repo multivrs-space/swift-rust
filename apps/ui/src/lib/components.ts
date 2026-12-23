@@ -235,6 +235,13 @@ export const COMPONENTS: ComponentEntry[] = [
     status: "available",
     original: true,
   },
+  {
+    name: "Photo Tunnel",
+    slug: "photo-tunnel",
+    category: "content",
+    status: "available",
+    original: true,
+  },
   { name: "Popover", slug: "popover", category: "overlays", status: "available" },
   { name: "Progress", slug: "progress", category: "feedback", status: "available" },
   { name: "Questionnaire", slug: "questionnaire", category: "forms", status: "available" },
