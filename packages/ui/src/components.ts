@@ -106,6 +106,7 @@ export const COMPONENTS: Record<string, ComponentInfo> = {
   "tape-shelf": { name: "tape-shelf", files: ["tape-shelf.tsx"] },
   "text-wake": { name: "text-wake", files: ["text-wake.tsx"] },
   textarea: { name: "textarea", files: ["textarea.tsx", "design.ts"] },
+  "title-arc": { name: "title-arc", files: ["title-arc.tsx"] },
   toast: { name: "toast", files: ["toast.tsx", "sonner.tsx"] },
   toggle: { name: "toggle", files: ["toggle.tsx"] },
   "toggle-group": { name: "toggle-group", files: ["toggle-group.tsx"] },

@@ -3629,6 +3629,86 @@
       ]
     }
   ],
+  "title-arc": [
+    {
+      "name": "TitleArc",
+      "attributes": true,
+      "props": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "What the titles are, for screen readers."
+        },
+        {
+          "name": "items",
+          "type": "TitleArcItem[]",
+          "required": true,
+          "description": "The titles, in order, each with its own picture."
+        },
+        {
+          "name": "picture",
+          "type": "\"none\" | \"left\" | \"right\"",
+          "required": false,
+          "default": "\"left\"",
+          "description": "Where the picture stands. In a narrow space it is always above the titles."
+        },
+        {
+          "name": "curve",
+          "type": "number",
+          "required": false,
+          "default": "0.5",
+          "description": "How much the list bends, from 0 (straight) to 1."
+        },
+        {
+          "name": "spacing",
+          "type": "number",
+          "required": false,
+          "default": "76",
+          "description": "Pixels between two titles beside the picture."
+        },
+        {
+          "name": "every",
+          "type": "number",
+          "required": false,
+          "default": "3.5",
+          "description": "Seconds before the next title. With 0 it never moves on by itself."
+        },
+        {
+          "name": "loop",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "Goes from the last title on to the first."
+        },
+        {
+          "name": "wheel",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "Lets the mouse wheel turn the list."
+        },
+        {
+          "name": "accent",
+          "type": "string",
+          "required": false,
+          "description": "The color that fills the chosen title. Any CSS color."
+        },
+        {
+          "name": "onItem",
+          "type": "(index: number) => void",
+          "required": false,
+          "description": "Runs when another title is chosen."
+        },
+        {
+          "name": "onPick",
+          "type": "(index: number) => void",
+          "required": false,
+          "description": "Runs when the chosen title is pressed."
+        }
+      ]
+    }
+  ],
   "toast": [
     {
       "name": "ToastProvider",

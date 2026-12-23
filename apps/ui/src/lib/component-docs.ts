@@ -843,6 +843,18 @@ export const COMPONENT_DOCS: Record<string, ComponentDoc> = {
       "Set `aria-invalid` when the value is wrong.",
     ],
   },
+  "title-arc": {
+    description:
+      "A list of titles that turns along an arc beside a picture. The pictures blur into each other as it turns.",
+    accessibility: [
+      "There is a pause button. The list also waits while the pointer rests on it, while someone uses it with the keyboard, and while it is out of view.",
+      "Tab goes to the chosen title. The arrow keys, Home and End choose another one.",
+      "While it is paused, screen readers hear each new title.",
+      "For people who prefer less motion, it doesn't move on by itself, and the picture changes at once.",
+      "The mouse wheel turns the list instead of the page. Set `wheel={false}` on a long page, so people don't get stuck.",
+      "Give every picture an `alt`.",
+    ],
+  },
   toast: {
     description: "Short messages in the corner, sent with a hook.",
     accessibility: [

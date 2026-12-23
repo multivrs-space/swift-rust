@@ -87,6 +87,7 @@ import TabsExample from "./tabs";
 import TapeShelfExample from "./tape-shelf";
 import TextWakeExample from "./text-wake";
 import TextareaExample from "./textarea";
+import TitleArcExample from "./title-arc";
 import ToastExample from "./toast";
 import ToggleExample from "./toggle";
 import ToggleGroupExample from "./toggle-group";
@@ -187,6 +188,7 @@ export const EXAMPLES: Record<string, ComponentType> = {
   "tape-shelf": TapeShelfExample,
   "text-wake": TextWakeExample,
   textarea: TextareaExample,
+  "title-arc": TitleArcExample,
   toast: ToastExample,
   toggle: ToggleExample,
   "toggle-group": ToggleGroupExample,
