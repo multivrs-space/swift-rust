@@ -65,7 +65,8 @@ bunx @swift-rust/ui add --all
 ```
 
 `update` replaces the files that are still as they were shipped. The ones you changed are
-listed and left alone; `--overwrite` replaces those too.
+listed and left alone; `--overwrite` replaces those too. Running a formatter over the
+files doesn't count as a change.
 
 Components land in `components/ui/` and import `cn` from `@/lib/utils`. Some share a
 helper file, such as `modal.tsx` or `menu.tsx`, and the CLI adds it for you. Every

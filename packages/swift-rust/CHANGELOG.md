@@ -1,5 +1,11 @@
 # swift-rust
 
+## 1.15.2
+
+### Patch Changes
+
+- `swift-rust update` installs the newest version of a package that `package.json` lists as `latest`. With Bun, the version in the lockfile stayed.
+
 ## 1.15.1
 
 ### Patch Changes

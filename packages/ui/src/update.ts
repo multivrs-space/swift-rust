@@ -36,8 +36,10 @@ export async function planUpdate(options: {
   uiDir: string;
   libDir: string;
   names?: string[];
+  /** Whether edited files will be replaced as well. */
+  overwrite?: boolean;
 }): Promise<UpdatePlan> {
-  const { registryDir, uiDir, libDir, names = [] } = options;
+  const { registryDir, uiDir, libDir, names = [], overwrite = false } = options;
   const history = JSON.parse(await readFile(join(registryDir, HISTORY_FILE), "utf8")) as History;
   const component = (file: string): FileChange => ({
     file,
@@ -70,10 +72,11 @@ export async function planUpdate(options: {
     plan.components.push(name);
     const state = await stateOf(component(own));
     place(component(own), state);
-    if (state !== "edited") shipped = true;
+    const kept = state === "edited" && !overwrite;
+    if (!kept) shipped = true;
     for (const file of shared) {
       const sharedState = await stateOf(component(file));
-      if (sharedState === "missing" && state === "edited") continue;
+      if (sharedState === "missing" && kept) continue;
       place(component(file), sharedState);
     }
   }
@@ -132,15 +135,29 @@ export function packageManager(projectRoot: string): "bun" | "pnpm" | "yarn" | "
   }
 }
 
-/** Whether package.json lists the package with a version from npm, not a local copy. */
-export async function listsPackage(projectRoot: string): Promise<boolean> {
+/** The version of the package that package.json asks for. */
+async function listedVersion(projectRoot: string): Promise<string | undefined> {
   const manifest = join(projectRoot, "package.json");
-  if (!existsSync(manifest)) return false;
+  if (!existsSync(manifest)) return undefined;
   const pkg = JSON.parse(await readFile(manifest, "utf8")) as {
     dependencies?: Record<string, string>;
     devDependencies?: Record<string, string>;
   };
-  const spec = pkg.dependencies?.[PACKAGE_NAME] ?? pkg.devDependencies?.[PACKAGE_NAME];
+  return pkg.dependencies?.[PACKAGE_NAME] ?? pkg.devDependencies?.[PACKAGE_NAME];
+}
+
+/** The arguments that bring the package to its newest version. */
+export async function updateArguments(manager: string, projectRoot: string): Promise<string[]> {
+  // For a package listed as "latest", `bun add` keeps the version in the lockfile.
+  if (manager === "bun" && (await listedVersion(projectRoot)) === "latest") {
+    return ["update", "--latest", PACKAGE_NAME];
+  }
+  return [manager === "npm" ? "install" : "add", `${PACKAGE_NAME}@latest`];
+}
+
+/** Whether package.json lists the package with a version from npm, not a local copy. */
+export async function listsPackage(projectRoot: string): Promise<boolean> {
+  const spec = await listedVersion(projectRoot);
   return spec !== undefined && !/^(workspace|link|file|portal):/.test(spec);
 }
 

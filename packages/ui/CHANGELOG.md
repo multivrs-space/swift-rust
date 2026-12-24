@@ -1,5 +1,13 @@
 # @swift-rust/ui
 
+## 0.34.1
+
+### Patch Changes
+
+- `swift-rust-ui update` recognises components that a formatter has been over. They were listed as changed and left behind.
+- `swift-rust-ui update --overwrite` adds the files that the replaced components need.
+- `swift-rust-ui update` installs the newest version when `package.json` lists the package as `latest`. With Bun, the version in the lockfile stayed.
+
 ## 0.34.0
 
 ### Minor Changes
