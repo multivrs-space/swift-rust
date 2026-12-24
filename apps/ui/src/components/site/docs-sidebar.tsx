@@ -78,7 +78,7 @@ export function DocsSidebar({
           : "sticky top-16 flex h-[calc(100vh-5rem)] flex-col rounded-3xl bg-surface p-2.5"
       }
     >
-      <div className="grid gap-1.5">
+      <div className="grid min-w-0 gap-1.5">
         <a
           href="/docs/components"
           onClick={onNavigate}
@@ -92,7 +92,7 @@ export function DocsSidebar({
         <div
           role="group"
           aria-label="Category"
-          className="flex justify-between rounded-xl bg-bg p-1"
+          className="grid grid-cols-5 gap-1 rounded-xl bg-bg p-1"
         >
           {CATEGORIES.map((group) => (
             <button
@@ -102,7 +102,7 @@ export function DocsSidebar({
               aria-label={group.name}
               aria-pressed={category === group.id}
               onClick={() => setCategory(category === group.id ? null : group.id)}
-              className={`grid size-7 place-items-center rounded-lg text-fg-subtle transition-colors hover:text-fg aria-pressed:bg-surface-2 aria-pressed:text-fg max-xl:size-9 ${FOCUS}`}
+              className={`grid h-7 place-items-center rounded-lg text-fg-subtle transition-colors hover:text-fg aria-pressed:bg-surface-2 aria-pressed:text-fg max-xl:h-9 ${FOCUS}`}
             >
               <Icon path={group.icon} />
             </button>
