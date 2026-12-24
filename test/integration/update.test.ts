@@ -10,7 +10,10 @@ afterAll(() => {
 });
 
 /** A project with stand-ins for npm and the UI package that write down how they were called. */
-function project(manifest: object): { dir: string; update: (...args: string[]) => string[] } {
+function project(
+  manifest: object,
+  manager: "npm" | "bun" = "npm",
+): { dir: string; update: (...args: string[]) => string[] } {
   const dir = mkdtempSync(join(tmpdir(), "sr-update-"));
   tmps.push(dir);
   const log = join(dir, "log.txt");
@@ -19,15 +22,15 @@ function project(manifest: object): { dir: string; update: (...args: string[]) =
   mkdirSync(join(dir, "bin"));
   writeFileSync(log, "");
   writeFileSync(join(dir, "package.json"), JSON.stringify(manifest));
-  writeFileSync(join(dir, "package-lock.json"), "{}");
+  writeFileSync(join(dir, manager === "bun" ? "bun.lock" : "package-lock.json"), "{}");
   writeFileSync(join(ui, "package.json"), '{"version":"0.33.0"}');
   writeFileSync(
     join(ui, "dist", "cli.js"),
     `require("node:fs").appendFileSync(${JSON.stringify(log)}, "ui " + process.argv.slice(2).join(" ") + "\\n");`,
   );
-  const npm = join(dir, "bin", "npm");
-  writeFileSync(npm, `#!/bin/sh\necho "npm $*" >> '${log}'\n`);
-  chmodSync(npm, 0o755);
+  const stand = join(dir, "bin", manager);
+  writeFileSync(stand, `#!/bin/sh\necho "${manager} $*" >> '${log}'\n`);
+  chmodSync(stand, 0o755);
   return {
     dir,
     update: (...args) => {
@@ -52,6 +55,17 @@ posix("update brings @swift-rust/ui and its components along", () => {
     "npm install swift-rust@latest @swift-rust/ui@latest",
     "ui update --skip-install --yes",
   ]);
+});
+
+posix("bun moves packages listed as latest past their locked versions", () => {
+  const latest = { "swift-rust": "^1.0.0", "@swift-rust/ui": "latest" };
+  expect(project({ dependencies: latest }, "bun").update()[0]).toBe(
+    "bun update --latest swift-rust @swift-rust/ui",
+  );
+  const ranges = { "swift-rust": "^1.0.0", "@swift-rust/ui": "^0.30.0" };
+  expect(project({ dependencies: ranges }, "bun").update()[0]).toBe(
+    "bun add swift-rust@latest @swift-rust/ui@latest",
+  );
 });
 
 posix("update leaves @swift-rust/ui out when the project doesn't list it", () => {

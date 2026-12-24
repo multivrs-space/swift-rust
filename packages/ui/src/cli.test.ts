@@ -13,7 +13,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { add, update } from "./cli";
 import { fingerprint, HISTORY_FILE, type History } from "./history";
-import { listsPackage, packageManager, planUpdate } from "./update";
+import { listsPackage, packageManager, planUpdate, updateArguments } from "./update";
 
 const tmps: string[] = [];
 afterAll(() => {
@@ -143,6 +143,72 @@ test("update keeps a changed file unless told to overwrite it", async () => {
   expect(readFileSync(file, "utf8")).toBe("export const mine = 1;\n");
   await update({ cwd: dir, yes: true, overwrite: true, skipInstall: true });
   expect(readFileSync(file, "utf8")).toBe(shipped("card.tsx"));
+});
+
+const FORMATTED = `'use client'
+import { b, type A } from '@/lib/b'
+import type * as React from 'react'
+
+export type Size =
+  | 'small'
+  | 'large'
+
+export const Tag = ({ size, on }: Props) => on ? (
+  <b
+    title="It's on"
+    className={cn('p-2', size)}
+  >
+    {A}{' '}
+    on
+  </b>
+) : null
+export { b, Tag as Label }
+`;
+const SHIPPED = `"use client";
+
+import * as React from "react";
+import { A, b } from "@/lib/b";
+
+export type Size = "small" | "large";
+
+export const Tag = ({ size, on }: Props) =>
+  (on ? <b title="It's on" className={cn("p-2", size)}>{A} on</b> : null);
+export { Tag as Label, b };
+`;
+
+test("a formatter doesn't change a fingerprint, an edit does", () => {
+  expect(fingerprint(FORMATTED)).toBe(fingerprint(SHIPPED));
+  for (const [from, to] of [
+    ["p-2", "p-3"],
+    ["on ?", "!on ?"],
+    ["@/lib/b", "@/lib/c"],
+    ["{ A, b }", "{ A, c }"],
+    ["Tag as Label", "Tag as Badge"],
+  ] as const) {
+    expect(SHIPPED).toContain(from);
+    expect(fingerprint(SHIPPED.replace(from, to))).not.toBe(fingerprint(SHIPPED));
+  }
+  expect(fingerprint("return (a + b) * c;")).not.toBe(fingerprint("return a + b * c;"));
+});
+
+test("--overwrite brings the files that the replaced components need", async () => {
+  const dir = project(true);
+  const uiDir = join(dir, "src", "components", "ui");
+  mkdirSync(uiDir, { recursive: true });
+  writeFileSync(join(dir, "src", "app", "globals.css"), '@import "tailwindcss";\n');
+  writeFileSync(join(uiDir, "button.tsx"), "export const mine = 1;\n");
+  await update({ cwd: dir, yes: true, overwrite: true, skipInstall: true });
+  expect(readdirSync(uiDir).sort()).toEqual(["button.tsx", "design.ts", "designs.css"]);
+  expect(readFileSync(join(dir, "src", "app", "globals.css"), "utf8")).toContain("designs.css");
+});
+
+test("bun moves a package listed as latest past its locked version", async () => {
+  const dir = project(false);
+  const added = ["add", "@swift-rust/ui@latest"];
+  expect(await updateArguments("bun", dir)).toEqual(["update", "--latest", "@swift-rust/ui"]);
+  expect(await updateArguments("pnpm", dir)).toEqual(added);
+  writeFileSync(join(dir, "package.json"), '{"dependencies":{"@swift-rust/ui":"^0.7.1"}}');
+  expect(await updateArguments("bun", dir)).toEqual(added);
 });
 
 test("only a version from npm is updated, with the project's package manager", async () => {

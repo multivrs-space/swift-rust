@@ -15,6 +15,7 @@ import {
   packageManager,
   planUpdate,
   run,
+  updateArguments,
 } from "./update.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -483,11 +484,7 @@ async function updatePackage(
   const manager = packageManager(projectRoot);
   const before = await installedVersion(projectRoot);
   p.log.step(`Updating ${pc.cyan(PACKAGE_NAME)} with ${manager}`);
-  const code = await run(
-    manager,
-    [manager === "npm" ? "install" : "add", `${PACKAGE_NAME}@latest`],
-    projectRoot,
-  );
+  const code = await run(manager, await updateArguments(manager, projectRoot), projectRoot);
   if (code !== 0) throw new Error(`${manager} could not update ${PACKAGE_NAME}.`);
   const after = await installedVersion(projectRoot);
   p.log.success(
@@ -527,6 +524,7 @@ async function runUpdate(cwd: string, names: string[], options: UpdateOptions): 
     uiDir,
     libDir: join(projectRoot, defaultLibDir(srcDir)),
     names,
+    overwrite: options.overwrite,
   });
   const absent = names.filter((name) => !plan.components.includes(name));
   if (absent.length > 0) {

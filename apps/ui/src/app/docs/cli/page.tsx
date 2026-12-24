@@ -46,8 +46,8 @@ bunx @swift-rust/ui@latest update button dialog  # only these
 bunx @swift-rust/ui@latest update --yes          # without asking`}</Code>
       <DocP>
         A file you changed is listed and left as it is. Add <InlineCode>--overwrite</InlineCode> to
-        replace those too, which removes your changes. A formatter that rewrites the files counts as
-        a change.
+        replace those too, which removes your changes. Running a formatter over the files doesn’t
+        count as a change.
       </DocP>
       <DocP>
         <InlineCode>--skip-install</InlineCode> leaves the package alone and updates the components

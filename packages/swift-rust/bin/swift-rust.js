@@ -242,7 +242,8 @@ if (cmd === "upgrade" || cmd === "update") {
     process.exit(1);
   }
   const uiPackage = "@swift-rust/ui";
-  const uiSpec = manifest.dependencies?.[uiPackage] ?? manifest.devDependencies?.[uiPackage];
+  const listed = (name) => manifest.dependencies?.[name] ?? manifest.devDependencies?.[name];
+  const uiSpec = listed(uiPackage);
   const withUi = target === "latest" && uiSpec && !/^(workspace|link|file|portal):/.test(uiSpec);
 
   const names = withUi ? ["swift-rust", uiPackage] : ["swift-rust"];
@@ -263,7 +264,12 @@ if (cmd === "upgrade" || cmd === "update") {
       });
     });
 
-  let code = await runIn(pm, [pm === "npm" ? "install" : "add", ...specs]);
+  // For a package listed as "latest", `bun add` keeps the version in the lockfile.
+  const command =
+    pm === "bun" && target === "latest" && names.every(listed) && names.some((name) => listed(name) === "latest")
+      ? ["update", "--latest", ...names]
+      : [pm === "npm" ? "install" : "add", ...specs];
+  let code = await runIn(pm, command);
   if (code === 0) {
     for (const name of names) {
       const was = before.get(name);
